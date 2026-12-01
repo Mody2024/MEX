@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "mex:tin_ingot"
+    }
+  ],
+  "result": {
+    "item": "mex:tin_nugget",
+    "count": 9
+  }
+}

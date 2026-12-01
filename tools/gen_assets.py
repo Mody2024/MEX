@@ -298,6 +298,8 @@ save(tex_dust(METAL["tin"]), f"{ROOT}/textures/item/raw_tin.png"); generated.app
 save(tex_shard(OTHER["flint"]), f"{ROOT}/textures/item/flint_shard.png"); generated.append("flint_shard")
 save(tex_dust(OTHER["coke"]), f"{ROOT}/textures/item/coke.png"); generated.append("coke")
 save(tex_dust(OTHER["slag"]), f"{ROOT}/textures/item/slag.png"); generated.append("slag")
+save(tex_dust((140,140,148)), f"{ROOT}/textures/item/steel_blend.png"); generated.append("steel_blend")
+save(tex_dust((200,150,90)), f"{ROOT}/textures/item/bronze_blend.png"); generated.append("bronze_blend")
 save(tex_core((53, 214, 164)), f"{ROOT}/textures/item/vault_core.png"); generated.append("vault_core")
 
 # weapon parts

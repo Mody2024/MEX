@@ -46,6 +46,8 @@ public final class MexItems {
     public static final RegistryObject<Item> STEEL_NUGGET = material("steel_nugget");
     public static final RegistryObject<Item> FLINT_SHARD = material("flint_shard");
     public static final RegistryObject<Item> COKE = material("coke");
+    public static final RegistryObject<Item> STEEL_BLEND = material("steel_blend");
+    public static final RegistryObject<Item> BRONZE_BLEND = material("bronze_blend");
     public static final RegistryObject<Item> SLAG = material("slag");
     public static final RegistryObject<Item> RAW_COPPER = material("raw_copper");
     public static final RegistryObject<Item> TIN_INGOT = material("tin_ingot");

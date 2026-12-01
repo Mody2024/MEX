@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "mex:foundry",
+    "mex:grinder",
+    "mex:assembler",
+    "mex:tempering",
+    "mex:salvage",
+    "mex:rune",
+    "mex:alloy",
+    "mex:processor",
+    "mex:dummy"
+  ]
+}

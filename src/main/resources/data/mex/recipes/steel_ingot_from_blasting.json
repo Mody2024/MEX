@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": {
+    "item": "mex:steel_blend"
+  },
+  "result": "mex:steel_ingot",
+  "experience": 1.0,
+  "cookingtime": 400
+}

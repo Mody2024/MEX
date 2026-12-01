@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "mex:copper_ingot"
+    },
+    {
+      "item": "mex:copper_ingot"
+    },
+    {
+      "item": "mex:copper_ingot"
+    },
+    {
+      "item": "mex:tin_ingot"
+    }
+  ],
+  "result": {
+    "item": "mex:bronze_ingot",
+    "count": 4
+  }
+}
