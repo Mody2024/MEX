@@ -50,6 +50,11 @@ public final class TileAssembler extends TileMachineBase {
     }
 
     @Override
+    @Override
+    public String getQuestMachineId() {
+        return "assembler";
+    }
+
     public String getMachineId() {
         return MachineRecipes.ASSEMBLY;
     }

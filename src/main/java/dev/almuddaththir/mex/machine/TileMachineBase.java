@@ -226,6 +226,8 @@ public abstract class TileMachineBase extends TileEntity
     }
 
     protected void finish(MachineRecipeType recipe) {
+        // Quest/codex credit for the nearest player within machine range (server side only).
+        creditNearbyPlayer();
         int timingBonus = 0;
         int delta = heat.qualityDelta(timingBonus);
         int newQuality = MathHelper.clamp(getBaseQuality() + delta, 1, 100);
@@ -241,6 +243,25 @@ public abstract class TileMachineBase extends TileEntity
                 SoundCategory.BLOCKS, 0.35F, 0.9F + world.rand.nextFloat() * 0.3F);
         }
         markDirty();
+    }
+
+    /** Grants MEX quest progress for using this machine to the closest player. */
+    protected void creditNearbyPlayer() {
+        if (world == null || world.isRemote) {
+            return;
+        }
+        net.minecraft.entity.player.PlayerEntity player = world.getClosestPlayer(
+            pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 8.0D, false);
+        if (player != null) {
+            dev.almuddaththir.mex.quest.QuestManager.progress(player,
+                dev.almuddaththir.mex.quest.Quest.ObjectiveType.MACHINE_USE, getQuestMachineId(), 1);
+            dev.almuddaththir.mex.codex.CodexProgress.unlock(player, "machine_" + getMachineId());
+        }
+    }
+
+    /** Registry-style id used by quest objectives (defaults to the recipe id). */
+    public String getQuestMachineId() {
+        return getMachineId();
     }
 
     protected int getBaseQuality() {
