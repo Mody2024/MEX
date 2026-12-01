@@ -35,7 +35,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          grep -E "error:|error;|FAILURE: Build failed|What went wrong|Execution failed" build-log.txt | head -80 > errors.txt || true
+          grep -E -A4 "error:|error;" build-log.txt | head -120 > errors.txt || true
           # Emit annotations (visible through the API without downloadable logs)
           while IFS= read -r line; do
             line="${line//'%'/'%25'}"
