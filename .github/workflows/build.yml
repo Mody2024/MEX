@@ -21,6 +21,6 @@ jobs:
           java-version: '8'
       - uses: gradle/gradle-build-action@v2
         with:
-          gradle-version: '6.8.3'
+          gradle-version: '7.3.3'
           cache-disabled: true
           arguments: --no-daemon --refresh-dependencies clean build --stacktrace
