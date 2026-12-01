@@ -11,5 +11,7 @@
   "item.mex.gold_spear": "Golden Spear",
   "item.mex.steel_spear": "Steel Spear",
   "item.mex.diamond_spear": "Diamond Spear",
-  "item.mex.netherite_spear": "Netherite Spear"
+  "item.mex.netherite_spear": "Netherite Spear",
+  "enchantment.mex.lunge": "Lunge",
+  "enchantment.mex.lunge.desc": "Propels you forward when a charged spear thrust connects."
 }
