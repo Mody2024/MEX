@@ -1,6 +1,15 @@
 {
-  "parent": "item/generated",
+  "parent": "mex:item/base/battleaxe",
   "textures": {
-    "layer0": "mex:item/steel_battleaxe"
+    "head": "mex:item/parts/steel_head",
+    "edge": "mex:item/parts/steel_edge",
+    "metal": "mex:item/parts/steel_metal",
+    "dark": "mex:item/parts/steel_dark",
+    "trim": "mex:item/parts/steel_trim",
+    "shaft": "mex:item/parts/shaft_wood",
+    "grip": "mex:item/parts/grip_leather",
+    "cloth": "mex:item/parts/wrap_cloth",
+    "chain": "mex:item/parts/chain_link",
+    "gem": "mex:item/parts/gem_steel"
   }
 }

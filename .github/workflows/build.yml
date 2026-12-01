@@ -24,8 +24,16 @@ jobs:
           distribution: temurin
           java-version: '8'
       - uses: gradle/wrapper-validation-action@v2
+      - name: Regenerate weapon models (committed assets must match the generator)
+        run: |
+          python3 tools/gen_weapon_models.py
+          git diff --exit-code --stat -- \
+            src/main/resources/assets/mex/models/item \
+            src/main/resources/assets/mex/textures/item/parts
       - name: Validate assets
         run: python3 tools/asset_check.py
+      - name: Render 3D model previews (art QA without a game client)
+        run: python3 tools/preview_models.py
       - name: Build
         id: build
         shell: bash

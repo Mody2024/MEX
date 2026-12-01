@@ -89,118 +89,9 @@ def tex_core(c):
     return img
 
 # ---------- weapon textures ------------------------------------------------
-FAMILY_SHAPE = {
-    # (bladeLen, bladeW, crossguard, headAtTip, extra)
-    "spear":       (11, 3, 3, True,  0),
-    "dagger":      (5,  3, 5, True,  0),
-    "rapier":      (11, 2, 5, True,  0),
-    "glaive":      (10, 4, 3, False, 1),
-    "halberd":     (10, 5, 3, False, 2),
-    "war_pick":    (7,  4, 3, False, 3),
-    "battleaxe":   (8,  6, 3, False, 4),
-    "greatsword":  (10, 4, 7, True,  0),
-    "flail":       (8,  5, 2, False, 5),
-    "mace":        (8,  5, 2, False, 6),
-    "boomerang":   (9,  4, 0, False, 7),
-    "javelin":     (11, 3, 4, True,  0),
-    "throwing_knife": (6, 3, 5, True, 0),
-}
-
-def tex_weapon(mat, fam):
-    """Draws a diagonal weapon sprite with a dark outline so it reads at 16px."""
-    c = base_of(mat)
-    handle = (104, 74, 46)
-    dark = shade(c, 0.5)
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    blen, bw, guard, head_tip, extra = FAMILY_SHAPE.get(fam, (10, 3, 3, True, 0))
-
-    def cell(x, y, col, thick=1):
-        # outline pass then fill, keeps the sprite crisp
-        for ox in range(-thick, thick + 1):
-            px(img, x + ox, y, dark)
-        px(img, x, y, col)
-
-    # Shaft runs bottom-left -> top-right; the last `blen` cells are the blade.
-    steps = 14
-    for i in range(steps):
-        x, y = 1 + i, 14 - i
-        if y < 0 or x > 15:
-            break
-        blade = i >= steps - blen
-        if blade:
-            for o in range(-1, 2):
-                px(img, x, y + o, dark)
-            px(img, x, y, shade(c, 1.18))
-            px(img, x, y - 1, shade(c, 1.45))
-            px(img, x, y + 1, shade(c, 0.82))
-        else:
-            for o in range(-1, 2):
-                px(img, x, y + o, (48, 34, 22, 255))
-            px(img, x, y, handle)
-            px(img, x, y - 1, shade(handle, 1.25))
-            px(img, x, y + 1, shade(handle, 0.8))
-
-    hc = c
-    tipx, tipy = 1 + steps - blen, 14 - (steps - blen)
-    tx, ty = 1 + steps - 1, 14 - steps + 1
-    if ty < 1:
-        ty = 1
-
-    # Guard
-    gx, gy = tipx, tipy + 1
-    for o in range(-2, 3):
-        px(img, gx + o, gy, shade(hc if mat in METAL else handle, 1.1))
-        px(img, gx + o, gy + 1, (48, 34, 22, 255))
-
-    if extra == 1:      # glaive: long curved blade
-        for i in range(6):
-            px(img, tx - i, ty, shade(hc, 1.25))
-            px(img, tx - i, ty + 1, shade(hc, 0.9))
-            px(img, tx - i, ty + 2, shade(hc, 0.62))
-    elif extra == 2:    # halberd
-        for i in range(5):
-            px(img, tx - i, ty - 1, shade(hc, 1.15))
-            px(img, tx - i, ty, shade(hc, 1.4))
-            px(img, tx - i, ty + 2, shade(hc, 0.78))
-        px(img, tx, ty - 2, shade(hc, 1.6))
-    elif extra == 3:    # war pick
-        for i in range(4):
-            px(img, tx - i, ty - i, shade(hc, 1.35))
-            px(img, tx - i - 1, ty - i, shade(hc, 0.85))
-    elif extra == 4:    # battleaxe
-        for dx in range(-3, 3):
-            for dy in range(-2, 3):
-                if abs(dx) + abs(dy) <= 4:
-                    px(img, tx + dx, ty + dy, shade(hc, 1.25 - abs(dx) * 0.09))
-        for dy in range(-2, 3):
-            px(img, tx - 4, ty + dy, shade(hc, 0.6))
-    elif extra == 5:    # flail
-        for i in range(4):
-            px(img, tx - i, ty + i, (120, 124, 130, 255))
-        for dx in range(-3, 4):
-            for dy in range(-3, 4):
-                d = math.hypot(dx, dy)
-                if d <= 2.4:
-                    px(img, tx - 4 + dx, ty + 4 + dy, shade(hc, 1.25 - d * 0.12))
-    elif extra == 6:    # mace
-        for dx in range(-3, 4):
-            for dy in range(-3, 4):
-                if abs(dx) <= 2 and abs(dy) <= 2:
-                    px(img, tx + dx, ty + dy, shade(hc, 1.2 - abs(dx) * 0.07))
-        for dx, dy in [(-3, 0), (3, 0), (0, -3), (0, 3)]:
-            px(img, tx + dx, ty + dy, shade(hc, 1.5))
-    elif extra == 7:    # boomerang
-        for i in range(7):
-            px(img, 3 + i, 12 - i // 2, shade(hc, 1.3))
-            px(img, 3 + i, 13 - i // 2, shade(hc, 0.78))
-        for i in range(5):
-            px(img, 9, 7 + i, shade(hc, 1.15))
-            px(img, 10, 7 + i, shade(hc, 0.7))
-    else:
-        for dy in range(-1, 2):
-            px(img, tx, ty + dy, shade(hc, 1.35 - abs(dy) * 0.2))
-        px(img, tx, ty - 2, shade(hc, 1.6))
-    return img
+# Weapons are no longer generated here: they are real 3D item models built by
+# tools/gen_weapon_models.py (per-family base geometry + per-material part textures).
+# The old 16x16 diagonal sprite routine was removed because a flat sprite is not a 3D model.
 
 # ---------- blocks --------------------------------------------------------
 def tex_ore(c, deep=False):
@@ -333,13 +224,7 @@ for p, c in parts.items():
                 px(img, x, y, shade(c, 0.9 + ((x + y) % 3) * 0.12))
     save(img, f"{ROOT}/textures/item/{p}.png"); generated.append(p)
 
-# weapons
-mats = ["wood", "flint", "stone", "copper", "bronze", "iron", "gold", "steel", "diamond", "netherite"]
-fams = list(FAMILY_SHAPE.keys())
-for mat in mats:
-    for fam in fams:
-        name = f"{mat}_{fam}"
-        save(tex_weapon(mat, fam), f"{ROOT}/textures/item/{name}.png"); generated.append(name)
+# weapons: see tools/gen_weapon_models.py
 
 # utility items
 save(tex_core((120, 200, 240)), f"{ROOT}/textures/item/codex.png"); generated.append("codex")

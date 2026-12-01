@@ -1,6 +1,15 @@
 {
-  "parent": "item/generated",
+  "parent": "mex:item/base/rapier",
   "textures": {
-    "layer0": "mex:item/stone_rapier"
+    "head": "mex:item/parts/stone_head",
+    "edge": "mex:item/parts/stone_edge",
+    "metal": "mex:item/parts/stone_metal",
+    "dark": "mex:item/parts/stone_dark",
+    "trim": "mex:item/parts/stone_trim",
+    "shaft": "mex:item/parts/shaft_wood",
+    "grip": "mex:item/parts/grip_leather",
+    "cloth": "mex:item/parts/wrap_cloth",
+    "chain": "mex:item/parts/chain_link",
+    "gem": "mex:item/parts/gem_stone"
   }
 }

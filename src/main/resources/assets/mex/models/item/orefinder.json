@@ -1,0 +1,15 @@
+{
+  "parent": "mex:item/base/legendary_orefinder",
+  "textures": {
+    "head": "mex:item/parts/diamond_head",
+    "edge": "mex:item/parts/diamond_edge",
+    "metal": "mex:item/parts/diamond_metal",
+    "dark": "mex:item/parts/diamond_dark",
+    "trim": "mex:item/parts/trim_orefinder",
+    "shaft": "mex:item/parts/shaft_wood",
+    "grip": "mex:item/parts/grip_leather",
+    "cloth": "mex:item/parts/wrap_cloth",
+    "chain": "mex:item/parts/chain_link",
+    "gem": "mex:item/parts/gem_orefinder"
+  }
+}

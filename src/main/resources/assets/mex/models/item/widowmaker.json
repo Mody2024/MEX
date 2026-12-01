@@ -1,0 +1,15 @@
+{
+  "parent": "mex:item/base/legendary_widowmaker",
+  "textures": {
+    "head": "mex:item/parts/netherite_head",
+    "edge": "mex:item/parts/netherite_edge",
+    "metal": "mex:item/parts/netherite_metal",
+    "dark": "mex:item/parts/netherite_dark",
+    "trim": "mex:item/parts/trim_widowmaker",
+    "shaft": "mex:item/parts/shaft_wood",
+    "grip": "mex:item/parts/grip_leather",
+    "cloth": "mex:item/parts/wrap_cloth",
+    "chain": "mex:item/parts/chain_link",
+    "gem": "mex:item/parts/gem_widowmaker"
+  }
+}

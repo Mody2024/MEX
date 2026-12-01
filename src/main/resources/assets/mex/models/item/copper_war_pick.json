@@ -1,6 +1,15 @@
 {
-  "parent": "item/generated",
+  "parent": "mex:item/base/war_pick",
   "textures": {
-    "layer0": "mex:item/copper_war_pick"
+    "head": "mex:item/parts/copper_head",
+    "edge": "mex:item/parts/copper_edge",
+    "metal": "mex:item/parts/copper_metal",
+    "dark": "mex:item/parts/copper_dark",
+    "trim": "mex:item/parts/copper_trim",
+    "shaft": "mex:item/parts/shaft_wood",
+    "grip": "mex:item/parts/grip_leather",
+    "cloth": "mex:item/parts/wrap_cloth",
+    "chain": "mex:item/parts/chain_link",
+    "gem": "mex:item/parts/gem_copper"
   }
 }
