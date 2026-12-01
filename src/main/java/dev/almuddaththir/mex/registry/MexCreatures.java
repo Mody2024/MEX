@@ -66,8 +66,11 @@ public final class MexCreatures {
         }
         entity.setLocationAndAngles(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
             world.rand.nextFloat() * 360.0F, 0.0F);
-        entity.onInitialSpawn(world, world.getDifficultyForLocation(pos), SpawnReason.MOB_SUMMONED,
-            null, null);
+        if (world instanceof net.minecraft.world.server.ServerWorld) {
+            net.minecraft.world.server.ServerWorld server = (net.minecraft.world.server.ServerWorld) world;
+            entity.onInitialSpawn(server, server.getDifficultyForLocation(pos),
+                SpawnReason.MOB_SUMMONED, null, null);
+        }
         world.addEntity(entity);
         return entity;
     }

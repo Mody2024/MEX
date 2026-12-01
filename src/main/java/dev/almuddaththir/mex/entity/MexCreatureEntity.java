@@ -258,7 +258,7 @@ public class MexCreatureEntity extends MonsterEntity {
     }
 
     @Override
-    public boolean canSpawn(IWorld worldIn, SpawnReason reason) {
+    public boolean canSpawn(net.minecraft.world.IWorld worldIn, SpawnReason reason) {
         MobArchetype archetype = getArchetype();
         BlockPos pos = new BlockPos(this.getPosX(), this.getPosYEye(), this.getPosZ());
         if (archetype != null && archetype.behaviour == MobArchetype.Behaviour.BURROWER) {
