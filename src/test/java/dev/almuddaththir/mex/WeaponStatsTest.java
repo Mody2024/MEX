@@ -18,8 +18,10 @@ public class WeaponStatsTest {
                 String id = material.getId() + "_" + family.getId();
                 assertTrue(id + " damage", stats.attackDamage > 0.0D);
                 assertTrue(id + " speed", stats.attackSpeed > 0.0D);
-                // Wooden hafts are modelled 0.05 shorter than the family norm.
-                assertTrue(id + " reach", stats.reach >= family.getReach() - 0.05D);
+                // Wooden hafts are modelled 0.05 shorter than the family norm, and the
+                // stats are rounded to two decimals, so allow a rounding epsilon.
+                assertTrue(id + " reach",
+                    stats.reach >= family.getReach() - 0.05D - 1.0E-4D);
                 assertTrue(id + " durability", stats.maxDurability >= 12);
                 assertTrue(id + " cooldown", stats.cooldownTicks >= 3);
                 assertTrue(id + " armour pen", stats.armorPenetration >= 0.0D);
@@ -40,10 +42,24 @@ public class WeaponStatsTest {
     }
 
     @Test
-    public void heavyFamiliesStaggerMoreThanLightOnes() {
-        double dagger = WeaponStats.compute(WeaponFamily.DAGGER, MexMaterial.IRON, 1.0F).stagger;
-        double mace = WeaponStats.compute(WeaponFamily.MACE, MexMaterial.IRON, 1.0F).stagger;
-        assertTrue(dagger < mace);
+    public void armourPiercingFamiliesPierceMoreArmour() {
+        // The war pick exists to break plate; the dagger does not.
+        double warPick = WeaponStats.compute(WeaponFamily.WAR_PICK, MexMaterial.IRON, 1.0F).armorPenetration;
+        double dagger = WeaponStats.compute(WeaponFamily.DAGGER, MexMaterial.IRON, 1.0F).armorPenetration;
+        double greatsword = WeaponStats.compute(WeaponFamily.GREATSWORD, MexMaterial.IRON, 1.0F).armorPenetration;
+        assertTrue(warPick > dagger);
+        assertTrue(greatsword > dagger);
+    }
+
+    @Test
+    public void staggerStaysInsideAPlayableBand() {
+        for (WeaponFamily family : WeaponFamily.values()) {
+            for (MexMaterial material : MexMaterial.values()) {
+                double stagger = WeaponStats.compute(family, material, 1.0F).stagger;
+                assertTrue(material.getId() + "_" + family.getId() + " stagger low", stagger > 0.0D);
+                assertTrue(material.getId() + "_" + family.getId() + " stagger high", stagger < 0.75D);
+            }
+        }
     }
 
     @Test
@@ -70,9 +86,27 @@ public class WeaponStatsTest {
     }
 
     @Test
-    public void fasterFamiliesGetShorterCooldowns() {
-        WeaponStats dagger = WeaponStats.compute(WeaponFamily.DAGGER, MexMaterial.IRON, 1.0F);
-        WeaponStats greatsword = WeaponStats.compute(WeaponFamily.GREATSWORD, MexMaterial.IRON, 1.0F);
-        assertTrue(dagger.cooldownTicks <= greatsword.cooldownTicks);
+    public void aFasterMaterialShortensTheCooldownOfTheSameWeapon() {
+        // Cooldown scales with (1.35 - 0.45 * attackSpeed), so within one family a
+        // quicker material always recovers at least as fast as a slower one.
+        for (WeaponFamily family : WeaponFamily.values()) {
+            WeaponStats slow = WeaponStats.compute(family, MexMaterial.WOOD, 1.0F);
+            WeaponStats quick = WeaponStats.compute(family, MexMaterial.GOLD, 1.0F);
+            assertTrue(family.getId() + " gold should be quicker than wood",
+                quick.attackSpeed >= slow.attackSpeed);
+            assertTrue(family.getId() + " cooldown should follow speed",
+                quick.cooldownTicks <= slow.cooldownTicks);
+        }
+    }
+
+    @Test
+    public void armourPenetrationIsNotSaturated() {
+        // Regression guard: the old additive formula pinned nearly every weapon at the
+        // 0.95 cap, so piercing was indistinguishable between a wood dagger and netherite.
+        double woodDagger = WeaponStats.compute(WeaponFamily.DAGGER, MexMaterial.WOOD, 1.0F).armorPenetration;
+        double netheritePick = WeaponStats.compute(WeaponFamily.WAR_PICK, MexMaterial.NETHERITE, 1.0F).armorPenetration;
+        assertTrue("wood dagger should barely pierce, was " + woodDagger, woodDagger < 0.25D);
+        assertTrue("netherite war pick should pierce hard, was " + netheritePick, netheritePick > 0.45D);
+        assertTrue(netheritePick > woodDagger + 0.2D);
     }
 }

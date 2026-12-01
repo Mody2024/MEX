@@ -48,7 +48,12 @@ public final class WeaponStats {
         double attackSpeed = family.getAttackSpeedModifier() * material.getSpeedFactor();
         double reach = family.getReach() + (material == MexMaterial.WOOD ? -0.05D : 0.0D);
         double weight = family.getWeightBase() * material.getWeightFactor();
-        double armorPen = Math.min(0.95D, family.getArmorPenetration() * 0.6D + material.getArmorPenetration());
+        // Armour penetration blends the family's piercing shape with the material's edge.
+        // The old additive form saturated at the 0.95 cap for everything above wood, which
+        // made the stat meaningless; this keeps a real spread from ~5% to ~75%.
+        double armorPen = Math.min(0.75D, 0.05D
+            + 0.35D * clamp01((family.getArmorPenetration() - 0.55F) / 1.30F)
+            + 0.35D * clamp01((material.getArmorPenetration() - 0.55F) / 1.20F));
         double stagger = 0.1D * family.getWeightBase() + material.getStaggerFactor();
         double crit = Math.min(0.6D, 0.05D + material.getCritChance() + (family == WeaponFamily.DAGGER ? 0.12D : 0.0D));
         int durability = Math.max(12, (int) (material.baseDurability()
@@ -67,5 +72,9 @@ public final class WeaponStats {
 
     private static double round2(double value) {
         return Math.round(value * 100.0D) / 100.0D;
+    }
+
+    private static double clamp01(double value) {
+        return value < 0.0D ? 0.0D : (value > 1.0D ? 1.0D : value);
     }
 }
