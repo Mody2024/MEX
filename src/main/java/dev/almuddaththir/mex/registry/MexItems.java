@@ -104,6 +104,19 @@ public final class MexItems {
         }
     }
 
+    /** Legendary weapons: fixed identities with lore and always-on abilities. */
+    public static final java.util.Map<String, RegistryObject<Item>> LEGENDARIES =
+        new java.util.LinkedHashMap<>();
+
+    static {
+        for (dev.almuddaththir.mex.weapon.LegendaryWeapon legendary
+                : dev.almuddaththir.mex.weapon.LegendaryWeapon.ALL) {
+            WeaponStats stats = WeaponStats.compute(legendary.family, legendary.material, 1.0F);
+            LEGENDARIES.put(legendary.id, ITEMS.register(legendary.getItemName(),
+                () -> new dev.almuddaththir.mex.item.LegendaryWeaponItem(legendary, stats)));
+        }
+    }
+
     private static void registerWeapon(WeaponFamily family, MexMaterial material,
                                        java.util.function.Supplier<Item> supplier) {
         String name = material.getId() + "_" + family.getId();

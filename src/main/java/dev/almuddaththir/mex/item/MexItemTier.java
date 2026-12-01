@@ -30,4 +30,21 @@ public enum MexItemTier implements IItemTier {
     @Override public int getHarvestLevel() { return harvestLevel; }
     @Override public int getEnchantability() { return enchantability; }
     @Override public Ingredient getRepairMaterial() { return repair.getValue(); }
+
+    /** Maps a MEX material to its vanilla-style tool tier (used by legendary weapons). */
+    public static MexItemTier forMaterial(dev.almuddaththir.mex.material.MexMaterial material) {
+        switch (material) {
+            case WOOD: return WOOD;
+            case FLINT: return FLINT;
+            case STONE: return STONE;
+            case COPPER: return COPPER;
+            case BRONZE: return BRONZE;
+            case GOLD: return GOLD;
+            case STEEL: return STEEL;
+            case DIAMOND: return DIAMOND;
+            case NETHERITE: return NETHERITE;
+            case IRON:
+            default: return IRON;
+        }
+    }
 }
