@@ -29,6 +29,7 @@ public final class MexWorldGen {
     public static ConfiguredFeature<?, ?> tinOre;
     public static ConfiguredFeature<?, ?> deepCopperOre;
     public static ConfiguredFeature<?, ?> slagPatches;
+    public static final java.util.Map<String, ConfiguredFeature<?, ?>> DUNGEONS = new java.util.LinkedHashMap<>();
 
     private static ConfiguredFeature<?, ?> ore(BlockState state, int veinSize, int count,
                                                int baseline, int spread) {
@@ -52,6 +53,18 @@ public final class MexWorldGen {
             .withPlacement(Placement.RANGE.configure(new net.minecraft.world.gen.placement.TopSolidRangeConfig(10, 0, 110)))
             .withPlacement(Placement.SQUARE.configure(NoPlacementConfig.INSTANCE))
             .withPlacement(Placement.COUNT.configure(new FeatureSpreadConfig(5)));
+        for (dev.almuddaththir.mex.world.structure.DungeonTheme theme
+                : dev.almuddaththir.mex.world.structure.DungeonTheme.values()) {
+            ConfiguredFeature<?, ?> dungeon = new dev.almuddaththir.mex.world.structure.MexDungeonFeature(
+                net.minecraft.world.gen.feature.NoFeatureConfig.CODEC, theme)
+                .withConfiguration(net.minecraft.world.gen.feature.NoFeatureConfig.INSTANCE)
+                .withPlacement(Placement.RANGE.configure(
+                    new net.minecraft.world.gen.placement.TopSolidRangeConfig(8, 0, 44)))
+                .withPlacement(Placement.SQUARE.configure(NoPlacementConfig.INSTANCE))
+                .withPlacement(Placement.COUNT.configure(new FeatureSpreadConfig(1)));
+            DUNGEONS.put(theme.getId(), dungeon);
+            register("dungeon_" + theme.getId(), dungeon);
+        }
         register("copper_ore", copperOre);
         register("tin_ore", tinOre);
         register("deep_copper_ore", deepCopperOre);
@@ -75,11 +88,17 @@ public final class MexWorldGen {
         if (event.getCategory() == Biome.Category.NETHER) {
             add(generation, slagPatches);
             add(generation, copperOre);
+            add(generation, DUNGEONS.get("ashforge"));
             return;
         }
         add(generation, copperOre);
         add(generation, tinOre);
         add(generation, deepCopperOre);
+        // One or two themes per biome keeps dungeons rare and biome-appropriate.
+        int index = Math.abs(event.getName() == null ? 0 : event.getName().hashCode());
+        String[] overworld = { "crypt", "forge", "hive", "rootway", "crystal", "masterwork" };
+        add(generation, DUNGEONS.get(overworld[index % overworld.length]));
+        add(generation, DUNGEONS.get(overworld[(index / 7) % overworld.length]));
     }
 
     private static void add(BiomeGenerationSettingsBuilder generation, ConfiguredFeature<?, ?> feature) {
