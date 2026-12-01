@@ -23,6 +23,8 @@ jobs:
           distribution: temurin
           java-version: '8'
       - uses: gradle/wrapper-validation-action@v2
+      - name: Validate assets
+        run: python3 tools/asset_check.py
       - name: Build
         id: build
         shell: bash
