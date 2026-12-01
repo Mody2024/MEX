@@ -58,12 +58,11 @@ jar.finalizedBy('reobfJar')
 // covered by real tests that run in CI. ForgeGradle attaches the forged Minecraft/Forge
 // jars to the main classpath while evaluating the project, so the test classpath is wired
 // to the same files instead of guessing at configuration names.
-afterEvaluate {
-    dependencies {
-        testImplementation 'junit:junit:4.13.2'
-        testImplementation sourceSets.main.output
-        testImplementation files(configurations.compileClasspath)
-    }
+dependencies {
+    // testImplementation extends the main implementation configuration, so the tests see
+    // exactly the same Minecraft/Forge classpath the mod compiles against.
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation sourceSets.main.output
 }
 
 test {

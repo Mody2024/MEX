@@ -51,7 +51,14 @@ jobs:
         timeout-minutes: 25
         run: |
           set -o pipefail
-          ./gradlew --no-daemon clean build --stacktrace --console=plain 2>&1 | tee build-log.txt
+          ./gradlew --no-daemon clean build -x test --stacktrace --console=plain 2>&1 | tee build-log.txt
+      - name: Run unit tests
+        id: tests
+        shell: bash
+        timeout-minutes: 15
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon test --console=plain 2>&1 | tee test-log.txt
       - name: Verify unit tests executed and passed
         if: success()
         run: python3 tools/test_report.py
@@ -61,7 +68,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          grep -E -A4 "error:|error;" build-log.txt | head -120 > errors.txt || true
+          {
+            grep -E -A6 "error:|error;" build-log.txt test-log.txt 2>/dev/null || true
+            echo "----- gradle -----"
+            grep -E -A25 "What went wrong" build-log.txt test-log.txt 2>/dev/null | head -160 || true
+            echo "----- tests -----"
+            grep -E "FAILED|AssertionError|tests completed|expected:" test-log.txt 2>/dev/null | head -80 || true
+          } > errors.txt
           # Emit annotations (visible through the API without downloadable logs)
           while IFS= read -r line; do
             line="${line//'%'/'%25'}"
