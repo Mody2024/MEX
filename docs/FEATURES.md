@@ -25,6 +25,12 @@ damage, speed, weight and knockback profile.
   unique names, lore, EPIC rarity and one always-on ability each: chain lightning, ember
   edge, bloodrush, everlasting, first strike, quake, binding, voidstep. Awarded by bosses
   (guaranteed on first kill, 12% on repeat kills).
+- **Dual wielding** — a one-handed weapon in the off-hand follows the main-hand strike with
+  a 40% damage follow-up; two-handed families cannot be dual wielded.
+- **Weapon mastery** — every weapon family earns XP from hits, off-hand follow-ups and kills
+  (bosses count five-fold). Ten ranks, each giving +3% damage, −1.5% cooldown and −2%
+  exhaustion. Progress is stored per player in world save data, so it survives death and is
+  the same for everyone on a server.
 - **Tags** — `mex:mex_weapons` plus `forge:ingots/*` and `forge:ores/*` for modded
   materials.
 
@@ -34,7 +40,14 @@ Weapon Foundry, Precision Grinder, Weapon Assembly Station, Tempering Furnace, S
 Station, Rune Engraver, Combat Testing Dummy, Advanced Alloy Smelter, Material Processor.
 
 - Common `TileMachineBase` provides the item handler capability, an `IIntArray` GUI data
-  channel, progress/fuel/quality state, per-tick heat, and NBT persistence.
+  channel, progress/fuel/quality state, per-tick heat, and NBT persistence. Containers track
+  the int array on both sides and the client screen resolves its tile from the synced block
+  position, so GUIs open on dedicated servers as well as in single player.
+- **Fuel and energy** — solid fuel burns per tick (coal 200 t, charcoal 200 t, coke 320 t,
+  blaze powder 120 t, coal block 1800 t) with any-mod fuel accepted through the Forge
+  `isFuelItem` hook; each machine has a dedicated fuel slot (the Assembly Station is
+  hand-powered). Machines also accept Forge Energy / RF through `IEnergyStorage` and use it
+  instead of fuel when available.
 - **Heat-and-quality system** (`MachineHeat`) — too cold, optimal, overheated and perfect
   timing windows; output quality is rolled from the heat state, with scrap and penalty
   outcomes when overheated.
@@ -42,9 +55,10 @@ Station, Rune Engraver, Combat Testing Dummy, Advanced Alloy Smelter, Material P
   balance weight, attachment), live recomputed stats, and a rotating 3D weapon preview
   rendered with `WeaponPreviewRenderer` (not a static image or a crafting table).
 - **Machine upgrade modules** (`MachineUpgrade`, `MachineUpgradeItem`) — Speed Coil, Heat
-  Sink, Precision Lens, Efficiency Core and Output Expander. Each has a real trade-off,
-  one fits per machine, sneak-right-click removes it, and replacing a module returns the
-  old one, so nothing is ever lost. Installed modules persist in NBT.
+  Sink, Precision Lens, Efficiency Core (−30% fuel) and Output Expander (+25% output). Each
+  has a real trade-off; a machine holds up to **three different modules** (duplicates are
+  refused), sneak-right-click removes the newest, and every removal hands the module back, so
+  nothing is ever lost. Installed modules persist in NBT.
 - Machines push their outputs through `IItemHandler`, so hoppers and other mods' pipes work.
 - Breaking a machine drops its contents.
 
@@ -57,9 +71,13 @@ hand one player's storage to another.
 
 ## Traverse Rig
 
-Grapple anchors with visible tether, pull, swing and zipline travel, range/cable upgrades,
-twin anchors and safety braking. Motion is impulse-based with caps, so there is no
-infinite-flight exploit, and every state change is validated on the server.
+Grapple anchors with visible tether, pull, swing and zipline travel, cable tiers I–IV,
+twin anchors and safety braking. Right click a block to anchor and reel in; sneak-right-click
+a second block to string a zipline between the two and ride it. The cable wears with use and
+reinforces itself into the next tier every 20 reinforcement points (reach 26 → 50 blocks,
+reel cap 1.35 → 1.95); from tier III releasing mid-air engages a safety brake that bleeds
+off fall speed. Motion is impulse-based with caps, so there is no infinite-flight exploit,
+and every state change is validated on the server.
 
 ## Creatures (30) and bosses (11)
 
@@ -87,8 +105,9 @@ infinite-flight exploit, and every state change is validated on the server.
 
 ## Quests and Codex
 
-- **Quest system** — 22 quests across main story, side, exploration, crafting, boss
-  bounties and repeatable bounties. Objectives are data (`CRAFT`, `KILL`, `MACHINE_USE`,
+- **Quest system** — 23 quests across main story, side, exploration, crafting, boss
+  bounties and repeatable bounties, including a mastery track that asks the player to reach
+  rank 5 with any weapon family. Objectives are data (`CRAFT`, `KILL`, `MACHINE_USE`,
   `DISCOVER`, `BOSS`, `FORGE`, `CUSTOM`), progress persists per player, unlocks are gated
   on prerequisite quests, rewards include items and XP.
 - **Codex** — categories for weapons, materials, machines, creatures, bosses, places,
@@ -109,3 +128,13 @@ infinite-flight exploit, and every state change is validated on the server.
   server-only ticking for AI and machines, and cheap `metadata`-free client rendering.
 - Dedicated-server safe: all gameplay resolution is server-authoritative and client code is
   confined to `client/**` and guarded by client-only setup events.
+
+## Testing
+
+- 30 JUnit 4 tests over the gameplay maths (weapon stat matrix, family/material tables,
+  machine heat, mastery curve) run on every push, with a zero-test guard so an empty test
+  run cannot pass.
+- CI regenerates every procedural asset and fails on drift, validates models, textures, lang
+  keys, recipes and tags with `tools/asset_check.py`, and verifies the JAR is a reobfuscated
+  Forge mod that actually contains the content.
+- See `docs/TESTING.md` for exactly what has and has not been executed.

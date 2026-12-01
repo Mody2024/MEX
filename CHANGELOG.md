@@ -11,6 +11,10 @@ published as a GitHub release.
 - Server-authoritative charged thrusts, forward-cone hit detection, per-family reach and
   arc, sprint momentum, armour penetration, stagger, precision hits, cooldowns, exhaustion.
 - Lunge I–III enchantment with bounded forward propulsion.
+- Dual wielding (one-handed off-hand follow-up at 40% damage) and per-family weapon mastery
+  (10 ranks of damage, cooldown and exhaustion bonuses stored in world save data).
+- Armour penetration rebalanced into a 9–75% spread (it previously saturated at the cap for
+  nearly every weapon).
 - 13 legendary weapons with unique abilities, lore, EPIC rarity and boss-gated drops.
 
 ### Machines
@@ -20,13 +24,17 @@ published as a GitHub release.
   and scrap penalties.
 - Assembly Station with component slots and a live 3D rotating weapon preview.
 - 5 machine upgrade modules (Speed Coil, Heat Sink, Precision Lens, Efficiency Core,
-  Output Expander) with real trade-offs, NBT persistence and loss-free swapping.
+  Output Expander) with real trade-offs, NBT persistence and loss-free swapping; a rack of
+  three modules per machine.
+- Solid-fuel model (per-tick burn, Forge fuel hook, per-machine fuel slot) and Forge
+  Energy / RF input through `IEnergyStorage`.
 
 ### Companion and traversal
 - Vaultling floating storage companion: owner binding, follow/home, upgradeable persistent
   inventory, filters, protected items, `IItemHandler` exposure, custom model and GUI.
-- Traverse Rig: grapple anchors, pull, swing, ziplines, visible tether, cable upgrades,
-  twin anchors, safety braking, server-validated motion caps.
+- Traverse Rig: grapple anchors, pull, swing, ziplines between twin anchors, visible
+  tether, cable tiers I–IV earned through use, safety brake from tier III, server-validated
+  motion caps.
 
 ### Creatures, bosses and world
 - 30 creatures with 8 distinct AI behaviours (melee, ranged projectiles, leaping, burrowing,
@@ -36,8 +44,13 @@ published as a GitHub release.
 - Additive copper/tin/deep-copper ore and Nether slag generation.
 - 9 themed dungeon sites with their own palettes, loot tables, spawners and boss chance.
 
+### Testing and CI
+- 30 JUnit 4 unit tests over weapon stats, families, materials, machine heat and mastery.
+- Separate build and test jobs, a zero-test guard, and CI failure reports that carry the
+  compiler / Gradle / JUnit detail in a single annotation and issue body.
+
 ### Progression
-- 22 quests across main story, side, exploration, crafting, boss bounty and repeatable
+- 23 quests across main story, side, exploration, crafting, boss bounty and repeatable
   bounty categories, with persistent per-player progress and gated unlocks.
 - Codex entries for every weapon, material, machine, creature, boss, place, quest and
   companion, generated from the same data tables as the content.
