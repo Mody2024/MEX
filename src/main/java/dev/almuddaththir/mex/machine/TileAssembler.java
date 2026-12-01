@@ -176,7 +176,7 @@ public final class TileAssembler extends TileMachineBase {
             new net.minecraft.util.ResourceLocation("mex", material.getId() + "_" + family.getId()));
         ItemStack result;
         if (item == null) {
-            result = new ItemStack(MexItems.IRON_SPEAR.get());
+            result = new ItemStack(MexItems.weapon(WeaponFamily.SPEAR, MexMaterial.IRON).get());
         } else {
             result = new ItemStack(item);
         }

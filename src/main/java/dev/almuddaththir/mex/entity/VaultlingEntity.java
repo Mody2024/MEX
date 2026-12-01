@@ -332,7 +332,7 @@ public class VaultlingEntity extends TameableEntity {
     }
 
     @Override
-    protected float getEyeHeight(net.minecraft.entity.Pose pose, net.minecraft.entity.EntitySize size) {
+    protected float getStandingEyeHeight(net.minecraft.entity.Pose pose, net.minecraft.entity.EntitySize size) {
         return this.getSize(pose).height * 0.62F;
     }
 
