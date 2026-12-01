@@ -47,6 +47,7 @@ public final class Mex {
     private void setup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             MachineRecipes.init();
+            dev.almuddaththir.mex.world.MexWorldGen.bootstrap();
             dev.almuddaththir.mex.net.MexNetwork.register();
             dev.almuddaththir.mex.compat.MexCompat.detect();
         });

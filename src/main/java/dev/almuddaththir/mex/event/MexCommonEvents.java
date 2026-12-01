@@ -145,6 +145,7 @@ public final class MexCommonEvents {
             || path.contains("basalt") || path.contains("crimson") || path.contains("warped")
             || path.contains("soul_sand");
         boolean end = "minecraft".equals(namespace) && (path.contains("end") || path.contains("void"));
+        dev.almuddaththir.mex.world.MexWorldGen.decorate(event);
         net.minecraftforge.common.world.MobSpawnInfoBuilder spawns = event.getSpawns();
         if (end) {
             add(spawns, "voidling", 18, 1, 2);
