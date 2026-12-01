@@ -44,9 +44,19 @@ public final class MexClientSetup {
     }
 
     public static void registerRenderers(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> RenderingRegistry.registerEntityRenderingHandler(
-            dev.almuddaththir.mex.registry.MexEntities.VAULTLING.get(),
-            dev.almuddaththir.mex.client.render.VaultlingRenderer::new));
+        event.enqueueWork(() -> {
+            RenderingRegistry.registerEntityRenderingHandler(
+                dev.almuddaththir.mex.registry.MexEntities.VAULTLING.get(),
+                dev.almuddaththir.mex.client.render.VaultlingRenderer::new);
+            for (String id : dev.almuddaththir.mex.registry.MexCreatures.ids()) {
+                net.minecraft.entity.EntityType<dev.almuddaththir.mex.entity.MexCreatureEntity> type =
+                    dev.almuddaththir.mex.registry.MexCreatures.type(id);
+                if (type != null) {
+                    RenderingRegistry.registerEntityRenderingHandler(type,
+                        dev.almuddaththir.mex.client.render.CreatureRenderer::new);
+                }
+            }
+        });
     }
 
     @SubscribeEvent

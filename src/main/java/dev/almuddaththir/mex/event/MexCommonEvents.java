@@ -129,6 +129,63 @@ public final class MexCommonEvents {
         }
     }
 
+    /**
+     * Adds MEX creatures to biome spawn lists. Additive only: weights are modest so vanilla
+     * spawn balance is preserved, and each dimension gets only its own themed creatures.
+     */
+    @SubscribeEvent
+    public static void onBiomeLoading(net.minecraftforge.event.world.BiomeLoadingEvent event) {
+        net.minecraft.util.ResourceLocation name = event.getName();
+        if (name == null) {
+            return;
+        }
+        String path = name.getPath();
+        String namespace = name.getNamespace();
+        boolean nether = "minecraft".equals(namespace) && path.contains("nether")
+            || path.contains("basalt") || path.contains("crimson") || path.contains("warped")
+            || path.contains("soul_sand");
+        boolean end = "minecraft".equals(namespace) && (path.contains("end") || path.contains("void"));
+        net.minecraftforge.common.world.MobSpawnInfoBuilder spawns = event.getSpawns();
+        if (end) {
+            add(spawns, "voidling", 18, 1, 2);
+            add(spawns, "rift_wraith", 12, 1, 2);
+            add(spawns, "end_stalker", 10, 1, 1);
+            add(spawns, "void_manta", 8, 1, 1);
+        } else if (nether) {
+            add(spawns, "ash_walker", 20, 1, 3);
+            add(spawns, "ashfiend", 8, 1, 1);
+            add(spawns, "obsidian_brute", 6, 1, 1);
+        } else {
+            add(spawns, "hollow_soldier", 12, 1, 3);
+            add(spawns, "crypt_archer", 8, 1, 2);
+            add(spawns, "blight_wolf", 10, 1, 3);
+            add(spawns, "bandit", 8, 1, 2);
+            add(spawns, "relic_hunter", 5, 1, 1);
+            add(spawns, "thorn_beast", 5, 1, 2);
+            add(spawns, "burrower", 6, 1, 2);
+            add(spawns, "cave_leaper", 6, 1, 3);
+            add(spawns, "crystal_crawler", 4, 1, 2);
+            add(spawns, "gear_hound", 4, 1, 2);
+            add(spawns, "iron_husk", 5, 1, 2);
+            add(spawns, "grave_knight", 4, 1, 1);
+            add(spawns, "rust_golem", 3, 1, 1);
+            add(spawns, "tunnel_stalker", 4, 1, 1);
+        }
+    }
+
+    private static void add(net.minecraftforge.common.world.MobSpawnInfoBuilder spawns, String id, int weight,
+                            int min, int max) {
+        net.minecraft.entity.EntityType<dev.almuddaththir.mex.entity.MexCreatureEntity> type =
+            dev.almuddaththir.mex.registry.MexCreatures.type(id);
+        if (type != null) {
+            java.util.List<net.minecraft.world.biome.MobSpawnInfo.Spawners> list =
+                spawns.getSpawner(net.minecraft.entity.EntityClassification.MONSTER);
+            if (list != null) {
+                list.add(new net.minecraft.world.biome.MobSpawnInfo.Spawners(type, weight, min, max));
+            }
+        }
+    }
+
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getPlayer() instanceof ServerPlayerEntity) {

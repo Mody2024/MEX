@@ -74,7 +74,18 @@ public final class MexItems {
         () -> new dev.almuddaththir.mex.codex.CodexItem(
             new Item.Properties().group(ItemGroup.MISC).maxStackSize(1)));
 
+    /** Spawn eggs for every MEX creature, registered from the archetype table. */
+    private static final java.util.List<RegistryObject<Item>> SPAWN_EGGS = new java.util.ArrayList<>();
+
     static {
+        for (dev.almuddaththir.mex.entity.MobArchetype archetype
+                : dev.almuddaththir.mex.entity.MobArchetypes.all()) {
+            SPAWN_EGGS.add(ITEMS.register(archetype.id + "_spawn_egg",
+                () -> new net.minecraftforge.common.ForgeSpawnEggItem(
+                    () -> dev.almuddaththir.mex.registry.MexCreatures.type(archetype.id),
+                    archetype.primaryColor, archetype.accentColor,
+                    new Item.Properties().group(ItemGroup.MISC))));
+        }
         // Spears use the dedicated thrusting implementation from milestone 1.
         for (MexMaterial material : CRAFTABLE_MATERIALS) {
             WeaponStats stats = WeaponStats.compute(WeaponFamily.SPEAR, material, 1.0F);
@@ -99,6 +110,10 @@ public final class MexItems {
         RegistryObject<Item> object = ITEMS.register(name, supplier);
         WEAPONS.computeIfAbsent(family, f -> new EnumMap<>(MexMaterial.class))
             .put(material, object);
+    }
+
+    public static java.util.List<RegistryObject<Item>> spawnEggs() {
+        return SPAWN_EGGS;
     }
 
     public static RegistryObject<Item> weapon(WeaponFamily family, MexMaterial material) {
