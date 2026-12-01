@@ -72,6 +72,20 @@ jobs:
           unzip -l "$JAR" | grep -q 'assets/mex/lang/en_us.json'
           unzip -p "$JAR" META-INF/MANIFEST.MF | grep -q 'Implementation-Version'
           unzip -p "$JAR" dev/almuddaththir/mex/item/MexMeleeWeaponItem.class | strings | grep -q 'func_'
+          # Content completeness: registry-level assets must be inside the JAR.
+          unzip -l "$JAR" | grep -q 'assets/mex/models/item/iron_spear.json'
+          unzip -l "$JAR" | grep -q 'assets/mex/textures/item/iron_spear.png'
+          unzip -l "$JAR" | grep -q 'assets/mex/blockstates/foundry.json'
+          unzip -l "$JAR" | grep -q 'data/mex/recipes/foundry.json'
+          unzip -l "$JAR" | grep -q 'data/mex/loot_tables/blocks/copper_ore.json'
+          unzip -l "$JAR" | grep -q 'data/mex/loot_tables/chests/mex_crypt.json'
+          unzip -l "$JAR" | grep -q 'data/forge/tags/items/ingots/copper.json'
+          unzip -l "$JAR" | grep -q 'dev/almuddaththir/mex/entity/BossEntity.class'
+          unzip -l "$JAR" | grep -q 'dev/almuddaththir/mex/quest/QuestManager.class'
+          unzip -l "$JAR" | grep -q 'dev/almuddaththir/mex/world/structure/MexDungeonFeature.class'
+          MODEL_COUNT=$(unzip -l "$JAR" | grep -c 'assets/mex/models/item/.*\.json' || true)
+          echo "item models in JAR: $MODEL_COUNT"
+          test "$MODEL_COUNT" -ge 200
       - uses: actions/upload-artifact@v4
         if: success()
         with:
