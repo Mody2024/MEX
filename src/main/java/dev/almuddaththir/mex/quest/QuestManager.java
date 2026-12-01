@@ -92,7 +92,7 @@ public final class QuestManager {
             player.inventory.markDirty();
         }
         if (player instanceof net.minecraft.entity.player.ServerPlayerEntity) {
-            ((net.minecraft.entity.player.ServerPlayerEntity) player).addExperience(25);
+            ((net.minecraft.entity.player.ServerPlayerEntity) player).giveExperiencePoints(25);
         }
     }
 
