@@ -84,24 +84,31 @@ public final class MexSpearItem extends SwordItem {
             target.setMotion(target.getMotion().add(look.x * (0.18D + charge * 0.32D),
                 0.08D + charge * 0.10D, look.z * (0.18D + charge * 0.32D)));
             target.velocityChanged = true;
-            player.addExhaustion(0.25F + charge * 0.35F);
+        }
 
-            int lungeLevel = EnchantmentHelper.getEnchantmentLevel(MexEnchantments.LUNGE.get(), stack);
-            if (lungeLevel > 0) {
-                double propulsion = 0.24D + (0.16D * lungeLevel) + (0.18D * charge);
-                Vector3d current = player.getMotion();
-                Vector3d forward = player.getLookVec();
-                double horizontalX = current.x + forward.x * propulsion;
-                double horizontalZ = current.z + forward.z * propulsion;
-                double horizontalLength = Math.sqrt(horizontalX * horizontalX + horizontalZ * horizontalZ);
-                double maxHorizontal = 0.95D + 0.12D * lungeLevel;
-                if (horizontalLength > maxHorizontal) {
-                    horizontalX = horizontalX / horizontalLength * maxHorizontal;
-                    horizontalZ = horizontalZ / horizontalLength * maxHorizontal;
-                }
-                player.setMotion(horizontalX, Math.max(current.y, 0.08D + 0.04D * lungeLevel), horizontalZ);
-                player.velocityChanged = true;
+        player.addExhaustion(0.25F + charge * 0.35F);
+        int lungeLevel = EnchantmentHelper.getEnchantmentLevel(MexEnchantments.LUNGE.get(), stack);
+        if (lungeLevel > 0) {
+            Vector3d current = player.getMotion();
+            Vector3d forward = player.getLookVec();
+            double propulsion = 0.24D + (0.16D * lungeLevel) + (0.18D * charge);
+            double horizontalX = current.x + forward.x * propulsion;
+            double horizontalZ = current.z + forward.z * propulsion;
+            double horizontalLength = Math.sqrt(horizontalX * horizontalX + horizontalZ * horizontalZ);
+            double maxHorizontal = 0.95D + 0.12D * lungeLevel;
+            if (horizontalLength > maxHorizontal) {
+                horizontalX = horizontalX / horizontalLength * maxHorizontal;
+                horizontalZ = horizontalZ / horizontalLength * maxHorizontal;
             }
+
+            // Only add a small hop while grounded; do not create sustained flight.
+            double vertical = current.y;
+            if (player.isOnGround() && !player.isInWater()) {
+                vertical = Math.max(vertical, 0.10D + 0.035D * lungeLevel);
+            }
+            player.setMotion(horizontalX, vertical, horizontalZ);
+            player.velocityChanged = true;
+            player.addExhaustion(0.15F * lungeLevel);
         }
 
         player.getCooldownTracker().setCooldown(this, 14);
