@@ -2,6 +2,7 @@ package dev.almuddaththir.mex.container;
 
 import dev.almuddaththir.mex.machine.TileTempering;
 import dev.almuddaththir.mex.registry.MexContainers;
+import javax.annotation.Nullable;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.Inventory;
@@ -10,16 +11,15 @@ import net.minecraft.inventory.container.Container;
 /** Container for the MEX Tempering. */
 public class TemperingContainer extends MachineContainerBase {
     /** Server side. */
-    public TemperingContainer(int windowId, PlayerInventory playerInventory, TileTempering machine) {
-        super(MexContainers.TEMPERING.get(), windowId, playerInventory, machine.getItems().size() > 0
-            ? new MachineInventoryWrapper(machine) : new Inventory(machine.getItems().size()), machine);
+    public TemperingContainer(int windowId, PlayerInventory playerInventory, @Nullable TileTempering machine) {
+        super(MexContainers.TEMPERING.get(), windowId, playerInventory,
+            machine != null ? new MachineInventoryWrapper(machine) : new Inventory(4), machine);
         layoutSlots(playerInventory);
     }
 
-    /** Client side (no tile reference). */
+    /** Client side: used when the tile entity could not be resolved. */
     public TemperingContainer(int windowId, PlayerInventory playerInventory) {
-        super(MexContainers.TEMPERING.get(), windowId, playerInventory, new Inventory(4), null);
-        layoutSlots(playerInventory);
+        this(windowId, playerInventory, null);
     }
 
     private void layoutSlots(PlayerInventory playerInventory) {

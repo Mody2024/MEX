@@ -5,6 +5,7 @@ import dev.almuddaththir.mex.registry.MexItems;
 import dev.almuddaththir.mex.weapon.WeaponFamily;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 
@@ -29,6 +30,7 @@ public final class MachineRecipes {
     private static final List<MachineRecipeType> ALLOY_RECIPES = new ArrayList<>();
     private static final List<MachineRecipeType> PROCESSOR_RECIPES = new ArrayList<>();
     private static final List<MachineRecipeType> SALVAGE_RECIPES = new ArrayList<>();
+    private static final List<MachineRecipeType> RUNE_RECIPES = new ArrayList<>();
     private static boolean initialised = false;
 
     public static void init() {
@@ -69,9 +71,11 @@ public final class MachineRecipes {
             new ItemStack(Items.LEATHER), ItemStack.EMPTY,
             new ItemStack(MexItems.WEAPON_GRIP.get()), 80, MachineHeat.COLD, 15, 70, 0.2F));
 
-        // Tempering: improves quality of a finished MEX weapon (handled specially).
-        TEMPERING_RECIPES.add(new MachineRecipeType("temper_any",
-            ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, 200, MachineHeat.OPTIMAL, 40, 100, 1.2F));
+        // Tempering: heats any damageable item to raise (or ruin) its MEX quality.
+        // The base quality is the item's own, so tempering compounds instead of resetting.
+        TEMPERING_RECIPES.add(MachineRecipeType.ofPredicate("temper",
+            ItemStack::isDamageable, ItemStack.EMPTY, 200, MachineHeat.OPTIMAL, 1, 100, 1.2F,
+            MachineRecipes::temper));
 
         // Alloy smelter: combines metals.
         ALLOY_RECIPES.add(new MachineRecipeType("bronze",
@@ -102,6 +106,80 @@ public final class MachineRecipes {
         SALVAGE_RECIPES.add(new MachineRecipeType("salvage_diamond",
             new ItemStack(Items.DIAMOND_SWORD), ItemStack.EMPTY, new ItemStack(Items.DIAMOND),
             240, MachineHeat.COLD, 20, 60, 0.4F));
+        // Any MEX weapon, of any family and material, breaks back down into its metal.
+        SALVAGE_RECIPES.add(MachineRecipeType.ofPredicate("salvage_mex",
+            MachineRecipes::isMexWeapon, ItemStack.EMPTY, 160, MachineHeat.COLD, 10, 50, 0.25F,
+            MachineRecipes::salvageMexWeapon));
+
+        // Rune Engraver: etches one lasting rune into a MEX weapon. The catalyst picks
+        // the rune, the heat band decides how strong the engraving turns out.
+        RUNE_RECIPES.add(runeRecipe("ember", new ItemStack(Items.BLAZE_POWDER, 2), 260, MachineHeat.OPTIMAL));
+        RUNE_RECIPES.add(runeRecipe("frost", new ItemStack(Items.PACKED_ICE, 2), 260, MachineHeat.OPTIMAL));
+        RUNE_RECIPES.add(runeRecipe("storm", new ItemStack(Items.DIAMOND), 400, MachineHeat.HOT));
+    }
+
+    private static MachineRecipeType runeRecipe(String rune, ItemStack catalyst, int ticks, int band) {
+        return MachineRecipeType.ofPredicate("rune_" + rune, MachineRecipes::isMexWeapon, catalyst,
+            ticks, band, 40, 100, 1.0F, (input, quality) -> engraveRune(input, rune, quality));
+    }
+
+    private static boolean isMexWeapon(ItemStack stack) {
+        return !stack.isEmpty()
+            && stack.getItem() instanceof dev.almuddaththir.mex.item.MexMeleeWeaponItem;
+    }
+
+    /** Tempering result: same item, quality raised by the heat roll and partly repaired. */
+    private static ItemStack temper(ItemStack input, int quality) {
+        ItemStack out = input.copy();
+        net.minecraft.nbt.CompoundNBT tag = out.getOrCreateTag();
+        tag.putInt("MexQuality", Math.max(1, Math.min(100, quality)));
+        tag.putBoolean("MexTempered", true);
+        if (out.getMaxDamage() > 0) {
+            float factor = 0.55F + 0.45F * (quality / 100.0F);
+            out.setDamage(Math.max(0, (int) (out.getMaxDamage() * (1.0F - factor))));
+        }
+        return out;
+    }
+
+    /** Engraving result: the weapon keeps everything and gains one rune. */
+    private static ItemStack engraveRune(ItemStack input, String rune, int quality) {
+        ItemStack out = input.copy();
+        net.minecraft.nbt.CompoundNBT tag = out.getOrCreateTag();
+        tag.putString("MexRune", rune);
+        tag.putInt("MexRuneQuality", Math.max(1, Math.min(100, quality)));
+        return out;
+    }
+
+    /** Salvage result: the weapon's own metal, doubled for high-quality work. */
+    private static ItemStack salvageMexWeapon(ItemStack input, int quality) {
+        net.minecraft.util.ResourceLocation name = input.getItem().getRegistryName();
+        String path = name == null ? "" : name.getPath();
+        MexMaterial material = MexMaterial.WOOD;
+        for (MexMaterial candidate : MexMaterial.values()) {
+            if (path.startsWith(candidate.getId() + "_")) {
+                material = candidate;
+                break;
+            }
+        }
+        Item result = salvageItemFor(material);
+        return result == Items.AIR ? ItemStack.EMPTY : new ItemStack(result, quality >= 70 ? 2 : 1);
+    }
+
+    private static Item salvageItemFor(MexMaterial material) {
+        switch (material) {
+            case WOOD: return Items.OAK_PLANKS;
+            case FLINT: return Items.FLINT;
+            case STONE: return Items.COBBLESTONE;
+            case COPPER: return MexItems.COPPER_INGOT.get();
+            case BRONZE: return MexItems.BRONZE_INGOT.get();
+            case IRON: return Items.IRON_INGOT;
+            case GOLD: return Items.GOLD_INGOT;
+            case STEEL: return MexItems.STEEL_INGOT.get();
+            case DIAMOND: return Items.DIAMOND;
+            case NETHERITE: return Items.NETHERITE_INGOT;
+            case AETHER: return MexItems.STEEL_INGOT.get();
+            default: return Items.AIR;
+        }
     }
 
     public static List<MachineRecipeType> forMachine(String machine) {
@@ -123,6 +201,9 @@ public final class MachineRecipes {
         }
         if (SALVAGE.equals(machine)) {
             return SALVAGE_RECIPES;
+        }
+        if (RUNE.equals(machine)) {
+            return RUNE_RECIPES;
         }
         return MachineRecipeType.none();
     }

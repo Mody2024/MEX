@@ -47,24 +47,6 @@ public final class TileAlloy extends TileMachineBase {
     }
 
     @Override
-    protected boolean hasFuel() {
-        return !items.get(4).isEmpty()
-            && (items.get(4).getItem() == Items.COAL
-                || items.get(4).getItem() == Items.CHARCOAL
-                || items.get(4).getItem() == Items.BLAZE_POWDER
-                || items.get(4).getItem() == dev.almuddaththir.mex.registry.MexItems.COKE.get());
-    }
-
-    @Override
-    protected void burnFuel() {
-        ItemStack fuelStack = items.get(4);
-        fuelStack.shrink(1);
-        if (fuelStack.getCount() <= 0) {
-            items.set(4, ItemStack.EMPTY);
-        }
-    }
-
-    @Override
     protected boolean isItemValid(int slot, ItemStack stack) {
         if (slot == 4) {
             return stack.getItem() == Items.COAL || stack.getItem() == Items.CHARCOAL
@@ -73,4 +55,10 @@ public final class TileAlloy extends TileMachineBase {
         }
         return slot < 3;
     }
+    /** Solid fuel slot; the shared base class handles burn ticks and module economy. */
+    @Override
+    protected int fuelSlot() {
+        return 4;
+    }
+
 }

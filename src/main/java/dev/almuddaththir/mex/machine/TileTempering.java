@@ -46,22 +46,14 @@ public final class TileTempering extends TileMachineBase {
         return 8;
     }
 
+    /** Tempering starts from the item's current quality, so repeats build on it. */
     @Override
-    protected boolean hasFuel() {
-        return !items.get(2).isEmpty()
-            && (items.get(2).getItem() == Items.COAL
-                || items.get(2).getItem() == Items.CHARCOAL
-                || items.get(2).getItem() == Items.BLAZE_POWDER
-                || items.get(2).getItem() == dev.almuddaththir.mex.registry.MexItems.COKE.get());
-    }
-
-    @Override
-    protected void burnFuel() {
-        ItemStack fuelStack = items.get(2);
-        fuelStack.shrink(1);
-        if (fuelStack.getCount() <= 0) {
-            items.set(2, ItemStack.EMPTY);
+    protected int getBaseQuality() {
+        ItemStack input = items.isEmpty() ? ItemStack.EMPTY : items.get(0);
+        if (input.isEmpty() || !input.hasTag() || !input.getTag().contains("MexQuality")) {
+            return 40;
         }
+        return input.getTag().getInt("MexQuality");
     }
 
     @Override
@@ -73,4 +65,10 @@ public final class TileTempering extends TileMachineBase {
         }
         return slot < 1;
     }
+    /** Solid fuel slot; the shared base class handles burn ticks and module economy. */
+    @Override
+    protected int fuelSlot() {
+        return 2;
+    }
+
 }

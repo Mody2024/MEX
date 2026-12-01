@@ -83,7 +83,7 @@ public class MachineInventoryWrapper implements IInventory {
 
     @Override
     public boolean isItemValidForSlot(int index, ItemStack stack) {
-        return true;
+        return machine.isSlotItemValid(index, stack);
     }
 
     @Override

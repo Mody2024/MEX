@@ -37,6 +37,9 @@ public final class MexConfig {
         public final ForgeConfigSpec.BooleanValue lungeEnabled;
         public final ForgeConfigSpec.IntValue maxSummonsPerCreature;
         public final ForgeConfigSpec.BooleanValue vaultlingProtectItems;
+        public final ForgeConfigSpec.BooleanValue energyIntegration;
+        public final ForgeConfigSpec.IntValue energyCapacity;
+        public final ForgeConfigSpec.IntValue energyPerTick;
         public final ForgeConfigSpec.DoubleValue particleDensity;
 
         Common(ForgeConfigSpec.Builder builder) {
@@ -68,6 +71,15 @@ public final class MexConfig {
                 .defineInRange("maxSummonsPerCreature", 6, 0, 32);
             vaultlingProtectItems = builder.comment("Protect marked items in the Vaultling.")
                 .define("vaultlingProtectItems", true);
+            energyIntegration = builder.comment(
+                    "Let machines run from Forge Energy (FE / RF) through the standard "
+                    + "IEnergyStorage capability. Cables, generators and storage cells from "
+                    + "other mods can power MEX machines; solid fuel keeps working either way.")
+                .define("energyIntegration", true);
+            energyCapacity = builder.comment("FE buffer size per machine.")
+                .defineInRange("energyCapacity", 10000, 0, 1000000);
+            energyPerTick = builder.comment("FE consumed per tick while a machine works on cable power.")
+                .defineInRange("energyPerTick", 20, 1, 1000);
             builder.pop();
 
             builder.comment("Visual effects. Gameplay information never depends on these.").push("effects");

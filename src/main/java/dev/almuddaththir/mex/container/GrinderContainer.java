@@ -2,6 +2,7 @@ package dev.almuddaththir.mex.container;
 
 import dev.almuddaththir.mex.machine.TileGrinder;
 import dev.almuddaththir.mex.registry.MexContainers;
+import javax.annotation.Nullable;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.Inventory;
@@ -10,16 +11,15 @@ import net.minecraft.inventory.container.Container;
 /** Container for the MEX Grinder. */
 public class GrinderContainer extends MachineContainerBase {
     /** Server side. */
-    public GrinderContainer(int windowId, PlayerInventory playerInventory, TileGrinder machine) {
-        super(MexContainers.GRINDER.get(), windowId, playerInventory, machine.getItems().size() > 0
-            ? new MachineInventoryWrapper(machine) : new Inventory(machine.getItems().size()), machine);
+    public GrinderContainer(int windowId, PlayerInventory playerInventory, @Nullable TileGrinder machine) {
+        super(MexContainers.GRINDER.get(), windowId, playerInventory,
+            machine != null ? new MachineInventoryWrapper(machine) : new Inventory(5), machine);
         layoutSlots(playerInventory);
     }
 
-    /** Client side (no tile reference). */
+    /** Client side: used when the tile entity could not be resolved. */
     public GrinderContainer(int windowId, PlayerInventory playerInventory) {
-        super(MexContainers.GRINDER.get(), windowId, playerInventory, new Inventory(5), null);
-        layoutSlots(playerInventory);
+        this(windowId, playerInventory, null);
     }
 
     private void layoutSlots(PlayerInventory playerInventory) {

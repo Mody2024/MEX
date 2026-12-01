@@ -46,51 +46,13 @@ public final class TileFoundry extends TileMachineBase {
         return slot == 1;
     }
 
-    @Override
-    protected boolean hasFuel() {
-        return !items.get(3).isEmpty() && isFuel(items.get(3));
-    }
-
     private boolean isFuel(ItemStack stack) {
-        return stack.getItem() == Items.COAL || stack.getItem() == Items.CHARCOAL
-            || stack.getItem() == dev.almuddaththir.mex.registry.MexItems.COKE.get()
-            || stack.getItem() == Items.BLAZE_POWDER;
+        return TileMachineBase.isFuelItem(stack);
     }
 
-    /** Counts down fuel ticks; the efficiency core stretches each unit of fuel further. */
-    private int fuelTicksRemaining;
 
-    @Override
-    protected void burnFuel() {
-        if (fuelTicksRemaining > 0) {
-            fuelTicksRemaining--;
-            return;
-        }
-        ItemStack fuelStack = items.get(3);
-        if (fuelStack.isEmpty()) {
-            return;
-        }
-        fuelTicksRemaining = Math.max(1, Math.round(baseFuelTicks(fuelStack) * fuelFactor()));
-        fuelStack.shrink(1);
-        if (fuelStack.getCount() <= 0) {
-            items.set(3, ItemStack.EMPTY);
-        }
-    }
 
-    private int baseFuelTicks(ItemStack stack) {
-        if (stack.getItem() == Items.BLAZE_POWDER) {
-            return 80;
-        }
-        if (stack.getItem() == dev.almuddaththir.mex.registry.MexItems.COKE.get()) {
-            return 60;
-        }
-        return 40;
-    }
-
-    private float fuelFactor() {
-        MachineUpgrade upgrade = getUpgrade();
-        return upgrade == null ? 1.0F : upgrade.getFuelFactor();
-    }
+    // Fuel economy comes from the base class: every fitted module's fuel factor multiplies.
 
     @Override
     protected int getHeatPerTick() {
@@ -109,4 +71,10 @@ public final class TileFoundry extends TileMachineBase {
         }
         return slot < 2;
     }
+    /** Solid fuel slot; the shared base class handles burn ticks and module economy. */
+    @Override
+    protected int fuelSlot() {
+        return 3;
+    }
+
 }

@@ -34,35 +34,51 @@ public final class MexContainers {
 
     public static final RegistryObject<ContainerType<FoundryContainer>> FOUNDRY =
         CONTAINERS.register("foundry", () -> IForgeContainerType.create(
-            (windowId, inv, data) -> new FoundryContainer(windowId, inv)));
+            (windowId, inv, data) -> new FoundryContainer(windowId, inv,
+                dev.almuddaththir.mex.client.ClientMachines.tileAt(
+                    data.readBlockPos(), dev.almuddaththir.mex.machine.TileFoundry.class))));
 
     public static final RegistryObject<ContainerType<GrinderContainer>> GRINDER =
         CONTAINERS.register("grinder", () -> IForgeContainerType.create(
-            (windowId, inv, data) -> new GrinderContainer(windowId, inv)));
+            (windowId, inv, data) -> new GrinderContainer(windowId, inv,
+                dev.almuddaththir.mex.client.ClientMachines.tileAt(
+                    data.readBlockPos(), dev.almuddaththir.mex.machine.TileGrinder.class))));
 
     public static final RegistryObject<ContainerType<AssemblerContainer>> ASSEMBLER =
         CONTAINERS.register("assembler", () -> IForgeContainerType.create(
-            (windowId, inv, data) -> new AssemblerContainer(windowId, inv)));
+            (windowId, inv, data) -> new AssemblerContainer(windowId, inv,
+                dev.almuddaththir.mex.client.ClientMachines.tileAt(
+                    data.readBlockPos(), dev.almuddaththir.mex.machine.TileAssembler.class))));
 
     public static final RegistryObject<ContainerType<TemperingContainer>> TEMPERING =
         CONTAINERS.register("tempering", () -> IForgeContainerType.create(
-            (windowId, inv, data) -> new TemperingContainer(windowId, inv)));
+            (windowId, inv, data) -> new TemperingContainer(windowId, inv,
+                dev.almuddaththir.mex.client.ClientMachines.tileAt(
+                    data.readBlockPos(), dev.almuddaththir.mex.machine.TileTempering.class))));
 
     public static final RegistryObject<ContainerType<SalvageContainer>> SALVAGE =
         CONTAINERS.register("salvage", () -> IForgeContainerType.create(
-            (windowId, inv, data) -> new SalvageContainer(windowId, inv)));
+            (windowId, inv, data) -> new SalvageContainer(windowId, inv,
+                dev.almuddaththir.mex.client.ClientMachines.tileAt(
+                    data.readBlockPos(), dev.almuddaththir.mex.machine.TileSalvage.class))));
 
     public static final RegistryObject<ContainerType<RuneContainer>> RUNE =
         CONTAINERS.register("rune", () -> IForgeContainerType.create(
-            (windowId, inv, data) -> new RuneContainer(windowId, inv)));
+            (windowId, inv, data) -> new RuneContainer(windowId, inv,
+                dev.almuddaththir.mex.client.ClientMachines.tileAt(
+                    data.readBlockPos(), dev.almuddaththir.mex.machine.TileRune.class))));
 
     public static final RegistryObject<ContainerType<AlloyContainer>> ALLOY =
         CONTAINERS.register("alloy", () -> IForgeContainerType.create(
-            (windowId, inv, data) -> new AlloyContainer(windowId, inv)));
+            (windowId, inv, data) -> new AlloyContainer(windowId, inv,
+                dev.almuddaththir.mex.client.ClientMachines.tileAt(
+                    data.readBlockPos(), dev.almuddaththir.mex.machine.TileAlloy.class))));
 
     public static final RegistryObject<ContainerType<ProcessorContainer>> PROCESSOR =
         CONTAINERS.register("processor", () -> IForgeContainerType.create(
-            (windowId, inv, data) -> new ProcessorContainer(windowId, inv)));
+            (windowId, inv, data) -> new ProcessorContainer(windowId, inv,
+                dev.almuddaththir.mex.client.ClientMachines.tileAt(
+                    data.readBlockPos(), dev.almuddaththir.mex.machine.TileProcessor.class))));
 
     private MexContainers() {
     }

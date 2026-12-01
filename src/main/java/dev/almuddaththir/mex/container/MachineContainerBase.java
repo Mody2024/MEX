@@ -9,16 +9,28 @@ import net.minecraft.inventory.container.Container;
 import net.minecraft.inventory.container.ContainerType;
 import net.minecraft.inventory.container.Slot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.IIntArray;
+import net.minecraft.util.IntArray;
 
 /**
  * Shared container layout for MEX machines: machine slots on top, the player
  * inventory and hotbar below, and the machine's {@code IIntArray} tracked so the
  * GUI can render progress and heat without extra packets.
+ *
+ * <p><strong>Both sides must track an array of the same size.</strong> The server
+ * pushes property updates with the array index, and the client applies them through
+ * {@code Container#updateProgressBar}, which indexes its own tracked list. A client
+ * container that tracked nothing would throw {@code IndexOutOfBoundsException} the
+ * moment the first machine GUI was opened, so the client tracks a plain
+ * {@link IntArray} of {@link TileMachineBase#FIELD_COUNT} entries instead of the
+ * tile's array (which does not exist on the client).</p>
  */
 public abstract class MachineContainerBase extends Container {
     protected final IInventory machineInventory;
     @Nullable
     protected final TileMachineBase machine;
+    /** The array this container syncs: the tile's on the server, a mirror on the client. */
+    private final IIntArray syncedFields;
 
     protected MachineContainerBase(@Nullable ContainerType<?> type, int windowId,
                                    PlayerInventory playerInventory, IInventory inventory,
@@ -26,9 +38,14 @@ public abstract class MachineContainerBase extends Container {
         super(type, windowId);
         this.machineInventory = inventory;
         this.machine = machine;
-        if (machine != null) {
-            this.trackIntArray(machine.fields);
-        }
+        this.syncedFields = machine != null ? machine.fields
+            : new IntArray(TileMachineBase.FIELD_COUNT);
+        this.trackIntArray(this.syncedFields);
+    }
+
+    /** Live GUI data: progress, heat, quality, fuel, energy and preview state. */
+    public int field(int index) {
+        return index >= 0 && index < syncedFields.size() ? syncedFields.get(index) : 0;
     }
 
     protected void addMachineSlot(int index, int x, int y) {

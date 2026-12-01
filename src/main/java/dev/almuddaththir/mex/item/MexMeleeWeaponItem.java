@@ -71,8 +71,29 @@ public class MexMeleeWeaponItem extends SwordItem {
         return family;
     }
 
+    /**
+     * Stats for this specific stack. Assembled and tempered weapons carry a quality
+     * tag, and that quality scales damage, reach, armour penetration and stagger, so
+     * the forging loop changes how a weapon fights instead of only how it looks.
+     */
     public WeaponStats getStats(ItemStack stack) {
-        return baseStats;
+        if (stack == null || !stack.hasTag()) {
+            return baseStats;
+        }
+        CompoundNBT tag = stack.getTag();
+        int quality = tag.contains("MexQuality") ? tag.getInt("MexQuality") : -1;
+        if (quality < 0) {
+            return baseStats;
+        }
+        double qualityScale = 0.85D + 0.30D * (quality / 100.0D);
+        double storedDamage = tag.contains("MexDamage") ? tag.getDouble("MexDamage") : 0.0D;
+        double storedReach = tag.contains("MexReach") ? tag.getDouble("MexReach") : 0.0D;
+        double damage = (storedDamage > 0.0D ? storedDamage : baseStats.attackDamage) * qualityScale;
+        double reach = storedReach > 0.0D ? storedReach : baseStats.reach;
+        return new WeaponStats(damage, baseStats.attackSpeed, reach, baseStats.weight,
+            Math.min(0.95D, baseStats.armorPenetration * qualityScale),
+            baseStats.stagger * qualityScale, baseStats.critChance, baseStats.maxDurability,
+            baseStats.enchantability, baseStats.cooldownTicks, baseStats.exhaustion);
     }
 
     public void applyStrikeModifiers(ItemStack stack, LivingEntity attacker) {
@@ -90,7 +111,7 @@ public class MexMeleeWeaponItem extends SwordItem {
         // MEX reach is a Forge attribute so spear-family weapons genuinely out-range swords.
         builder.put(net.minecraftforge.common.ForgeMod.REACH_DISTANCE.get(),
             new AttributeModifier(REACH_MODIFIER_UUID, "MEX weapon reach",
-                baseStats.reach - 3.0D, AttributeModifier.Operation.ADDITION));
+                getStats(stack).reach - 3.0D, AttributeModifier.Operation.ADDITION));
         return builder.build();
     }
 
@@ -240,6 +261,8 @@ public class MexMeleeWeaponItem extends SwordItem {
         }
         damage += applyMomentumBonus(player, target);
 
+        damage = applyRuneEffects(player.getHeldItemMainhand(), target, damage);
+
         WeaponUtil.StrikeResult result = WeaponUtil.applyWeaponDamage(
             player, target, damage, stats.armorPenetration, stats.stagger,
             (float) stats.attackDamage, family.getKnockback(), player.world.rand);
@@ -252,6 +275,37 @@ public class MexMeleeWeaponItem extends SwordItem {
             target.velocityChanged = true;
         }
         applyStrikeModifiers(player.getHeldItemMainhand(), player);
+    }
+
+    /**
+     * Rune Engraver output: {@code ember} ignites, {@code frost} slows, {@code storm}
+     * sharpens. A better engraving (higher {@code MexRuneQuality}) lasts longer.
+     */
+    private float applyRuneEffects(ItemStack stack, LivingEntity target, float damage) {
+        if (stack == null || !stack.hasTag()) {
+            return damage;
+        }
+        CompoundNBT tag = stack.getTag();
+        if (!tag.contains("MexRune")) {
+            return damage;
+        }
+        int quality = Math.max(1, Math.min(100, tag.getInt("MexRuneQuality")));
+        String rune = tag.getString("MexRune");
+        switch (rune) {
+            case "ember":
+                target.setFire(2 + quality / 34);
+                break;
+            case "frost":
+                target.addPotionEffect(new net.minecraft.potion.EffectInstance(
+                    net.minecraft.potion.Effects.SLOWNESS, 40 + quality / 2, 1));
+                break;
+            case "storm":
+                damage *= 1.0F + 0.05F + 0.15F * (quality / 100.0F);
+                break;
+            default:
+                break;
+        }
+        return damage;
     }
 
     private float applyMomentumBonus(PlayerEntity player, LivingEntity target) {

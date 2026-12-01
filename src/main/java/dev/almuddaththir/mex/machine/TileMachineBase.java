@@ -1,5 +1,10 @@
 package dev.almuddaththir.mex.machine;
 
+import dev.almuddaththir.mex.MexConfig;
+import dev.almuddaththir.mex.registry.MexItems;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -8,8 +13,11 @@ import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.ItemStackHelper;
 import net.minecraft.inventory.container.Container;
 import net.minecraft.inventory.container.INamedContainerProvider;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.nbt.ListNBT;
+import net.minecraft.nbt.StringNBT;
 import net.minecraft.tileentity.ITickableTileEntity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityType;
@@ -22,6 +30,8 @@ import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.energy.CapabilityEnergy;
+import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 
@@ -34,62 +44,109 @@ import net.minecraftforge.items.ItemStackHandler;
  *       hoppers and other mods can automate it.</li>
  *   <li>A tick loop that advances processing only when a recipe matches.</li>
  *   <li>Heat tracking with too-cold / optimal / overheated quality outcomes.</li>
- *   <li>Progress and heat synced to the GUI through {@link IIntArray}.</li>
+ *   <li>Progress, heat, fuel, energy and module state synced to the GUI through one
+ *       {@link IIntArray} that exists on <em>both</em> sides, so the client never reads
+ *       a tile entity it does not have.</li>
+ *   <li>Forge Energy (FE / RF) intake: any machine can run from a cable instead of
+ *       solid fuel, through the standard {@link IEnergyStorage} capability.</li>
+ *   <li>A small module rack: several upgrade modules stack their trade-offs.</li>
  * </ul>
  */
 public abstract class TileMachineBase extends TileEntity
     implements ITickableTileEntity, INamedContainerProvider {
 
+    /** Indices into the GUI data array. Shared by server and client containers. */
+    public static final int FIELD_COUNT = 12;
+    public static final int F_PROGRESS = 0;
+    public static final int F_TOTAL = 1;
+    public static final int F_HEAT = 2;
+    public static final int F_MAX_HEAT = 3;
+    public static final int F_QUALITY = 4;
+    public static final int F_FUEL = 5;
+    public static final int F_MAX_FUEL = 6;
+    public static final int F_ENERGY = 7;
+    public static final int F_MAX_ENERGY = 8;
+    public static final int F_PREVIEW_A = 9;
+    public static final int F_PREVIEW_B = 10;
+    public static final int F_PREVIEW_C = 11;
+
+    /** How many upgrade modules a machine can hold at once. */
+    public static final int UPGRADE_SLOTS = 3;
+
     protected final NonNullList<ItemStack> items;
     protected final ItemStackHandler capabilityHandler;
     private final LazyOptional<ItemStackHandler> capability;
+    private final LazyOptional<IEnergyStorage> energyCapability;
     protected final MachineHeat heat = new MachineHeat();
     protected int progress;
     protected int totalProgress;
     protected int quality;
     protected int fuel;
     protected int maxFuel;
-    /** Installed upgrade module id, or empty when none. */
-    protected String upgradeId = "";
+    /** Forge Energy buffer, in FE. Filled by any mod that pushes energy. */
+    protected int energy;
+    protected int maxEnergy;
+    /** Installed upgrade module ids, one per rack slot ("" = empty). */
+    private final String[] upgrades = new String[UPGRADE_SLOTS];
+    /** True during a tick in which the machine consumed FE instead of solid fuel. */
+    private boolean ranOnEnergy;
+    /** Ticks of work left on the fuel item currently burning. */
+    private int fuelTicksRemaining;
 
     public final IIntArray fields = new IIntArray() {
         @Override
         public int get(int index) {
             switch (index) {
-                case 0: return progress;
-                case 1: return totalProgress;
-                case 2: return heat.getHeat();
-                case 3: return heat.getMaxHeat();
-                case 4: return quality;
-                case 5: return fuel;
-                case 6: return maxFuel;
-                default: return 0;
+                case F_PROGRESS: return progress;
+                case F_TOTAL: return totalProgress;
+                case F_HEAT: return heat.getHeat();
+                case F_MAX_HEAT: return heat.getMaxHeat();
+                case F_QUALITY: return quality;
+                case F_FUEL: return fuel;
+                case F_MAX_FUEL: return maxFuel;
+                case F_ENERGY: return energy;
+                case F_MAX_ENERGY: return maxEnergy;
+                default: return getPreviewField(index - F_PREVIEW_A);
             }
         }
 
         @Override
         public void set(int index, int value) {
             switch (index) {
-                case 0: progress = value; break;
-                case 1: totalProgress = value; break;
-                case 2: heat.addHeat(value - heat.getHeat()); break;
-                case 3: heat.setMaxHeat(value); break;
-                case 4: quality = value; break;
-                case 5: fuel = value; break;
-                case 6: maxFuel = value; break;
-                default: break;
+                case F_PROGRESS: progress = value; break;
+                case F_TOTAL: totalProgress = value; break;
+                case F_HEAT: heat.addHeat(value - heat.getHeat()); break;
+                case F_MAX_HEAT: heat.setMaxHeat(value); break;
+                case F_QUALITY: quality = value; break;
+                case F_FUEL: fuel = value; break;
+                case F_MAX_FUEL: maxFuel = value; break;
+                case F_ENERGY: energy = value; break;
+                case F_MAX_ENERGY: maxEnergy = value; break;
+                default: setPreviewField(index - F_PREVIEW_A, value); break;
             }
         }
 
         @Override
         public int size() {
-            return 7;
+            return FIELD_COUNT;
         }
     };
+
+    /** Machines with a preview (the Assembly Station) override these three slots. */
+    protected int getPreviewField(int index) {
+        return 0;
+    }
+
+    protected void setPreviewField(int index, int value) {
+    }
 
     protected TileMachineBase(TileEntityType<?> type, int slotCount) {
         super(type);
         this.items = NonNullList.withSize(slotCount, ItemStack.EMPTY);
+        for (int i = 0; i < UPGRADE_SLOTS; i++) {
+            this.upgrades[i] = "";
+        }
+        this.maxEnergy = energyCapacity();
         // One canonical inventory: the GUI and Forge automation capabilities both
         // operate directly on the same list. A shadow ItemStackHandler can lose items
         // when GUI changes and pipe insertions race between ticks.
@@ -104,8 +161,8 @@ public abstract class TileMachineBase extends TileEntity
                 if (slot < 0 || slot >= items.size()) {
                     throw new IndexOutOfBoundsException("Slot " + slot);
                 }
-                ItemStack value = stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
-                int limit = Math.min(value.getMaxStackSize(), getSlotLimit(slot));
+                ItemStack value = stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
+                int limit = Math.max(1, Math.min(value.getMaxStackSize(), getSlotLimit(slot)));
                 if (!value.isEmpty() && value.getCount() > limit) {
                     value.setCount(limit);
                 }
@@ -115,13 +172,15 @@ public abstract class TileMachineBase extends TileEntity
 
             @Override
             public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-                if (stack.isEmpty() || slot < 0 || slot >= items.size() || !isItemValid(slot, stack)) {
+                if (stack == null || stack.isEmpty() || slot < 0 || slot >= items.size()
+                    || !isItemValid(slot, stack)) {
                     return stack;
                 }
                 ItemStack existing = items.get(slot);
                 int limit = Math.min(stack.getMaxStackSize(), getSlotLimit(slot));
                 if (!existing.isEmpty()) {
-                    if (!ItemStack.areItemsEqual(existing, stack) || !ItemStack.areItemStackTagsEqual(existing, stack)) {
+                    if (!ItemStack.areItemsEqual(existing, stack)
+                        || !ItemStack.areItemStackTagsEqual(existing, stack)) {
                         return stack;
                     }
                     limit = Math.min(limit, existing.getMaxStackSize());
@@ -133,12 +192,17 @@ public abstract class TileMachineBase extends TileEntity
                 int moved = Math.min(room, stack.getCount());
                 if (!simulate) {
                     ItemStack result = existing.isEmpty() ? stack.copy() : existing.copy();
-                    if (existing.isEmpty()) result.setCount(moved);
-                    else result.grow(moved);
+                    if (existing.isEmpty()) {
+                        result.setCount(moved);
+                    } else {
+                        result.grow(moved);
+                    }
                     items.set(slot, result);
                     onContentsChanged(slot);
                 }
-                if (moved == stack.getCount()) return ItemStack.EMPTY;
+                if (moved == stack.getCount()) {
+                    return ItemStack.EMPTY;
+                }
                 ItemStack remainder = stack.copy();
                 remainder.shrink(moved);
                 return remainder;
@@ -146,9 +210,13 @@ public abstract class TileMachineBase extends TileEntity
 
             @Override
             public ItemStack extractItem(int slot, int amount, boolean simulate) {
-                if (slot < 0 || slot >= items.size() || amount <= 0) return ItemStack.EMPTY;
+                if (slot < 0 || slot >= items.size() || amount <= 0) {
+                    return ItemStack.EMPTY;
+                }
                 ItemStack existing = items.get(slot);
-                if (existing.isEmpty()) return ItemStack.EMPTY;
+                if (existing.isEmpty()) {
+                    return ItemStack.EMPTY;
+                }
                 int extracted = Math.min(amount, existing.getCount());
                 ItemStack result = existing.copy();
                 result.setCount(extracted);
@@ -163,12 +231,19 @@ public abstract class TileMachineBase extends TileEntity
 
             @Override
             public int getSlotLimit(int slot) {
-                return slot >= 0 && slot < items.size() ? items.get(slot).getMaxStackSize() : 0;
+                if (slot < 0 || slot >= items.size()) {
+                    return 0;
+                }
+                ItemStack existing = items.get(slot);
+                // ItemStack.EMPTY reports a max stack size of 0, which would make every
+                // empty machine slot refuse automation inserts.
+                return existing.isEmpty() ? 64 : existing.getMaxStackSize();
             }
 
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
-                return slot >= 0 && slot < items.size() && TileMachineBase.this.isItemValid(slot, stack);
+                return slot >= 0 && slot < items.size()
+                    && TileMachineBase.this.isItemValid(slot, stack);
             }
 
             @Override
@@ -177,7 +252,68 @@ public abstract class TileMachineBase extends TileEntity
             }
         };
         this.capability = LazyOptional.of(() -> capabilityHandler);
+        this.energyCapability = LazyOptional.of(() -> new EnergyReceiver());
     }
+
+    /** Forge Energy intake: machines only ever receive, never push power back out. */
+    private final class EnergyReceiver implements IEnergyStorage {
+        @Override
+        public int receiveEnergy(int maxReceive, boolean simulate) {
+            if (!energyIntegration() || maxReceive <= 0 || maxEnergy <= 0) {
+                return 0;
+            }
+            int accepted = Math.min(maxReceive, maxEnergy - energy);
+            if (accepted <= 0) {
+                return 0;
+            }
+            if (!simulate) {
+                energy += accepted;
+                markDirty();
+            }
+            return accepted;
+        }
+
+        @Override
+        public int extractEnergy(int maxExtract, boolean simulate) {
+            return 0;
+        }
+
+        @Override
+        public int getEnergyStored() {
+            return energy;
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            return maxEnergy;
+        }
+
+        @Override
+        public boolean canExtract() {
+            return false;
+        }
+
+        @Override
+        public boolean canReceive() {
+            return energyIntegration();
+        }
+    }
+
+    // ------------------------------------------------------------------ config
+
+    public static boolean energyIntegration() {
+        return MexConfig.COMMON.energyIntegration.get();
+    }
+
+    public static int energyCapacity() {
+        return Math.max(0, MexConfig.COMMON.energyCapacity.get());
+    }
+
+    public static int energyPerTick() {
+        return Math.max(1, MexConfig.COMMON.energyPerTick.get());
+    }
+
+    // ------------------------------------------------------------------ identity
 
     /** Machine id used for recipe lookup. */
     public abstract String getMachineId();
@@ -189,6 +325,11 @@ public abstract class TileMachineBase extends TileEntity
 
     protected boolean isItemValid(int slot, ItemStack stack) {
         return true;
+    }
+
+    /** Public view of the slot rules, used by the inventory wrapper for GUI placement. */
+    public boolean isSlotItemValid(int slot, ItemStack stack) {
+        return slot >= 0 && slot < items.size() && isItemValid(slot, stack);
     }
 
     public NonNullList<ItemStack> getItems() {
@@ -211,15 +352,26 @@ public abstract class TileMachineBase extends TileEntity
         return quality;
     }
 
+    public int getEnergy() {
+        return energy;
+    }
+
+    public int getMaxEnergy() {
+        return maxEnergy;
+    }
+
     public void setProgressDirect(int progress) {
         this.progress = progress;
     }
+
+    // ------------------------------------------------------------------ ticking
 
     @Override
     public void tick() {
         if (world == null || world.isRemote) {
             return;
         }
+        ranOnEnergy = false;
         tickHeat();
         boolean processing = canProcess();
         if (processing) {
@@ -227,7 +379,7 @@ public abstract class TileMachineBase extends TileEntity
         } else if (progress > 0) {
             progress = Math.max(0, progress - 2);
         }
-        boolean active = processing || fuel > 0;
+        boolean active = processing || fuel > 0 || ranOnEnergy;
         updateLitState(active);
         if (active && this.world.getGameTime() % 12L == 0L && this.world.rand.nextFloat() < 0.45F) {
             // Working machines smoke from the top and shed sparks from the front.
@@ -241,9 +393,10 @@ public abstract class TileMachineBase extends TileEntity
                     dev.almuddaththir.mex.util.MexParticles.burst(this.world, x, y, z,
                         net.minecraft.particles.ParticleTypes.FLAME, 1, 0.12D, 0.01D);
                 }
-            } else if (this.world.rand.nextFloat() < 0.3F) {
-                dev.almuddaththir.mex.util.MexParticles.burst(this.world, x, y - 0.4D, z,
-                    net.minecraft.particles.ParticleTypes.CRIT, 2, 0.25D, 0.03D);
+            } else {
+                // FE-powered machines hiss sparks instead of smoke.
+                dev.almuddaththir.mex.util.MexParticles.burst(this.world, x, y - 0.3D, z,
+                    net.minecraft.particles.ParticleTypes.CRIT, 2, 0.22D, 0.02D);
             }
         }
         if (world.getGameTime() % 20L == 0L) {
@@ -261,6 +414,11 @@ public abstract class TileMachineBase extends TileEntity
     protected void tickHeat() {
         if (hasFuel()) {
             burnFuel();
+            heat.addHeat(Math.round(getHeatPerTick() * upgradeHeatFactor()));
+        } else if (hasEnergy()) {
+            // Cable power substitutes for solid fuel one tick at a time.
+            ranOnEnergy = true;
+            energy = Math.max(0, energy - energyPerTick());
             heat.addHeat(Math.round(getHeatPerTick() * upgradeHeatFactor()));
         } else {
             heat.cool(getCoolPerTick());
@@ -282,44 +440,250 @@ public abstract class TileMachineBase extends TileEntity
         return 3;
     }
 
+    /** Slot that holds solid fuel, or -1 for machines that never burn any. */
+    protected int fuelSlot() {
+        return -1;
+    }
+
+    /** Ticks of work one unit of fuel buys, before module modifiers. */
+    protected int fuelTicksPerItem(ItemStack stack) {
+        Item item = stack.getItem();
+        if (item == MexItems.COKE.get()) {
+            return 320;
+        }
+        if (item == net.minecraft.item.Items.BLAZE_POWDER) {
+            return 120;
+        }
+        if (item == net.minecraft.item.Items.COAL_BLOCK) {
+            return 1800;
+        }
+        return 200;
+    }
+
+    /** Solid fuel accepted by every MEX machine. */
+    public static boolean isFuelItem(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        Item item = stack.getItem();
+        return item == net.minecraft.item.Items.COAL || item == net.minecraft.item.Items.CHARCOAL
+            || item == net.minecraft.item.Items.COAL_BLOCK
+            || item == net.minecraft.item.Items.BLAZE_POWDER
+            || item == MexItems.COKE.get();
+    }
+
+    /** Solid fuel available right now (coal, coke, ...). */
     protected boolean hasFuel() {
+        int slot = fuelSlot();
+        if (slot < 0 || slot >= items.size()) {
+            return false;
+        }
+        return fuelTicksRemaining > 0 || isFuelItem(items.get(slot));
+    }
+
+    /** True when the FE buffer can pay for this tick. */
+    protected boolean hasEnergy() {
+        return energyIntegration() && energy >= energyPerTick();
+    }
+
+    /**
+     * Burns solid fuel one item at a time: a unit of fuel is worth
+     * {@link #fuelTicksPerItem(ItemStack)} ticks of work, stretched by every fitted
+     * Efficiency Core. Burning one item per tick (the old behaviour) emptied a stack of
+     * coal in three seconds.
+     */
+    protected void burnFuel() {
+        int slot = fuelSlot();
+        if (slot < 0) {
+            return;
+        }
+        if (fuelTicksRemaining <= 0) {
+            ItemStack fuelStack = items.get(slot);
+            if (!isFuelItem(fuelStack)) {
+                return;
+            }
+            int ticks = Math.max(1, Math.round(fuelTicksPerItem(fuelStack) * fuelFactor()));
+            fuelTicksRemaining = ticks;
+            maxFuel = ticks;
+            fuelStack.shrink(1);
+            if (fuelStack.getCount() <= 0) {
+                items.set(slot, ItemStack.EMPTY);
+            }
+        }
+        fuelTicksRemaining--;
+        fuel = Math.max(0, fuelTicksRemaining);
+    }
+
+    // ------------------------------------------------------------------ modules
+
+    /**
+     * Installs a module into the first free rack slot. Returns false when the rack is
+     * full or when that module is already fitted (modules never stack with themselves).
+     */
+    public boolean installUpgrade(String id) {
+        if (id == null || id.isEmpty() || MachineUpgrade.byId(id) == null) {
+            return false;
+        }
+        if (hasUpgrade(id)) {
+            return false;
+        }
+        for (int i = 0; i < upgrades.length; i++) {
+            if (upgrades[i] == null || upgrades[i].isEmpty()) {
+                upgrades[i] = id;
+                afterUpgradeChange();
+                return true;
+            }
+        }
         return false;
     }
 
-    /** Returns the installed upgrade module, or null. */
-    public MachineUpgrade getUpgrade() {
-        return MachineUpgrade.byId(upgradeId);
-    }
-
-    public String getUpgradeId() {
-        return upgradeId;
-    }
-
-    /** Installs (or removes) an upgrade module. Server-side only; persists in NBT. */
-    public boolean installUpgrade(String id) {
-        if (id != null && !id.isEmpty() && MachineUpgrade.byId(id) == null) {
+    public boolean hasUpgrade(String id) {
+        if (id == null) {
             return false;
         }
-        this.upgradeId = id == null ? "" : id;
+        for (String fitted : upgrades) {
+            if (id.equals(fitted)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Removes the most recently fitted module and returns its id, or "" when empty. */
+    public String removeLastUpgrade() {
+        for (int i = upgrades.length - 1; i >= 0; i--) {
+            if (upgrades[i] != null && !upgrades[i].isEmpty()) {
+                String removed = upgrades[i];
+                upgrades[i] = "";
+                afterUpgradeChange();
+                return removed;
+            }
+        }
+        return "";
+    }
+
+    /** Removes one specific module (used when a rack slot is emptied by a packet). */
+    public boolean removeUpgrade(String id) {
+        for (int i = 0; i < upgrades.length; i++) {
+            if (id != null && id.equals(upgrades[i])) {
+                upgrades[i] = "";
+                afterUpgradeChange();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void afterUpgradeChange() {
         markDirty();
         if (world != null && !world.isRemote) {
             world.notifyBlockUpdate(pos, world.getBlockState(pos), world.getBlockState(pos), 3);
         }
-        return true;
+    }
+
+    /** First fitted module, or null. Kept for callers that only care about one. */
+    public MachineUpgrade getUpgrade() {
+        for (String id : upgrades) {
+            MachineUpgrade upgrade = MachineUpgrade.byId(id);
+            if (upgrade != null) {
+                return upgrade;
+            }
+        }
+        return null;
+    }
+
+    /** First fitted module id, or "" when the rack is empty. */
+    public String getUpgradeId() {
+        MachineUpgrade upgrade = getUpgrade();
+        return upgrade == null ? "" : upgrade.getId();
+    }
+
+    /** Every fitted module id, in rack order. */
+    public List<String> getUpgradeIds() {
+        List<String> out = new ArrayList<>();
+        for (String id : upgrades) {
+            if (id != null && !id.isEmpty()) {
+                out.add(id);
+            }
+        }
+        return Collections.unmodifiableList(out);
+    }
+
+    public int getUpgradeCount() {
+        return getUpgradeIds().size();
     }
 
     protected float upgradeSpeedFactor() {
-        MachineUpgrade upgrade = getUpgrade();
-        return upgrade == null ? 1.0F : upgrade.getSpeedFactor();
+        float factor = 1.0F;
+        for (String id : upgrades) {
+            MachineUpgrade upgrade = MachineUpgrade.byId(id);
+            if (upgrade != null) {
+                factor *= upgrade.getSpeedFactor();
+            }
+        }
+        return factor;
     }
 
     protected float upgradeHeatFactor() {
-        MachineUpgrade upgrade = getUpgrade();
-        return upgrade == null ? 1.0F : upgrade.getHeatFactor();
+        float factor = 1.0F;
+        for (String id : upgrades) {
+            MachineUpgrade upgrade = MachineUpgrade.byId(id);
+            if (upgrade != null) {
+                factor *= upgrade.getHeatFactor();
+            }
+        }
+        return factor;
     }
 
-    protected void burnFuel() {
+    protected float upgradeQualityFactor() {
+        float factor = 1.0F;
+        for (String id : upgrades) {
+            MachineUpgrade upgrade = MachineUpgrade.byId(id);
+            if (upgrade != null) {
+                factor *= upgrade.getQualityFactor();
+            }
+        }
+        return factor;
     }
+
+    protected float upgradeQualityFlat() {
+        float total = 0.0F;
+        for (String id : upgrades) {
+            MachineUpgrade upgrade = MachineUpgrade.byId(id);
+            if (upgrade != null) {
+                total += upgrade.getQualityFlat();
+            }
+        }
+        return total;
+    }
+
+    protected float upgradeFuelFactor() {
+        float factor = 1.0F;
+        for (String id : upgrades) {
+            MachineUpgrade upgrade = MachineUpgrade.byId(id);
+            if (upgrade != null) {
+                factor *= upgrade.getFuelFactor();
+            }
+        }
+        return factor;
+    }
+
+    protected boolean upgradeBonusOutput() {
+        for (String id : upgrades) {
+            MachineUpgrade upgrade = MachineUpgrade.byId(id);
+            if (upgrade != null && upgrade.isBonusOutput()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Modules fitted to a machine that burns solid fuel stretch each unit further. */
+    protected float fuelFactor() {
+        return upgradeFuelFactor();
+    }
+
+    // ------------------------------------------------------------------ processing
 
     protected boolean canProcess() {
         MachineRecipeType recipe = currentRecipe();
@@ -327,9 +691,13 @@ public abstract class TileMachineBase extends TileEntity
     }
 
     protected boolean hasOutputSpace(MachineRecipeType recipe) {
+        ItemStack preview = recipe.createOutput(items.get(0), Math.max(1, getBaseQuality()));
+        if (preview.isEmpty()) {
+            return true;
+        }
         ItemStack out = items.get(getOutputSlot());
-        return out.isEmpty() || (out.getItem() == recipe.output.getItem()
-            && out.getCount() + recipe.output.getCount() <= out.getMaxStackSize());
+        return out.isEmpty() || (out.getItem() == preview.getItem()
+            && out.getCount() + preview.getCount() <= out.getMaxStackSize());
     }
 
     protected void tickProcessing() {
@@ -351,17 +719,22 @@ public abstract class TileMachineBase extends TileEntity
     protected void finish(MachineRecipeType recipe) {
         // Quest/codex credit for the nearest player within machine range (server side only).
         creditNearbyPlayer();
-        int timingBonus = 0;
-        int delta = heat.qualityDelta(timingBonus);
-        MachineUpgrade upgrade = getUpgrade();
-        int newQuality = MathHelper.clamp(getBaseQuality() + delta
-            + (upgrade == null ? 0 : Math.round(upgrade.getQualityFlat() * upgrade.getQualityFactor())), 1, 100);
-        boolean scrap = world.rand.nextFloat() < heat.scrapChance();
-        ItemStack output = scrap
-            ? new ItemStack(dev.almuddaththir.mex.registry.MexItems.SLAG.get())
-            : recipe.createOutput(newQuality);
+        int newQuality = MathHelper.clamp(getBaseQuality() + heat.qualityDelta(0)
+            + Math.round(upgradeQualityFlat() * upgradeQualityFactor()), 1, 100);
+        // Factory recipes transform the player's own item, so they can never turn into slag.
+        boolean scrap = !recipe.hasOutputFactory()
+            && world.rand.nextFloat() < heat.scrapChance();
+        ItemStack output = scrap ? new ItemStack(MexItems.SLAG.get())
+            : recipe.createOutput(items.get(0), newQuality);
         this.quality = newQuality;
-        addOrDropOutput(output);
+        if (!output.isEmpty()) {
+            addOrDropOutput(output);
+            // The Output Expander occasionally pays out a second unit.
+            if (!scrap && upgradeBonusOutput() && world.rand.nextFloat() < 0.25F
+                && output.getMaxStackSize() > 1) {
+                addOrDropOutput(output.copy());
+            }
+        }
         consumeInputs(recipe);
         if (world.rand.nextFloat() < 0.6F) {
             world.playSound(null, pos, SoundEvents.BLOCK_ANVIL_USE,
@@ -375,7 +748,7 @@ public abstract class TileMachineBase extends TileEntity
         if (world == null || world.isRemote) {
             return;
         }
-        net.minecraft.entity.player.PlayerEntity player = world.getClosestPlayer(
+        PlayerEntity player = world.getClosestPlayer(
             pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 8.0D, false);
         if (player != null) {
             dev.almuddaththir.mex.quest.QuestManager.progress(player,
@@ -394,32 +767,47 @@ public abstract class TileMachineBase extends TileEntity
     }
 
     protected void addOrDropOutput(ItemStack output) {
+        if (output == null || output.isEmpty()) {
+            return;
+        }
         int slot = getOutputSlot();
         ItemStack existing = items.get(slot);
         if (existing.isEmpty()) {
-            items.set(slot, output);
-            capabilityHandler.setStackInSlot(slot, output.copy());
+            capabilityHandler.setStackInSlot(slot, output);
         } else if (existing.getItem() == output.getItem()
             && existing.getCount() + output.getCount() <= existing.getMaxStackSize()) {
             existing.grow(output.getCount());
-            capabilityHandler.setStackInSlot(slot, existing.copy());
+            capabilityHandler.setStackInSlot(slot, existing);
         } else {
             net.minecraft.inventory.InventoryHelper.spawnItemStack(world,
                 pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, output);
         }
     }
 
+    /**
+     * Consumes exactly what the recipe costs. Before this was fixed a machine ate the
+     * whole input stack, so smelting one bronze ingot destroyed every copper in the slot.
+     */
     protected void consumeInputs(MachineRecipeType recipe) {
-        for (int i = 0; i < getInputSlotCount(); i++) {
-            ItemStack stack = items.get(i);
-            if (!stack.isEmpty()) {
-                stack.shrink(isCatalystSlot(i) ? 1 : Math.max(1, stack.getCount()));
-                if (stack.getCount() <= 0) {
-                    items.set(i, ItemStack.EMPTY);
-                }
-                capabilityHandler.setStackInSlot(i, items.get(i).copy());
-            }
+        shrinkInput(0, recipe.getConsumeA());
+        if (recipe.getConsumeB() > 0) {
+            shrinkInput(1, isCatalystSlot(1) ? 1 : recipe.getConsumeB());
         }
+    }
+
+    private void shrinkInput(int slot, int amount) {
+        if (slot < 0 || slot >= items.size() || amount <= 0) {
+            return;
+        }
+        ItemStack stack = items.get(slot);
+        if (stack.isEmpty()) {
+            return;
+        }
+        stack.shrink(Math.min(amount, stack.getCount()));
+        if (stack.getCount() <= 0) {
+            items.set(slot, ItemStack.EMPTY);
+        }
+        capabilityHandler.setStackInSlot(slot, items.get(slot));
     }
 
     protected abstract int getOutputSlot();
@@ -438,7 +826,7 @@ public abstract class TileMachineBase extends TileEntity
         if (recipes.isEmpty()) {
             return null;
         }
-        ItemStack a = items.get(0);
+        ItemStack a = items.isEmpty() ? ItemStack.EMPTY : items.get(0);
         ItemStack b = items.size() > 1 ? items.get(1) : ItemStack.EMPTY;
         for (MachineRecipeType recipe : recipes) {
             if (recipe.matches(a, b)) {
@@ -452,6 +840,8 @@ public abstract class TileMachineBase extends TileEntity
         return progress > 0;
     }
 
+    // ------------------------------------------------------------------ persistence
+
     @Override
     public CompoundNBT write(CompoundNBT compound) {
         super.write(compound);
@@ -461,7 +851,15 @@ public abstract class TileMachineBase extends TileEntity
         compound.putInt("Quality", quality);
         compound.putInt("Fuel", fuel);
         compound.putInt("MaxFuel", maxFuel);
-        compound.putString("Upgrade", upgradeId);
+        compound.putInt("Energy", energy);
+        compound.putInt("FuelTicks", fuelTicksRemaining);
+        compound.putInt("MaxEnergy", maxEnergy);
+        ListNBT rack = new ListNBT();
+        for (String id : upgrades) {
+            rack.add(StringNBT.valueOf(id == null ? "" : id));
+        }
+        compound.put("Upgrades", rack);
+        compound.putString("Upgrade", getUpgradeId());
         heat.write(compound);
         return compound;
     }
@@ -472,14 +870,31 @@ public abstract class TileMachineBase extends TileEntity
         items.clear();
         ItemStackHelper.loadAllItems(compound, items);
         for (int i = 0; i < items.size() && i < capabilityHandler.getSlots(); i++) {
-            capabilityHandler.setStackInSlot(i, items.get(i).copy());
+            capabilityHandler.setStackInSlot(i, items.get(i));
         }
         progress = compound.getInt("Progress");
         totalProgress = compound.getInt("Total");
         quality = compound.getInt("Quality");
         fuel = compound.getInt("Fuel");
         maxFuel = compound.getInt("MaxFuel");
-        upgradeId = compound.getString("Upgrade");
+        energy = compound.getInt("Energy");
+        fuelTicksRemaining = compound.getInt("FuelTicks");
+        maxEnergy = compound.contains("MaxEnergy") ? compound.getInt("MaxEnergy") : energyCapacity();
+        for (int i = 0; i < upgrades.length; i++) {
+            upgrades[i] = "";
+        }
+        if (compound.contains("Upgrades", 9)) {
+            ListNBT rack = compound.getList("Upgrades", 8);
+            for (int i = 0; i < rack.size() && i < upgrades.length; i++) {
+                upgrades[i] = rack.getString(i);
+            }
+        } else {
+            // Worlds written before the rack existed store a single module id.
+            String legacy = compound.getString("Upgrade");
+            if (!legacy.isEmpty() && MachineUpgrade.byId(legacy) != null) {
+                upgrades[0] = legacy;
+            }
+        }
         heat.read(compound);
     }
 
@@ -499,6 +914,9 @@ public abstract class TileMachineBase extends TileEntity
         if (capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) {
             return this.capability.cast();
         }
+        if (capability == CapabilityEnergy.ENERGY) {
+            return this.energyCapability.cast();
+        }
         return super.getCapability(capability, side);
     }
 
@@ -506,19 +924,7 @@ public abstract class TileMachineBase extends TileEntity
     public void remove() {
         super.remove();
         this.capability.invalidate();
-    }
-
-    protected void spawnOutputs(PlayerEntity player) {
-        if (world == null || world.isRemote) {
-            return;
-        }
-        for (ItemStack stack : items) {
-            if (!stack.isEmpty()) {
-                net.minecraft.inventory.InventoryHelper.spawnItemStack(world,
-                    pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, stack);
-            }
-        }
-        items.clear();
+        this.energyCapability.invalidate();
     }
 
     /** Minecraft obtains the block state for loot purposes; kept for machine drops. */

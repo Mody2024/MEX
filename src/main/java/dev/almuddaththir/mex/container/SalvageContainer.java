@@ -2,6 +2,7 @@ package dev.almuddaththir.mex.container;
 
 import dev.almuddaththir.mex.machine.TileSalvage;
 import dev.almuddaththir.mex.registry.MexContainers;
+import javax.annotation.Nullable;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.Inventory;
@@ -10,16 +11,15 @@ import net.minecraft.inventory.container.Container;
 /** Container for the MEX Salvage. */
 public class SalvageContainer extends MachineContainerBase {
     /** Server side. */
-    public SalvageContainer(int windowId, PlayerInventory playerInventory, TileSalvage machine) {
-        super(MexContainers.SALVAGE.get(), windowId, playerInventory, machine.getItems().size() > 0
-            ? new MachineInventoryWrapper(machine) : new Inventory(machine.getItems().size()), machine);
+    public SalvageContainer(int windowId, PlayerInventory playerInventory, @Nullable TileSalvage machine) {
+        super(MexContainers.SALVAGE.get(), windowId, playerInventory,
+            machine != null ? new MachineInventoryWrapper(machine) : new Inventory(4), machine);
         layoutSlots(playerInventory);
     }
 
-    /** Client side (no tile reference). */
+    /** Client side: used when the tile entity could not be resolved. */
     public SalvageContainer(int windowId, PlayerInventory playerInventory) {
-        super(MexContainers.SALVAGE.get(), windowId, playerInventory, new Inventory(4), null);
-        layoutSlots(playerInventory);
+        this(windowId, playerInventory, null);
     }
 
     private void layoutSlots(PlayerInventory playerInventory) {

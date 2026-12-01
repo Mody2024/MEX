@@ -245,6 +245,42 @@ public final class TileAssembler extends TileMachineBase {
         markDirty();
     }
 
+    /**
+     * Index of a material inside the craftable line, so the client can rebuild the
+     * preview selection from one synced integer.
+     */
+    public static int materialIndex(MexMaterial material) {
+        MexMaterial[] materials = MexItems.CRAFTABLE_MATERIALS;
+        for (int i = 0; i < materials.length; i++) {
+            if (materials[i] == material) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    public static MexMaterial materialAt(int index) {
+        MexMaterial[] materials = MexItems.CRAFTABLE_MATERIALS;
+        if (index < 0 || index >= materials.length) {
+            return MexMaterial.IRON;
+        }
+        return materials[index];
+    }
+
+    /**
+     * The Assembly Station has no tile entity on the client, so the preview selection
+     * and the rolled quality travel through the container's synced int array.
+     */
+    @Override
+    protected int getPreviewField(int index) {
+        switch (index) {
+            case 0: return resolveFamily().ordinal();
+            case 1: return materialIndex(resolveMaterial());
+            case 2: return computeQuality();
+            default: return 0;
+        }
+    }
+
     /** Live stat snapshot for the GUI, computed from the current parts. */
     public WeaponStats previewStats() {
         return WeaponStats.compute(resolveFamily(), resolveMaterial(),
