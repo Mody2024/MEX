@@ -20,6 +20,30 @@ public final class CodexRegistry {
     private static final Map<String, CodexEntry> ENTRIES = new LinkedHashMap<>();
 
     static {
+        // Creatures, bosses and quests are generated from their data tables so the Codex
+        // can never drift from the actual content.
+        for (dev.almuddaththir.mex.entity.MobArchetype archetype
+                : dev.almuddaththir.mex.entity.MobArchetypes.creatures()) {
+            add(new CodexEntry("creature_" + archetype.id, CodexCategory.CREATURES,
+                "codex.mex.creature." + archetype.id + ".title",
+                "codex.mex.creature." + archetype.id + ".body",
+                new ItemStack(Items.ZOMBIE_SPAWN_EGG),
+                "codex.mex.hint.encounter_creature", 0));
+        }
+        for (dev.almuddaththir.mex.entity.MobArchetype archetype
+                : dev.almuddaththir.mex.entity.MobArchetypes.bosses()) {
+            add(new CodexEntry("boss_" + archetype.id, CodexCategory.BOSSES,
+                "codex.mex.boss." + archetype.id + ".title",
+                "codex.mex.boss." + archetype.id + ".body",
+                new ItemStack(Items.DRAGON_EGG),
+                "codex.mex.hint.defeat_boss", 0));
+        }
+        for (dev.almuddaththir.mex.quest.Quest quest : dev.almuddaththir.mex.quest.QuestRegistry.all()) {
+            add(new CodexEntry("quest_" + quest.id, CodexCategory.QUESTS,
+                quest.getTitleKey(), quest.getDescriptionKey(),
+                new ItemStack(Items.WRITABLE_BOOK),
+                "codex.mex.hint.quest", 0));
+        }
         for (WeaponFamily family : WeaponFamily.values()) {
             add(new CodexEntry("weapon_" + family.getId(), CodexCategory.WEAPONS,
                 "codex.mex.weapon." + family.getId() + ".title",
