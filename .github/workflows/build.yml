@@ -2,13 +2,13 @@ name: Build MEX
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'mex/**' ]
   pull_request:
   workflow_dispatch:
 
 concurrency:
   group: mex-forge-build-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -19,8 +19,20 @@ jobs:
         with:
           distribution: temurin
           java-version: '8'
-      - uses: gradle/gradle-build-action@v2
+      - uses: gradle/wrapper-validation-action@v2
+      - name: Build
+        run: ./gradlew --no-daemon clean build --stacktrace
+      - name: Verify JAR is a reobfuscated Forge mod
+        run: |
+          JAR=$(ls build/libs/MEX-*.jar | grep -v -e sources -e slim | head -n1)
+          echo "Checking $JAR"
+          unzip -l "$JAR" | grep -q 'META-INF/mods.toml'
+          unzip -l "$JAR" | grep -q 'dev/almuddaththir/mex/Mex.class'
+          unzip -l "$JAR" | grep -q 'assets/mex/lang/en_us.json'
+          unzip -p "$JAR" META-INF/MANIFEST.MF | grep -q 'Implementation-Version'
+          # reobfJar must have mapped MCP names to SRG (func_/field_ names appear in obfuscated output)
+          unzip -p "$JAR" dev/almuddaththir/mex/item/MexSpearItem.class | strings | grep -q 'func_'
+      - uses: actions/upload-artifact@v4
         with:
-          gradle-version: '7.3.3'
-          cache-disabled: true
-          arguments: --no-daemon --refresh-dependencies clean build --stacktrace
+          name: MEX-jar
+          path: build/libs/*.jar
