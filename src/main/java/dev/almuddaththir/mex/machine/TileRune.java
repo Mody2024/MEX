@@ -1,7 +1,7 @@
 package dev.almuddaththir.mex.machine;
 
 import dev.almuddaththir.mex.container.RuneContainer;
-import dev.almuddaththir.mex.registry.MexTileEntities;
+import dev.almuddaththir.mex.registry.MexTiles;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.container.Container;
 import net.minecraft.item.ItemStack;
@@ -12,7 +12,7 @@ import net.minecraft.util.text.TranslationTextComponent;
 /** Rune Engraver: a real MEX processing machine. */
 public final class TileRune extends TileMachineBase {
     public TileRune() {
-        super(MexTileEntities.RUNE.get(), 4);
+        super(MexTiles.RUNE.get(), 4);
         heat.setMaxHeat(900);
     }
 

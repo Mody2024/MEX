@@ -1,7 +1,7 @@
 package dev.almuddaththir.mex.machine;
 
 import dev.almuddaththir.mex.container.GrinderContainer;
-import dev.almuddaththir.mex.registry.MexTileEntities;
+import dev.almuddaththir.mex.registry.MexTiles;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.container.Container;
 import net.minecraft.item.ItemStack;
@@ -12,7 +12,7 @@ import net.minecraft.util.text.TranslationTextComponent;
 /** Precision Grinder: a real MEX processing machine. */
 public final class TileGrinder extends TileMachineBase {
     public TileGrinder() {
-        super(MexTileEntities.GRINDER.get(), 4);
+        super(MexTiles.GRINDER.get(), 4);
         heat.setMaxHeat(300);
     }
 

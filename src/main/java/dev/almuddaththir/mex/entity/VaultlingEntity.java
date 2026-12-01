@@ -257,7 +257,7 @@ public class VaultlingEntity extends TameableEntity {
                 if (!this.world.isRemote) {
                     this.setTamedBy(player);
                     this.setOwnerId(player.getUniqueID());
-                    this.navigation.clearPath();
+                    this.getNavigator().clearPath();
                     if (!player.abilities.isCreativeMode) {
                         held.shrink(1);
                     }
@@ -301,7 +301,7 @@ public class VaultlingEntity extends TameableEntity {
         int state = this.dataManager.get(STATE);
         if (state == STATE_FOLLOW) {
             this.dataManager.set(STATE, STATE_STAYING);
-            this.navigation.clearPath();
+            this.getNavigator().clearPath();
             this.setHome(player.getPosition());
             player.sendMessage(new TranslationTextComponent("message.mex.vaultling.staying"), player.getUniqueID());
         } else if (state == STATE_STAYING) {
@@ -320,6 +320,20 @@ public class VaultlingEntity extends TameableEntity {
 
     public BlockPos getHome() {
         return this.dataManager.get(HOME);
+    }
+
+    @Override
+    public VaultlingEntity createChild(net.minecraft.world.server.ServerWorld world, AgeableEntity mate) {
+        VaultlingEntity child = dev.almuddaththir.mex.registry.MexEntities.VAULTLING.get().create(world);
+        if (child != null && this.isTamed() && this.getOwnerId() != null) {
+            child.setOwnerId(this.getOwnerId());
+        }
+        return child;
+    }
+
+    @Override
+    protected float getEyeHeight(net.minecraft.entity.Pose pose, net.minecraft.entity.EntitySize size) {
+        return this.getSize(pose).height * 0.62F;
     }
 
     @Override
@@ -534,10 +548,6 @@ public class VaultlingEntity extends TameableEntity {
         return false;
     }
 
-    @Override
-    protected float getEyeHeight(net.minecraft.entity.Pose pose, net.minecraft.entity.EntitySize size) {
-        return 0.55F;
-    }
 
     @Override
     public boolean isAggressive() {
@@ -578,8 +588,4 @@ public class VaultlingEntity extends TameableEntity {
         }
     }
 
-    @Override
-    public boolean canFly() {
-        return true;
-    }
 }

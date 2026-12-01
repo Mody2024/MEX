@@ -70,7 +70,7 @@ public class MexMachineBlock extends HorizontalBlock {
 
     @Override
     public void onReplaced(BlockState state, World world, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.isIn(newState.getBlock())) {
+        if (state.getBlock() != newState.getBlock()) {
             TileEntity tile = world.getTileEntity(pos);
             if (tile instanceof TileMachineBase) {
                 ((TileMachineBase) tile).getItems().forEach(stack -> {

@@ -1,7 +1,7 @@
 package dev.almuddaththir.mex.machine;
 
 import dev.almuddaththir.mex.container.AlloyContainer;
-import dev.almuddaththir.mex.registry.MexTileEntities;
+import dev.almuddaththir.mex.registry.MexTiles;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.container.Container;
 import net.minecraft.item.ItemStack;
@@ -12,7 +12,7 @@ import net.minecraft.util.text.TranslationTextComponent;
 /** Advanced Alloy Smelter: a real MEX processing machine. */
 public final class TileAlloy extends TileMachineBase {
     public TileAlloy() {
-        super(MexTileEntities.ALLOY.get(), 5);
+        super(MexTiles.ALLOY.get(), 5);
         heat.setMaxHeat(1800);
     }
 

@@ -4,7 +4,7 @@ import dev.almuddaththir.mex.container.AssemblerContainer;
 import dev.almuddaththir.mex.item.MexMeleeWeaponItem;
 import dev.almuddaththir.mex.material.MexMaterial;
 import dev.almuddaththir.mex.registry.MexItems;
-import dev.almuddaththir.mex.registry.MexTileEntities;
+import dev.almuddaththir.mex.registry.MexTiles;
 import dev.almuddaththir.mex.weapon.WeaponFamily;
 import dev.almuddaththir.mex.weapon.WeaponStats;
 import net.minecraft.entity.player.PlayerInventory;
@@ -45,7 +45,7 @@ public final class TileAssembler extends TileMachineBase {
     private String previewMaterial = "iron";
 
     public TileAssembler() {
-        super(MexTileEntities.ASSEMBLER.get(), 7);
+        super(MexTiles.ASSEMBLER.get(), 7);
         heat.setMaxHeat(1000);
     }
 

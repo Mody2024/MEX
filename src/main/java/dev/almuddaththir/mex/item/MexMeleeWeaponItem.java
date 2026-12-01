@@ -175,11 +175,8 @@ public class MexMeleeWeaponItem extends SwordItem {
         List<LivingEntity> targets = WeaponUtil.collectTargetsInCone(player, reach, arcCos);
         boolean hitAny = false;
         for (LivingEntity target : targets) {
-            applyStrikeToTarget(player, target, stats, charge, swingMomentum, stack);
+            applyStrikeToTarget(player, target, stats, charge, swingMomentum);
             hitAny = true;
-            if (!target.isAlive()) {
-                stack.setTag(stack.getOrCreateTag());
-            }
         }
 
         float baseDamage = (float) stats.attackDamage * (0.72F + 0.48F * charge) * swingMomentum;

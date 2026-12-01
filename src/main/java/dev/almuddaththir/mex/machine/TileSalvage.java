@@ -1,7 +1,7 @@
 package dev.almuddaththir.mex.machine;
 
 import dev.almuddaththir.mex.container.SalvageContainer;
-import dev.almuddaththir.mex.registry.MexTileEntities;
+import dev.almuddaththir.mex.registry.MexTiles;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.container.Container;
 import net.minecraft.item.ItemStack;
@@ -12,7 +12,7 @@ import net.minecraft.util.text.TranslationTextComponent;
 /** Salvage Station: a real MEX processing machine. */
 public final class TileSalvage extends TileMachineBase {
     public TileSalvage() {
-        super(MexTileEntities.SALVAGE.get(), 3);
+        super(MexTiles.SALVAGE.get(), 3);
         heat.setMaxHeat(200);
     }
 

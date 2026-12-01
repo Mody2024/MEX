@@ -1,7 +1,7 @@
 package dev.almuddaththir.mex.machine;
 
 import dev.almuddaththir.mex.container.ProcessorContainer;
-import dev.almuddaththir.mex.registry.MexTileEntities;
+import dev.almuddaththir.mex.registry.MexTiles;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.container.Container;
 import net.minecraft.item.ItemStack;
@@ -12,7 +12,7 @@ import net.minecraft.util.text.TranslationTextComponent;
 /** Material Processor: a real MEX processing machine. */
 public final class TileProcessor extends TileMachineBase {
     public TileProcessor() {
-        super(MexTileEntities.PROCESSOR.get(), 4);
+        super(MexTiles.PROCESSOR.get(), 4);
         heat.setMaxHeat(800);
     }
 

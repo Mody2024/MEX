@@ -1,6 +1,6 @@
 package dev.almuddaththir.mex.machine;
 
-import dev.almuddaththir.mex.registry.MexTileEntities;
+import dev.almuddaththir.mex.registry.MexTiles;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -30,7 +30,7 @@ public final class TileDummy extends TileEntity implements ITickableTileEntity {
     private int displayTicks;
 
     public TileDummy() {
-        super(MexTileEntities.DUMMY.get());
+        super(MexTiles.DUMMY.get());
     }
 
     @Override

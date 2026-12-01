@@ -97,13 +97,9 @@ public class AssemblerScreen extends MachineScreenBase<AssemblerContainer> {
             return;
         }
         // Real 3D rotating weapon preview in the stand's window.
-        fill(matrices, left + 46, top + 118, left + 110, top + 176, 0xFF202830);
+        net.minecraft.client.gui.AbstractGui.fill(matrices, left + 46, top + 118, left + 110, top + 176, 0xFF202830);
         WeaponPreviewRenderer.drawRotatingItem(this, WeaponPreviewRenderer.resolveIcon(
                 machine.resolveFamily(), machine.resolveMaterial()),
             left + 78, top + 146, 48.0F, rotation, 24.0F, partialTicks);
-    }
-
-    private void fill(MatrixStack matrices, int x1, int y1, int x2, int y2, int color) {
-        net.minecraft.client.gui.AbstractGui.fill(matrices, x1, y1, x2, y2, color);
     }
 }

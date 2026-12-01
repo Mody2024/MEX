@@ -1,7 +1,7 @@
 package dev.almuddaththir.mex.machine;
 
 import dev.almuddaththir.mex.container.FoundryContainer;
-import dev.almuddaththir.mex.registry.MexTileEntities;
+import dev.almuddaththir.mex.registry.MexTiles;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.container.Container;
 import net.minecraft.item.ItemStack;
@@ -12,7 +12,7 @@ import net.minecraft.util.text.TranslationTextComponent;
 /** Weapon Foundry: smelts raw ore into ingots and casts weapon heads. */
 public final class TileFoundry extends TileMachineBase {
     public TileFoundry() {
-        super(MexTileEntities.FOUNDRY.get(), 4);
+        super(MexTiles.FOUNDRY.get(), 4);
         heat.setMaxHeat(1400);
     }
 

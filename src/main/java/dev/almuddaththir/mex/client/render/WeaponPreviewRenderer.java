@@ -8,7 +8,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.renderer.IRenderTypeBuffer;
 import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -47,7 +46,6 @@ public final class WeaponPreviewRenderer {
     public static void drawRotatingItem(Screen screen, ItemStack stack, float centerX, float centerY,
                                         float size, float angle, float tilt, float partialTicks) {
         Minecraft minecraft = Minecraft.getInstance();
-        net.minecraft.client.gui.AbstractGui.fill(0, 0, 0, 0, 0); // keep render state warm
         RenderSystem.pushMatrix();
         RenderSystem.translatef(centerX, centerY, 400.0F);
         RenderSystem.scalef(1.0F, 1.0F, -1.0F);
@@ -90,17 +88,19 @@ public final class WeaponPreviewRenderer {
 
         // Shaft: a long thin box along +Y.
         float shaftLength = (float) family.getReach() * 0.35F;
-        box(buffer, 0.0F, 0.0F, 0.0F, 0.055F, shaftLength, 0.055F, colorOf(shaft));
+        box(buffer, 0.0F, 0.0F, 0.0F, 0.055F, shaftLength, 0.055F,
+            colorOf(shaft == null ? MexMaterial.WOOD : shaft));
 
         // Head: block at the tip, wider for axe/mace families.
         float headWidth = family == WeaponFamily.BATTLEAXE || family == WeaponFamily.GREATSWORD ? 0.30F
             : family == WeaponFamily.MACE ? 0.22F : 0.14F;
         float headHeight = family.isThrown() ? 0.16F : 0.28F;
         box(buffer, -headWidth * 0.5F, shaftLength, -0.05F,
-            headWidth, headHeight, 0.10F, colorOf(head));
+            headWidth, headHeight, 0.10F, colorOf(head == null ? MexMaterial.IRON : head));
 
         // Grip: darker wrap near the base.
-        box(buffer, -0.045F, -0.10F, -0.045F, 0.09F, 0.28F, 0.09F, colorOf(grip));
+        box(buffer, -0.045F, -0.10F, -0.045F, 0.09F, 0.28F, 0.09F,
+            colorOf(grip == null ? MexMaterial.WOOD : grip));
 
         // Binding rings.
         box(buffer, -0.065F, shaftLength * 0.55F, -0.065F, 0.13F, 0.035F, 0.13F, 0xB08B5A);
@@ -116,8 +116,22 @@ public final class WeaponPreviewRenderer {
         RenderSystem.popMatrix();
     }
 
-    private static float[] colorOf(MexMaterial material) {
-        return new float[] { 0.75F, 0.75F, 0.80F };
+    /** Per-material RGB tint, so different metals visibly differ in the preview. */
+    private static int colorOf(MexMaterial material) {
+        switch (material) {
+            case WOOD: return 0xA07040;
+            case FLINT: return 0x6E7278;
+            case STONE: return 0x8A8A8A;
+            case COPPER: return 0xC87A3C;
+            case BRONZE: return 0xB08642;
+            case IRON: return 0xD0D4DA;
+            case GOLD: return 0xE8C050;
+            case STEEL: return 0xAEB8C6;
+            case DIAMOND: return 0x62D8D0;
+            case NETHERITE: return 0x5A4A54;
+            case AETHER: return 0xB98CFF;
+            default: return 0xB0B0B0;
+        }
     }
 
     private static void box(net.minecraft.client.renderer.BufferBuilder buffer,
@@ -156,13 +170,4 @@ public final class WeaponPreviewRenderer {
         buffer.pos(x4, y4, z4).color(r, g, b, a).endVertex();
     }
 
-    /** Unused helper retained for OverlayTexture parity in future glow passes. */
-    public static int overlay() {
-        return OverlayTexture.NO_OVERLAY;
-    }
-
-    @SuppressWarnings("unused")
-    private static void unusedRenderType() {
-        RenderSystem.enableDepthTest();
-    }
 }

@@ -116,10 +116,10 @@ public class CodexScreen extends Screen {
             int textX = left + 132;
             int textY = top + 30;
             this.font.drawString(matrices, current.getTitle().getString(), textX, textY, 0xFFD080);
-            this.font.func_238418_a_(current.getBody().func_241878_f(), textX, textY + 14, 158, 0xDDDDDD);
+            this.font.func_238422_b_(matrices, current.getBody().func_241878_f(), textX, textY + 14, 0xDDDDDD);
         } else {
             this.font.drawString(matrices, "Locked", previewX - 24, previewY, 0x888888);
-            this.font.func_238418_a_(current.getHint().func_241878_f(), left + 132, top + 34, 158, 0xAAAAAA);
+            this.font.func_238422_b_(matrices, current.getHint().func_241878_f(), left + 132, top + 34, 0xAAAAAA);
         }
 
         super.render(matrices, mouseX, mouseY, partialTicks);

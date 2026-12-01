@@ -1,7 +1,7 @@
 package dev.almuddaththir.mex.machine;
 
 import dev.almuddaththir.mex.container.TemperingContainer;
-import dev.almuddaththir.mex.registry.MexTileEntities;
+import dev.almuddaththir.mex.registry.MexTiles;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.container.Container;
 import net.minecraft.item.ItemStack;
@@ -12,7 +12,7 @@ import net.minecraft.util.text.TranslationTextComponent;
 /** Tempering Furnace: a real MEX processing machine. */
 public final class TileTempering extends TileMachineBase {
     public TileTempering() {
-        super(MexTileEntities.TEMPERING.get(), 3);
+        super(MexTiles.TEMPERING.get(), 3);
         heat.setMaxHeat(1600);
     }
 

@@ -173,8 +173,11 @@ public class TraverseRigItem extends Item {
         Vector3d eye = player.getPositionVec().add(0.0D, player.getEyeHeight(), 0.0D);
         RayTraceResult hit = world.rayTraceBlocks(new RayTraceContext(eye, target,
             RayTraceContext.BlockMode.COLLIDER, RayTraceContext.FluidMode.NONE, player));
-        return hit.getType() != RayTraceResult.Type.BLOCK
-            || hit.getPos().distanceSq(new net.minecraft.util.math.BlockPos(target)) <= 1.0D;
+        if (hit.getType() != RayTraceResult.Type.BLOCK) {
+            return true;
+        }
+        return ((BlockRayTraceResult) hit).getPos()
+            .distanceSq(new net.minecraft.util.math.BlockPos(target)) <= 4.0D;
     }
 
     /** Reads the current anchor for client-side tether rendering. */
