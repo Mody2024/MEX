@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "pattern": ["M", "S", "S"],
   "key": {
-    "M": { "item": "forge:ingots/steel" },
+    "M": { "tag": "forge:ingots/steel" },
     "S": { "item": "minecraft:stick" }
   },
   "result": { "item": "mex:steel_spear" }
