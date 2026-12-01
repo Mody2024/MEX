@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: mex-forge-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,9 +22,5 @@ jobs:
       - uses: gradle/gradle-build-action@v2
         with:
           gradle-version: '6.8.3'
-          arguments: --no-daemon build
-      - name: Upload mod JAR
-        uses: actions/upload-artifact@v4
-        with:
-          name: MEX-${{ github.sha }}
-          path: build/libs/*.jar
+          cache-disabled: true
+          arguments: --no-daemon --refresh-dependencies clean build --stacktrace
