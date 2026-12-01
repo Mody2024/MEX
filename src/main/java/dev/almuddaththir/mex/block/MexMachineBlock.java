@@ -4,7 +4,6 @@ import dev.almuddaththir.mex.machine.TileMachineBase;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
-import net.minecraft.block.BlockStateProperties;
 import net.minecraft.block.HorizontalBlock;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
@@ -16,6 +15,7 @@ import net.minecraft.item.BlockItemUseContext;
 import net.minecraft.state.BooleanProperty;
 import net.minecraft.state.DirectionProperty;
 import net.minecraft.state.StateContainer;
+import net.minecraft.state.properties.BlockStateProperties;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ActionResultType;
 import net.minecraft.util.Direction;
@@ -44,6 +44,8 @@ public class MexMachineBlock extends HorizontalBlock {
         super(Block.Properties.create(Material.IRON)
             .hardnessAndResistance(4.5F, 8.0F)
             .sound(SoundType.METAL)
+            // Light emission is a block-state property in 1.16.5, so the lit variant glows.
+            .lightLevel(state -> state.get(LIT) ? 11 : 0)
             .setRequiresTool());
         this.setDefaultState(this.stateContainer.getBaseState()
             .with(FACING, Direction.NORTH)
@@ -53,11 +55,6 @@ public class MexMachineBlock extends HorizontalBlock {
     @Override
     protected void fillStateContainer(StateContainer.Builder<Block, BlockState> builder) {
         builder.add(FACING, LIT);
-    }
-
-    @Override
-    public int getLightValue(BlockState state) {
-        return state.get(LIT) ? 11 : 0;
     }
 
     /** Server-side helper so tile entities can flag activity without touching block state API. */

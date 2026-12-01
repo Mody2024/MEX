@@ -4,3 +4,7 @@
 /.idea/
 /*.iml
 *.log
+
+# Python tooling caches
+__pycache__/
+*.pyc
