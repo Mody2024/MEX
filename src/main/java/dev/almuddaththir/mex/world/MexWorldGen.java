@@ -12,7 +12,6 @@ import net.minecraft.world.gen.feature.Feature;
 import net.minecraft.world.gen.feature.FeatureSpread;
 import net.minecraft.world.gen.feature.FeatureSpreadConfig;
 import net.minecraft.world.gen.feature.OreFeatureConfig;
-import net.minecraft.world.gen.feature.ReplaceBlockConfig;
 import net.minecraft.world.gen.placement.DepthAverageConfig;
 import net.minecraft.world.gen.placement.NoPlacementConfig;
 import net.minecraft.world.gen.placement.Placement;
@@ -46,11 +45,11 @@ public final class MexWorldGen {
         copperOre = ore(MexBlocks.COPPER_ORE.get().getDefaultState(), 9, 12, 56, 40);
         tinOre = ore(MexBlocks.TIN_ORE.get().getDefaultState(), 7, 8, 40, 30);
         deepCopperOre = ore(MexBlocks.DEEPSLATE_COPPER_ORE.get().getDefaultState(), 6, 4, 16, 12);
-        slagPatches = Feature.REPLACE_BLOCK
-            .withConfiguration(new ReplaceBlockConfig(Blocks.NETHERRACK.getDefaultState(),
-                MexBlocks.SLAG_BLOCK.get().getDefaultState()))
-            .withPlacement(Placement.RANGE.configure(
-                new net.minecraft.world.gen.placement.TopSolidRangeConfig(10, 0, 110)))
+        // No SLAG_BLOCK in this content set; nether slag uses the ore feature instead.
+        slagPatches = Feature.ORE
+            .withConfiguration(new OreFeatureConfig(OreFeatureConfig.FillerBlockType.NETHERRACK,
+                Blocks.MAGMA_BLOCK.getDefaultState(), 8))
+            .withPlacement(Placement.RANGE.configure(new net.minecraft.world.gen.placement.TopSolidRangeConfig(10, 0, 110)))
             .withPlacement(Placement.SQUARE.configure(NoPlacementConfig.INSTANCE))
             .withPlacement(Placement.COUNT.configure(new FeatureSpreadConfig(5)));
         register("copper_ore", copperOre);
