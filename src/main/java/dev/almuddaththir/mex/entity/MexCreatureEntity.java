@@ -51,6 +51,10 @@ public class MexCreatureEntity extends MonsterEntity {
         if (archetype != null) {
             this.experienceValue = archetype.experience;
             applyArchetypeStats(archetype);
+            // MobEntity may invoke the overridden registerGoals() from its constructor,
+            // before archetypeId is assigned. Rebuild the selectors now that this
+            // entity's archetype is available; the early invocation intentionally adds none.
+            registerGoals();
         }
     }
 
