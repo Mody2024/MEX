@@ -179,6 +179,28 @@ public class MexMeleeWeaponItem extends SwordItem {
             hitAny = true;
         }
 
+        // Visual feedback: a sweep arc along the reach, sparks on everything struck.
+        // Density comes from mex-common.toml so weak machines can switch it off.
+        net.minecraft.util.math.vector.Vector3d strikeLook = player.getLookVec();
+        double originX = player.getPosX();
+        double originY = player.getPosY() + player.getEyeHeight() * 0.75D;
+        double originZ = player.getPosZ();
+        dev.almuddaththir.mex.util.MexParticles.trail(world, originX, originY, originZ,
+            originX + strikeLook.x * reach, originY + strikeLook.y * reach * 0.35D,
+            originZ + strikeLook.z * reach,
+            net.minecraft.particles.ParticleTypes.SWEEP_ATTACK, hitAny ? 7 : 3, 0.01D);
+        if (family.getArmorPenetration() > 1.2F) {
+            // Heavy weapons telegraph their armour penetration with a denser arc.
+            dev.almuddaththir.mex.util.MexParticles.trail(world, originX, originY, originZ,
+                originX + strikeLook.x * reach, originY, originZ + strikeLook.z * reach,
+                net.minecraft.particles.ParticleTypes.CRIT, 5, 0.02D);
+        }
+        for (LivingEntity target : targets) {
+            dev.almuddaththir.mex.util.MexParticles.burst(world,
+                target.getPosX(), target.getPosY() + target.getHeight() * 0.55D, target.getPosZ(),
+                net.minecraft.particles.ParticleTypes.CRIT, 6, 0.35D, 0.14D);
+        }
+
         float baseDamage = (float) stats.attackDamage * (0.72F + 0.48F * charge) * swingMomentum;
         float damage = baseDamage * (hitAny ? 1.0F : 0.0F);
         double exhaustion = stats.exhaustion * (0.55D + 0.45D * charge) + (hitAny ? 0.0D : 0.05D);

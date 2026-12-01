@@ -87,6 +87,7 @@ public class BossEntity extends MexCreatureEntity {
         if (target == null) {
             return;
         }
+        telegraph(id, target);
         switch (id) {
             case "ironbound_warden":
                 if (phase >= 1) {
@@ -145,6 +146,61 @@ public class BossEntity extends MexCreatureEntity {
         }
     }
 
+    /**
+     * Each boss telegraphs its mechanic with its own particle signature, so a fight is
+     * readable before the damage lands. Density is configurable; 0 disables all of it.
+     */
+    private void telegraph(String id, LivingEntity target) {
+        double x = this.getPosX();
+        double y = this.getPosY() + this.getHeight() * 0.55D;
+        double z = this.getPosZ();
+        double tx = target.getPosX();
+        double ty = target.getPosY() + target.getHeight() * 0.6D;
+        double tz = target.getPosZ();
+        switch (id) {
+            case "hollow_king":
+                dev.almuddaththir.mex.util.MexParticles.burst(this.world, x, y, z,
+                    net.minecraft.particles.ParticleTypes.SOUL, 26, 1.4D, 0.03D);
+                break;
+            case "broodmother":
+                dev.almuddaththir.mex.util.MexParticles.burst(this.world, x, y, z,
+                    net.minecraft.particles.ParticleTypes.POOF, 18, 1.2D, 0.02D);
+                dev.almuddaththir.mex.util.MexParticles.ring(this.world, x, this.getPosY() + 0.2D, z,
+                    net.minecraft.particles.ParticleTypes.CLOUD, 16, 2.4D);
+                break;
+            case "astral_engine":
+                dev.almuddaththir.mex.util.MexParticles.trail(this.world, x, y, z, tx, ty, tz,
+                    net.minecraft.particles.ParticleTypes.END_ROD, 14, 0.02D);
+                break;
+            case "rootbound":
+                dev.almuddaththir.mex.util.MexParticles.burst(this.world, x, y, z,
+                    net.minecraft.particles.ParticleTypes.HAPPY_VILLAGER, 20, 1.1D, 0.02D);
+                break;
+            case "ashen_tyrant":
+                dev.almuddaththir.mex.util.MexParticles.burst(this.world, x, y, z,
+                    net.minecraft.particles.ParticleTypes.FLAME, 24, 1.3D, 0.05D);
+                dev.almuddaththir.mex.util.MexParticles.ring(this.world, x, this.getPosY() + 0.15D, z,
+                    net.minecraft.particles.ParticleTypes.LARGE_SMOKE, 14, 2.8D);
+                break;
+            case "drowned_sovereign":
+                dev.almuddaththir.mex.util.MexParticles.ring(this.world, tx, target.getPosY() + 0.2D, tz,
+                    net.minecraft.particles.ParticleTypes.CLOUD, 20, 1.8D);
+                break;
+            case "rift_monarch":
+                dev.almuddaththir.mex.util.MexParticles.burst(this.world, x, y, z,
+                    net.minecraft.particles.ParticleTypes.PORTAL, 30, 1.2D, 0.06D);
+                break;
+            case "the_first_smith":
+                dev.almuddaththir.mex.util.MexParticles.burst(this.world, x, y, z,
+                    net.minecraft.particles.ParticleTypes.CRIT, 22, 1.1D, 0.10D);
+                dev.almuddaththir.mex.util.MexParticles.burst(this.world, x, y, z,
+                    net.minecraft.particles.ParticleTypes.FLAME, 12, 0.9D, 0.03D);
+                break;
+            default:
+                break;
+        }
+    }
+
     private void shockwave(float damage, double radius) {
         for (PlayerEntity player : this.world.getEntitiesWithinAABB(PlayerEntity.class,
             this.getBoundingBox().grow(radius))) {
@@ -153,6 +209,15 @@ public class BossEntity extends MexCreatureEntity {
                 this.getPosZ() - player.getPosZ());
         }
         this.playSound(SoundEvents.ENTITY_GENERIC_EXPLODE, 1.2F, 0.6F);
+        double x = this.getPosX();
+        double y = this.getPosY() + 0.25D;
+        double z = this.getPosZ();
+        dev.almuddaththir.mex.util.MexParticles.ring(this.world, x, y, z,
+            net.minecraft.particles.ParticleTypes.EXPLOSION, 8, radius * 0.75D);
+        dev.almuddaththir.mex.util.MexParticles.ring(this.world, x, y + 0.35D, z,
+            net.minecraft.particles.ParticleTypes.POOF, 20, radius);
+        dev.almuddaththir.mex.util.MexParticles.ring(this.world, x, y + 0.1D, z,
+            net.minecraft.particles.ParticleTypes.CLOUD, 16, radius * 0.5D);
     }
 
     private void summonMinions(int count) {
@@ -166,8 +231,14 @@ public class BossEntity extends MexCreatureEntity {
     private void teleportNear(LivingEntity target) {
         double x = target.getPosX() + (this.world.rand.nextDouble() - 0.5D) * 6.0D;
         double z = target.getPosZ() + (this.world.rand.nextDouble() - 0.5D) * 6.0D;
+        double oldX = this.getPosX();
+        double oldY = this.getPosY() + this.getHeight() * 0.5D;
+        double oldZ = this.getPosZ();
         this.setPosition(x, target.getPosY(), z);
         this.playSound(SoundEvents.ENTITY_ENDERMAN_TELEPORT, 1.0F, 0.7F);
+        dev.almuddaththir.mex.util.MexParticles.trail(this.world, oldX, oldY, oldZ,
+            x, target.getPosY() + this.getHeight() * 0.5D, z,
+            net.minecraft.particles.ParticleTypes.PORTAL, 16, 0.03D);
     }
 
     @Override

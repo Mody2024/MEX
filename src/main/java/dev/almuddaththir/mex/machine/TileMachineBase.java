@@ -227,7 +227,25 @@ public abstract class TileMachineBase extends TileEntity
         } else if (progress > 0) {
             progress = Math.max(0, progress - 2);
         }
-        updateLitState(processing || fuel > 0);
+        boolean active = processing || fuel > 0;
+        updateLitState(active);
+        if (active && this.world.getGameTime() % 12L == 0L && this.world.rand.nextFloat() < 0.45F) {
+            // Working machines smoke from the top and shed sparks from the front.
+            double x = this.pos.getX() + 0.2D + this.world.rand.nextDouble() * 0.6D;
+            double z = this.pos.getZ() + 0.2D + this.world.rand.nextDouble() * 0.6D;
+            double y = this.pos.getY() + 1.02D;
+            if (fuel > 0) {
+                dev.almuddaththir.mex.util.MexParticles.burst(this.world, x, y, z,
+                    net.minecraft.particles.ParticleTypes.LARGE_SMOKE, 2, 0.18D, 0.005D);
+                if (this.world.rand.nextFloat() < 0.35F) {
+                    dev.almuddaththir.mex.util.MexParticles.burst(this.world, x, y, z,
+                        net.minecraft.particles.ParticleTypes.FLAME, 1, 0.12D, 0.01D);
+                }
+            } else if (this.world.rand.nextFloat() < 0.3F) {
+                dev.almuddaththir.mex.util.MexParticles.burst(this.world, x, y - 0.4D, z,
+                    net.minecraft.particles.ParticleTypes.CRIT, 2, 0.25D, 0.03D);
+            }
+        }
         if (world.getGameTime() % 20L == 0L) {
             markDirty();
         }

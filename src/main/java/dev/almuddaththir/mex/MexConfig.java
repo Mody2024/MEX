@@ -37,6 +37,7 @@ public final class MexConfig {
         public final ForgeConfigSpec.BooleanValue lungeEnabled;
         public final ForgeConfigSpec.IntValue maxSummonsPerCreature;
         public final ForgeConfigSpec.BooleanValue vaultlingProtectItems;
+        public final ForgeConfigSpec.DoubleValue particleDensity;
 
         Common(ForgeConfigSpec.Builder builder) {
             builder.comment("World generation and spawning. Additive by default.")
@@ -67,6 +68,14 @@ public final class MexConfig {
                 .defineInRange("maxSummonsPerCreature", 6, 0, 32);
             vaultlingProtectItems = builder.comment("Protect marked items in the Vaultling.")
                 .define("vaultlingProtectItems", true);
+            builder.pop();
+
+            builder.comment("Visual effects. Gameplay information never depends on these.").push("effects");
+            particleDensity = builder.comment(
+                    "Density multiplier for MEX gameplay particles: weapon strikes, boss abilities "
+                    + "and machine smoke. 0 disables all of them, which is the recommended "
+                    + "setting for very weak integrated GPUs.")
+                .defineInRange("particleDensity", 0.6D, 0.0D, 2.0D);
             builder.pop();
         }
     }
