@@ -543,7 +543,6 @@ public class VaultlingEntity extends TameableEntity {
         spillOverflow();
     }
 
-    @Override
     /**
      * Vanilla calls this exactly once, from the death update, so this is the single place
      * the companion's storage is dropped. Each slot is cleared as it is spilled so nothing
