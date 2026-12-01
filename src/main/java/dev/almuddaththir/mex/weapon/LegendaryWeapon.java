@@ -1,5 +1,6 @@
 package dev.almuddaththir.mex.weapon;
 
+import dev.almuddaththir.mex.material.MexMaterial;
 import java.util.Arrays;
 import java.util.List;
 
