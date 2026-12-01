@@ -72,7 +72,7 @@ public final class QuestRegistry {
 
         add(new Quest("end_of_the_line", Kind.EXPLORATION, 1,
             Arrays.asList(o(ObjectiveType.DISCOVER, "place_end", 1), o(ObjectiveType.KILL, "voidling", 3)),
-            Arrays.asList("the_first_smith"), "mex:steel_nugget", 8, "place_end", false);
+            Arrays.asList("the_first_smith"), "mex:steel_nugget", 8, "place_end", false));
 
         add(new Quest("vaultling_bond", Kind.SIDE, 2,
             Arrays.asList(o(ObjectiveType.CRAFT, "vault_core", 1)),
