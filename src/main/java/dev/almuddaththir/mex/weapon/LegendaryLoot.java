@@ -70,6 +70,7 @@ public final class LegendaryLoot {
         return null;
     }
 
+    public static int attemptsFor(String bossId, String legendaryId) {
         return ATTEMPTS.getOrDefault(bossId + ":" + legendaryId, 0);
     }
 
