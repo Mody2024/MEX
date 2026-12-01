@@ -33,6 +33,11 @@ public final class MexCommonEvents {
         if (player.world.isRemote) {
             return;
         }
+        if (!dev.almuddaththir.mex.MexConfig.COMMON.weaponDurability.get()
+            && player.getHeldItemMainhand().getItem() instanceof MexMeleeWeaponItem) {
+            // Durability disabled in config: the strike still resolves, it just does not wear.
+            player.getHeldItemMainhand().setDamage(0);
+        }
         ItemStack stack = player.getHeldItemMainhand();
         if (!(stack.getItem() instanceof MexMeleeWeaponItem)) {
             return;

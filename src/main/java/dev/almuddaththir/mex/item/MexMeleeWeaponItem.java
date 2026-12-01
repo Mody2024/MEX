@@ -211,7 +211,8 @@ public class MexMeleeWeaponItem extends SwordItem {
         boolean precision = dot > 0.94D && charge > 0.75F;
         boolean crit = precision || player.world.rand.nextFloat() < stats.critChance;
 
-        float damage = (float) stats.attackDamage * (0.72F + 0.48F * charge) * momentum;
+        float damage = (float) (stats.attackDamage * (0.72F + 0.48F * charge) * momentum
+            * dev.almuddaththir.mex.MexConfig.COMMON.weaponDamageScale.get());
         if (crit) {
             damage *= 1.45F;
         }
@@ -241,6 +242,9 @@ public class MexMeleeWeaponItem extends SwordItem {
     }
 
     private void applyLunge(PlayerEntity player, int level, float charge, boolean hitAny) {
+        if (!dev.almuddaththir.mex.MexConfig.COMMON.lungeEnabled.get()) {
+            return;
+        }
         Vector3d forward = player.getLookVec();
         double propulsion = 0.30D + 0.18D * level + 0.16D * charge;
         if (!hitAny) {

@@ -80,8 +80,13 @@ public class AssemblerScreen extends MachineScreenBase<AssemblerContainer> {
     @Override
     public void render(MatrixStack matrices, int mouseX, int mouseY, float partialTicks) {
         long now = System.currentTimeMillis();
-        if (lastFrame != 0L) {
-            rotation += Math.min(0.1F, (now - lastFrame) / 1000.0F) * 55.0F;
+        boolean animated = dev.almuddaththir.mex.MexConfig.CLIENT.animatedPreview.get();
+        if (animated && lastFrame != 0L) {
+            // The config throttle keeps low-end machines from re-orienting every frame.
+            long elapsed = now - lastFrame;
+            if (elapsed >= dev.almuddaththir.mex.MexConfig.CLIENT.previewRefreshTicks.get() * 16L) {
+                rotation += Math.min(0.1F, elapsed / 1000.0F) * 55.0F;
+            }
         }
         lastFrame = now;
         if (rotation > 360.0F) {
