@@ -56,6 +56,9 @@ play-test.
 7. **The Assembly Station GUI rendered nothing** (it read a tile entity the client never had).
 8. **Armour penetration was a dead stat** — nearly every weapon sat on the 0.95 cap.
 9. **Assembled/tempered quality only changed the tooltip**, not how the weapon fought.
+10. **The Combat Testing Dummy measured nothing.** Its only hook absorbed damage dealt *to a
+    player* standing near a dummy (a PvP shield), while striking the block itself did nothing
+    and right-clicking it reported "this machine is broken".
 
 ## What has not been run
 

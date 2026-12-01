@@ -222,6 +222,20 @@ public class MexMeleeWeaponItem extends SwordItem {
             targets = java.util.Collections.singletonList(fallbackTarget);
             hitAny = true;
         }
+        // No creature in the arc: a Combat Testing Dummy in the cone takes the hit instead,
+        // through the same roll as a real strike so the meter reads what the weapon does.
+        boolean dummyHit = false;
+        if (!hitAny) {
+            dev.almuddaththir.mex.machine.TileDummy dummy =
+                dev.almuddaththir.mex.machine.TileDummy.findInCone(player, reach + 0.6D, arcCos);
+            if (dummy != null) {
+                DamageRoll roll = rollDamage(player, stats, charge, swingMomentum,
+                    dev.almuddaththir.mex.machine.TileDummy.aimDot(player, dummy.getPos()));
+                dummy.recordStrike(player, stack, roll.damage, roll.crit);
+                hitAny = true;
+                dummyHit = true;
+            }
+        }
 
         // Visual feedback: a sweep arc along the reach, sparks on everything struck.
         // Density comes from mex-common.toml so weak machines can switch it off.
@@ -249,13 +263,14 @@ public class MexMeleeWeaponItem extends SwordItem {
         player.addExhaustion((float) (exhaustion
             * WeaponMastery.exhaustionMultiplier(mastery)));
         if (hitAny) {
-            WeaponMastery.award(player, family, 3 + (int) Math.round(charge * 4.0F));
+            // Practising on the dummy teaches mastery at a trickle, so it cannot be farmed.
+            WeaponMastery.award(player, family, dummyHit ? 1 : 3 + (int) Math.round(charge * 4.0F));
         }
 
         int lungeLevel = EnchantmentHelper.getEnchantmentLevel(MexEnchantments.LUNGE.get(), stack);
         if (lungeLevel > 0 && (hitAny || family.isPolearm())) {
-            applyLunge(player, lungeLevel, charge, hitAny);
-        } else if (hitAny && family.isPolearm()) {
+            applyLunge(player, lungeLevel, charge, hitAny && !dummyHit);
+        } else if (hitAny && !dummyHit && family.isPolearm()) {
             applySmallDash(player, 0.12D + 0.08D * charge);
         }
 
@@ -317,6 +332,26 @@ public class MexMeleeWeaponItem extends SwordItem {
         return new StrikeOutcome(hitAny, scaledCooldown(stats, mastery, 2), hitAny);
     }
 
+    /**
+     * The damage roll every MEX hit shares: charge curve, sprint/fall momentum, the config
+     * scale and the player's mastery for this family, with a precision hit (aim within a few
+     * degrees of the target at high charge) forcing a critical.
+     *
+     * @param aimDot cosine between the horizontal look vector and the direction to the target
+     */
+    private DamageRoll rollDamage(PlayerEntity player, WeaponStats stats, float charge,
+                                  float momentum, double aimDot) {
+        boolean precision = aimDot > 0.94D && charge > 0.75F;
+        boolean crit = precision || player.world.rand.nextFloat() < stats.critChance;
+        float damage = (float) (stats.attackDamage * (0.72F + 0.48F * charge) * momentum
+            * dev.almuddaththir.mex.MexConfig.COMMON.weaponDamageScale.get()
+            * WeaponMastery.damageMultiplier(WeaponMastery.getLevel(player, family)));
+        if (crit) {
+            damage *= 1.45F;
+        }
+        return new DamageRoll(damage, crit);
+    }
+
     private void applyStrikeToTarget(PlayerEntity player, LivingEntity target, WeaponStats stats,
                                      float charge, float momentum) {
         double dx = target.getPosX() - player.getPosX();
@@ -324,15 +359,8 @@ public class MexMeleeWeaponItem extends SwordItem {
         Vector3d look = player.getLookVec();
         double dot = (dx * look.x + dz * look.z) / Math.max(0.001D, Math.sqrt(dx * dx + dz * dz));
 
-        boolean precision = dot > 0.94D && charge > 0.75F;
-        boolean crit = precision || player.world.rand.nextFloat() < stats.critChance;
-
-        float damage = (float) (stats.attackDamage * (0.72F + 0.48F * charge) * momentum
-            * dev.almuddaththir.mex.MexConfig.COMMON.weaponDamageScale.get()
-            * WeaponMastery.damageMultiplier(WeaponMastery.getLevel(player, family)));
-        if (crit) {
-            damage *= 1.45F;
-        }
+        DamageRoll roll = rollDamage(player, stats, charge, momentum, dot);
+        float damage = roll.damage;
         damage += applyMomentumBonus(player, target);
 
         damage = applyRuneEffects(player.getHeldItemMainhand(), target, damage);
@@ -482,6 +510,17 @@ public class MexMeleeWeaponItem extends SwordItem {
     }
 
     /** Result of a strike resolution, used by the caller to book-keep cooldowns. */
+    /** One resolved damage roll, shared by entity hits and dummy strikes. */
+    static final class DamageRoll {
+        final float damage;
+        final boolean crit;
+
+        DamageRoll(float damage, boolean crit) {
+            this.damage = damage;
+            this.crit = crit;
+        }
+    }
+
     public static final class StrikeOutcome {
         public final boolean hit;
         public final int cooldown;

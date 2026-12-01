@@ -61,31 +61,36 @@ public final class CodexRegistry {
         }
         add(new CodexEntry("machine_foundry", CodexCategory.MACHINES,
             "codex.mex.machine.foundry.title", "codex.mex.machine.foundry.body",
-            new ItemStack(Items.FURNACE), "codex.mex.hint.build_machine", 0));
+            new ItemStack(dev.almuddaththir.mex.registry.MexBlocks.FOUNDRY.get()), "codex.mex.hint.build_machine", 0));
         add(new CodexEntry("machine_grinder", CodexCategory.MACHINES,
             "codex.mex.machine.grinder.title", "codex.mex.machine.grinder.body",
-            new ItemStack(Items.GRINDSTONE), "codex.mex.hint.build_machine", 0));
+            new ItemStack(dev.almuddaththir.mex.registry.MexBlocks.GRINDER.get()), "codex.mex.hint.build_machine", 0));
         add(new CodexEntry("machine_assembly", CodexCategory.MACHINES,
             "codex.mex.machine.assembly.title", "codex.mex.machine.assembly.body",
-            new ItemStack(Items.SMITHING_TABLE), "codex.mex.hint.build_machine", 0));
+            new ItemStack(dev.almuddaththir.mex.registry.MexBlocks.ASSEMBLER.get()), "codex.mex.hint.build_machine", 0));
         add(new CodexEntry("machine_tempering", CodexCategory.MACHINES,
             "codex.mex.machine.tempering.title", "codex.mex.machine.tempering.body",
-            new ItemStack(Items.BLAST_FURNACE), "codex.mex.hint.build_machine", 0));
+            new ItemStack(dev.almuddaththir.mex.registry.MexBlocks.TEMPERING.get()), "codex.mex.hint.build_machine", 0));
         add(new CodexEntry("machine_salvage", CodexCategory.MACHINES,
             "codex.mex.machine.salvage.title", "codex.mex.machine.salvage.body",
-            new ItemStack(Items.ANVIL), "codex.mex.hint.build_machine", 0));
+            new ItemStack(dev.almuddaththir.mex.registry.MexBlocks.SALVAGE.get()), "codex.mex.hint.build_machine", 0));
         add(new CodexEntry("machine_rune", CodexCategory.MACHINES,
             "codex.mex.machine.rune.title", "codex.mex.machine.rune.body",
-            new ItemStack(Items.ENCHANTING_TABLE), "codex.mex.hint.build_machine", 0));
+            new ItemStack(dev.almuddaththir.mex.registry.MexBlocks.RUNE.get()), "codex.mex.hint.build_machine", 0));
         add(new CodexEntry("machine_alloy", CodexCategory.MACHINES,
             "codex.mex.machine.alloy.title", "codex.mex.machine.alloy.body",
-            new ItemStack(Items.BLAST_FURNACE), "codex.mex.hint.build_machine", 0));
+            new ItemStack(dev.almuddaththir.mex.registry.MexBlocks.ALLOY.get()), "codex.mex.hint.build_machine", 0));
+        add(new CodexEntry("machine_dummy", CodexCategory.MACHINES,
+            "codex.mex.machine.dummy.title", "codex.mex.machine.dummy.body",
+            new ItemStack(dev.almuddaththir.mex.registry.MexBlocks.DUMMY.get()),
+            "codex.mex.hint.build_machine", 0));
         add(new CodexEntry("machine_upgrades", CodexCategory.MACHINES,
             "codex.mex.machine.upgrades.title", "codex.mex.machine.upgrades.body",
-            new ItemStack(Items.REDSTONE), "codex.mex.hint.build_machine", 0));
+            new ItemStack(MexItems.MACHINE_UPGRADES.get("speed_coil").get()),
+            "codex.mex.hint.build_machine", 0));
         add(new CodexEntry("machine_processor", CodexCategory.MACHINES,
             "codex.mex.machine.processor.title", "codex.mex.machine.processor.body",
-            new ItemStack(Items.CRAFTING_TABLE), "codex.mex.hint.build_machine", 0));
+            new ItemStack(dev.almuddaththir.mex.registry.MexBlocks.PROCESSOR.get()), "codex.mex.hint.build_machine", 0));
         add(new CodexEntry("weapon_mastery", CodexCategory.WEAPONS,
             "codex.mex.weapon.mastery.title", "codex.mex.weapon.mastery.body",
             new ItemStack(Items.NETHER_STAR), "codex.mex.hint.mastery", 0));

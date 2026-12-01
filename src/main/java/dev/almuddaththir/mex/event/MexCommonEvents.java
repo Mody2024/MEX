@@ -2,7 +2,6 @@ package dev.almuddaththir.mex.event;
 
 import dev.almuddaththir.mex.codex.CodexProgress;
 import dev.almuddaththir.mex.item.MexMeleeWeaponItem;
-import dev.almuddaththir.mex.machine.TileDummy;
 import dev.almuddaththir.mex.registry.MexItems;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -12,6 +11,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
@@ -48,13 +48,6 @@ public final class MexCommonEvents {
             return;
         }
         LivingEntity target = event.getEntityLiving();
-        if (event.getAmount() > 0.0F && target instanceof PlayerEntity) {
-            float damage = TileDummy.intercept(target, event.getAmount());
-            if (damage <= 0.0F) {
-                event.setCanceled(true);
-                return;
-            }
-        }
         MexMeleeWeaponItem weapon = (MexMeleeWeaponItem) stack.getItem();
         // The entity vanilla actually aimed at is passed in as a fallback so a swing
         // never silently does nothing when it lands just outside the weapon's arc.
@@ -81,6 +74,43 @@ public final class MexCommonEvents {
         }
         // The vanilla application is replaced by the MEX resolution above.
         event.setCanceled(true);
+    }
+
+    /**
+     * Left-clicking the Combat Testing Dummy with a MEX weapon strikes the dummy instead of
+     * starting to break it, so every weapon can be measured with a plain swing. Sneak to mine
+     * the block normally. The event is fired on both sides and must be cancelled on both: the
+     * client otherwise keeps cracking the block locally after the server refused the break.
+     */
+    @SubscribeEvent
+    public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
+        PlayerEntity player = event.getPlayer();
+        if (player.isSneaking() || player.world.getBlockState(event.getPos()).getBlock()
+            != dev.almuddaththir.mex.registry.MexBlocks.DUMMY.get()) {
+            return;
+        }
+        ItemStack stack = player.getHeldItemMainhand();
+        if (!(stack.getItem() instanceof MexMeleeWeaponItem)) {
+            return;
+        }
+        event.setCanceled(true);
+        if (player.world.isRemote) {
+            return;
+        }
+        MexMeleeWeaponItem weapon = (MexMeleeWeaponItem) stack.getItem();
+        if (player.getCooldownTracker().hasCooldown(weapon)) {
+            return;
+        }
+        // A swing on the block counts as a swing attack (charge floor 0.35); the dummy is
+        // found by the strike's own cone, which the crosshair is inside when a block is clicked.
+        MexMeleeWeaponItem.StrikeOutcome outcome = weapon.performStrike(player, player.world,
+            stack, 0.55F, true);
+        player.getCooldownTracker().setCooldown(weapon, outcome.cooldown);
+        if (outcome.damagedItem) {
+            stack.damageItem(1, player, e -> e.sendBreakAnimation(
+                net.minecraft.inventory.EquipmentSlotType.MAINHAND));
+        }
+        player.swing(net.minecraft.util.Hand.MAIN_HAND, true);
     }
 
     @SubscribeEvent
@@ -167,6 +197,7 @@ public final class MexCommonEvents {
             case "rune": CodexProgress.unlock(player, "machine_rune"); break;
             case "alloy": CodexProgress.unlock(player, "machine_alloy"); break;
             case "processor": CodexProgress.unlock(player, "machine_processor"); break;
+            case "dummy": CodexProgress.unlock(player, "machine_dummy"); break;
             default: break;
         }
     }

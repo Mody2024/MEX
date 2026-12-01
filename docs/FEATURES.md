@@ -59,6 +59,12 @@ Station, Rune Engraver, Combat Testing Dummy, Advanced Alloy Smelter, Material P
   has a real trade-off; a machine holds up to **three different modules** (duplicates are
   refused), sneak-right-click removes the newest, and every removal hands the module back, so
   nothing is ever lost. Installed modules persist in NBT.
+- **Combat Testing Dummy is a working damage meter** — striking it (left click with any MEX
+  weapon, or a charged thrust into it) resolves the hit through the same roll as a real
+  strike, and the dummy reports last hit, DPS over a five-second window, hit count and best
+  hit on the action bar, lights up and plays feedback. Right click repeats the readout,
+  sneak + right click resets it, sneak + mine picks it up. Practice teaches mastery at a
+  trickle so it cannot be farmed.
 - Machines push their outputs through `IItemHandler`, so hoppers and other mods' pipes work.
 - Breaking a machine drops its contents.
 
