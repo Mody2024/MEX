@@ -80,6 +80,8 @@ public final class MexCommonEvents {
             String family = path.substring(path.lastIndexOf('_') + 1);
             CodexProgress.unlock(event.getPlayer(), "weapon_" + family);
         }
+        dev.almuddaththir.mex.quest.QuestManager.progress(event.getPlayer(),
+            dev.almuddaththir.mex.quest.Quest.ObjectiveType.CRAFT, path, stack.getCount());
         if (stack.getItem() == MexItems.CODEX.get()) {
             CodexProgress.unlock(event.getPlayer(), "quest_first_forge");
         }
@@ -88,6 +90,32 @@ public final class MexCommonEvents {
         }
         if (stack.getItem() == MexItems.VAULT_CORE.get()) {
             CodexProgress.unlock(event.getPlayer(), "companion_vaultling");
+        }
+    }
+
+    /** Kill credit: quests, Codex encyclopedia and boss bounties. */
+    @SubscribeEvent
+    public static void onLivingDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        if (event.getEntityLiving().world.isRemote) {
+            return;
+        }
+        if (!(event.getSource().getTrueSource() instanceof ServerPlayerEntity)) {
+            return;
+        }
+        ServerPlayerEntity player = (ServerPlayerEntity) event.getSource().getTrueSource();
+        if (!(event.getEntityLiving() instanceof dev.almuddaththir.mex.entity.MexCreatureEntity)) {
+            return;
+        }
+        dev.almuddaththir.mex.entity.MexCreatureEntity creature =
+            (dev.almuddaththir.mex.entity.MexCreatureEntity) event.getEntityLiving();
+        String id = creature.getArchetypeId();
+        dev.almuddaththir.mex.quest.QuestManager.progress(player,
+            dev.almuddaththir.mex.quest.Quest.ObjectiveType.KILL, id, 1);
+        CodexProgress.unlock(player, "creature_" + id);
+        if (dev.almuddaththir.mex.entity.BossArchetypes.isBoss(id)) {
+            dev.almuddaththir.mex.quest.QuestManager.progress(player,
+                dev.almuddaththir.mex.quest.Quest.ObjectiveType.BOSS, id, 1);
+            CodexProgress.unlock(player, "boss_" + id);
         }
     }
 
