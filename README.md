@@ -26,3 +26,12 @@ Run `./gradlew build` (Windows: `gradlew.bat build`). The distributable JAR is c
 ## License
 
 License decision pending project-owner confirmation. Do not redistribute this source or binary under an assumed license.
+## Current playable-systems work
+
+The first weapon set contains ten material-tier spears. Left-click uses the tiered melee attack; right-click begins charging a thrust, and releasing after the minimum charge attempts a forward-cone hit. Longer charge increases bonus thrust damage. The thrust is resolved on the logical server and uses line-of-sight checks.
+
+This is an early combat implementation, not the final spear system. Dedicated thrust animation/hitbox, Lunge enchantment, balance passes, and in-game client/server testing remain open.
+
+## Build status
+
+GitHub Actions is configured to compile this project on pushes and pull requests. A green CI run is required before calling the source build verified. No release JAR is published until that happens.
