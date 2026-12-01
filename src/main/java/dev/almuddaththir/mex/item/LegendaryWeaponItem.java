@@ -85,6 +85,31 @@ public class LegendaryWeaponItem extends MexMeleeWeaponItem {
         return result;
     }
 
+    /** Finds the melee target the ability should apply to (closest hostile in reach). */
+    private LivingEntity findStruckTarget(PlayerEntity player) {
+        LivingEntity best = null;
+        double bestDistance = 16.0D;
+        net.minecraft.util.math.vector.Vector3d look = player.getLookVec();
+        for (LivingEntity candidate : player.world.getEntitiesWithinAABB(LivingEntity.class,
+                player.getBoundingBox().grow(4.5D))) {
+            if (candidate == player || !candidate.isAlive()
+                || candidate instanceof PlayerEntity) {
+                continue;
+            }
+            net.minecraft.util.math.vector.Vector3d offset = candidate.getPositionVec()
+                .subtract(player.getPositionVec()).normalize();
+            if (offset.dotProduct(look) < 0.55D) {
+                continue;
+            }
+            double distance = player.getDistanceSq(candidate);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = candidate;
+            }
+        }
+        return best;
+    }
+
     /** Fires the ability's ambient trigger, used for charge/aura style effects. */
     private void triggerPassiveAura(World world, PlayerEntity player) {
         if (legendary.ability == LegendaryWeapon.Ability.VOIDSTEP) {
@@ -102,7 +127,7 @@ public class LegendaryWeaponItem extends MexMeleeWeaponItem {
         if (world.isRemote) {
             return;
         }
-        LivingEntity target = player.getAttackTarget();
+        LivingEntity target = findStruckTarget(player);
         if (target == null) {
             // Not in a target context: nothing to resolve this swing.
             return;
