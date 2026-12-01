@@ -28,6 +28,7 @@ jobs:
       - name: Build
         id: build
         shell: bash
+        timeout-minutes: 25
         run: |
           set -o pipefail
           ./gradlew --no-daemon clean build --stacktrace --console=plain 2>&1 | tee build-log.txt
