@@ -47,6 +47,9 @@ public final class TileDummy extends TileEntity implements ITickableTileEntity {
         }
         if (displayTicks > 0) {
             displayTicks--;
+            if (displayTicks == 0) {
+                dev.almuddaththir.mex.block.MexMachineBlock.setLit(world, pos, false);
+            }
         }
     }
 
@@ -70,6 +73,7 @@ public final class TileDummy extends TileEntity implements ITickableTileEntity {
                 : attacker.getHeldItemMainhand().getItem().getRegistryName().getPath();
         if (displayTicks <= 0) {
             displayTicks = 40;
+            dev.almuddaththir.mex.block.MexMachineBlock.setLit(world, pos, true);
         }
         world.playSound(null, pos, SoundEvents.ENTITY_ARMOR_STAND_HIT,
             SoundCategory.BLOCKS, 0.8F, 0.9F + world.rand.nextFloat() * 0.2F);

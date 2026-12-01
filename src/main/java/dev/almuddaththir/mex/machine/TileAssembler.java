@@ -102,7 +102,9 @@ public final class TileAssembler extends TileMachineBase {
     @Override
     public void tick() {
         // The station needs no fuel; it heats while assembling.
-        if (world != null && !world.isRemote && canAssemble()) {
+        boolean assembling = world != null && !world.isRemote && canAssemble();
+        updateLitState(assembling);
+        if (assembling) {
             heat.addHeat(2);
             if (heat.getHeat() > heat.getMaxHeat()) {
                 heat.addHeat(heat.getMaxHeat() - heat.getHeat());

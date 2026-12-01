@@ -4,6 +4,7 @@ import dev.almuddaththir.mex.machine.TileMachineBase;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.BlockStateProperties;
 import net.minecraft.block.HorizontalBlock;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
@@ -12,6 +13,7 @@ import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.inventory.InventoryHelper;
 import net.minecraft.inventory.container.INamedContainerProvider;
 import net.minecraft.item.BlockItemUseContext;
+import net.minecraft.state.BooleanProperty;
 import net.minecraft.state.DirectionProperty;
 import net.minecraft.state.StateContainer;
 import net.minecraft.tileentity.TileEntity;
@@ -31,17 +33,42 @@ import net.minecraftforge.fml.network.NetworkHooks;
  */
 public class MexMachineBlock extends HorizontalBlock {
     public static final DirectionProperty FACING = HorizontalBlock.HORIZONTAL_FACING;
+    /**
+     * True while the machine is actually working (or, for the testing dummy, just after a
+     * hit). Drives the animated active texture, the emitted light and the particle feedback,
+     * so a machine's state is readable from across a room without opening its GUI.
+     */
+    public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
     public MexMachineBlock() {
         super(Block.Properties.create(Material.IRON)
             .hardnessAndResistance(4.5F, 8.0F)
             .sound(SoundType.METAL)
             .setRequiresTool());
+        this.setDefaultState(this.stateContainer.getBaseState()
+            .with(FACING, Direction.NORTH)
+            .with(LIT, Boolean.FALSE));
     }
 
     @Override
     protected void fillStateContainer(StateContainer.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, LIT);
+    }
+
+    @Override
+    public int getLightValue(BlockState state) {
+        return state.get(LIT) ? 11 : 0;
+    }
+
+    /** Server-side helper so tile entities can flag activity without touching block state API. */
+    public static void setLit(World world, BlockPos pos, boolean lit) {
+        if (world == null || world.isRemote) {
+            return;
+        }
+        BlockState state = world.getBlockState(pos);
+        if (state.getBlock() instanceof MexMachineBlock && state.get(LIT) != lit) {
+            world.setBlockState(pos, state.with(LIT, lit), 2);
+        }
     }
 
     @Override

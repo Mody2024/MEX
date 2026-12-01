@@ -30,6 +30,17 @@ jobs:
           git diff --exit-code --stat -- \
             src/main/resources/assets/mex/models/item \
             src/main/resources/assets/mex/textures/item/parts
+      - name: Regenerate machine models (committed assets must match the generator)
+        run: |
+          python3 tools/gen_machine_models.py
+          git diff --exit-code --stat -- \
+            src/main/resources/assets/mex/models/block \
+            src/main/resources/assets/mex/blockstates \
+            src/main/resources/assets/mex/textures/block
+      - name: Regenerate entity textures (committed assets must match the generator)
+        run: |
+          python3 tools/gen_entity_textures.py
+          git diff --exit-code --stat -- src/main/resources/assets/mex/textures/entity
       - name: Validate assets
         run: python3 tools/asset_check.py
       - name: Render 3D model previews (art QA without a game client)
@@ -83,7 +94,28 @@ jobs:
           unzip -p "$JAR" dev/almuddaththir/mex/item/MexMeleeWeaponItem.class | strings | grep -q 'func_'
           # Content completeness: registry-level assets must be inside the JAR.
           unzip -l "$JAR" | grep -q 'assets/mex/models/item/iron_spear.json'
-          unzip -l "$JAR" | grep -q 'assets/mex/textures/item/iron_spear.png'
+          # Weapons must be real 3D models: family base geometry with elements, plus
+          # per-material part textures. A flat item/generated sprite fails these checks.
+          unzip -l "$JAR" | grep -q 'assets/mex/models/item/base/spear.json'
+          unzip -l "$JAR" | grep -q 'assets/mex/models/item/base/legendary_oathkeeper.json'
+          unzip -p "$JAR" assets/mex/models/item/base/greatsword.json | grep -q '"elements"'
+          unzip -p "$JAR" assets/mex/models/item/base/halberd.json | grep -q '"rotation"'
+          unzip -l "$JAR" | grep -q 'assets/mex/textures/item/parts/iron_head.png'
+          unzip -l "$JAR" | grep -q 'assets/mex/textures/item/parts/netherite_edge.png'
+          unzip -l "$JAR" | grep -q 'assets/mex/textures/item/parts/shaft_wood.png'
+          # Every creature/boss ships its own texture; machines ship idle + lit models and
+          # an animated glow strip.
+          unzip -l "$JAR" | grep -q 'assets/mex/textures/entity/hollow_soldier.png'
+          unzip -l "$JAR" | grep -q 'assets/mex/textures/entity/ironbound_warden.png'
+          unzip -l "$JAR" | grep -q 'assets/mex/models/block/foundry.json'
+          unzip -l "$JAR" | grep -q 'assets/mex/models/block/foundry_active.json'
+          unzip -l "$JAR" | grep -q 'assets/mex/textures/block/foundry_glow.png.mcmeta'
+          MACHINE_MODELS=$(unzip -l "$JAR" | grep -c 'assets/mex/models/block/.*_active.json' || true)
+          echo "lit machine models in JAR: $MACHINE_MODELS"
+          test "$MACHINE_MODELS" -ge 9
+          ENTITY_TEXTURES=$(unzip -l "$JAR" | grep -c 'assets/mex/textures/entity/.*\.png' || true)
+          echo "entity textures in JAR: $ENTITY_TEXTURES"
+          test "$ENTITY_TEXTURES" -ge 40
           unzip -l "$JAR" | grep -q 'assets/mex/blockstates/foundry.json'
           unzip -l "$JAR" | grep -q 'data/mex/recipes/foundry.json'
           unzip -l "$JAR" | grep -q 'data/mex/loot_tables/blocks/copper_ore.json'

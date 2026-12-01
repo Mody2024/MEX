@@ -221,13 +221,22 @@ public abstract class TileMachineBase extends TileEntity
             return;
         }
         tickHeat();
-        if (canProcess()) {
+        boolean processing = canProcess();
+        if (processing) {
             tickProcessing();
         } else if (progress > 0) {
             progress = Math.max(0, progress - 2);
         }
+        updateLitState(processing || fuel > 0);
         if (world.getGameTime() % 20L == 0L) {
             markDirty();
+        }
+    }
+
+    /** Keeps the block's LIT flag in sync with real activity (drives texture + light). */
+    protected void updateLitState(boolean active) {
+        if (world != null && !world.isRemote) {
+            dev.almuddaththir.mex.block.MexMachineBlock.setLit(world, pos, active);
         }
     }
 

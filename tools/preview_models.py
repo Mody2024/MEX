@@ -285,7 +285,8 @@ def main():
         targets = [("mex:item/" + os.path.basename(p)[:-5], None)
                    for p in sorted(glob.glob(f"{ASSETS}/models/item/*.json"))]
     elif arguments:
-        targets = [(f"mex:item/{name}", None) for name in arguments]
+        targets = [(f"mex:{name}" if "/" in name else f"mex:item/{name}", None)
+                   for name in arguments]
     else:
         targets = [(f"mex:item/base/{os.path.basename(p)[:-5]}", None)
                    for p in sorted(glob.glob(f"{ASSETS}/models/item/base/*.json"))]
