@@ -544,31 +544,28 @@ public class VaultlingEntity extends TameableEntity {
     }
 
     @Override
+    /**
+     * Vanilla calls this exactly once, from the death update, so this is the single place
+     * the companion's storage is dropped. Each slot is cleared as it is spilled so nothing
+     * can ever be dropped twice.
+     */
+    @Override
     protected void dropInventory() {
         super.dropInventory();
-        for (ItemStack stack : getInventory()) {
+        NonNullList<ItemStack> inv = getInventory();
+        for (int i = 0; i < inv.size(); i++) {
+            ItemStack stack = inv.get(i);
             if (!stack.isEmpty()) {
                 this.entityDropItem(stack);
+                inv.set(i, ItemStack.EMPTY);
             }
         }
+        this.dataManager.set(STORED_COUNT, 0);
     }
 
     @Override
     protected void updateFallState(double y, boolean onGroundIn, BlockState state, BlockPos pos) {
         // Vaultlings float; they never take fall damage.
-    }
-
-    @Override
-    public void onDeath(DamageSource cause) {
-        super.onDeath(cause);
-        if (!this.world.isRemote) {
-            for (ItemStack stack : getInventory()) {
-                if (!stack.isEmpty()) {
-                    ItemEntity item = new ItemEntity(this.world, this.getPosX(), this.getPosY(), this.getPosZ(), stack);
-                    this.world.addEntity(item);
-                }
-            }
-        }
     }
 
     @Override

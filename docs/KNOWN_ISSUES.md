@@ -9,7 +9,7 @@ is implemented — but the following are real gaps.
 - **No manual client play-test has been recorded.** The build environment has no display and
   no Minecraft installation, so nothing here has been seen running in game. Compilation,
   asset validation, 30 unit tests over the gameplay maths, and static reasoning against the
-  1.16.5 sources are the entire verification surface. See `docs/TESTING.md` for the nine
+  1.16.5 sources are the entire verification surface. See `docs/TESTING.md` for the ten
   game-breaking bugs that kind of reasoning found (and fixed) after the code had already
   compiled cleanly — which is exactly why this gap matters.
 - **No dedicated-server / multiplayer session has been run.** All gameplay resolution is
