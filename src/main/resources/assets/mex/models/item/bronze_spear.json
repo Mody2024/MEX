@@ -1,4 +1,6 @@
 {
-  "parent": "minecraft:item/handheld",
-  "textures": { "layer0": "minecraft:item/trident" }
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "mex:item/bronze_spear"
+  }
 }

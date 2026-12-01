@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mex:block/rune",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "mex:block/rune",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mex:block/rune",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mex:block/rune",
+      "y": 270
+    }
+  }
+}

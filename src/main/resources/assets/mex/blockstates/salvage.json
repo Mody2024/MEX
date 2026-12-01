@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mex:block/salvage",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "mex:block/salvage",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mex:block/salvage",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mex:block/salvage",
+      "y": 270
+    }
+  }
+}

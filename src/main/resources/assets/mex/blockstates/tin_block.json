@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "mex:block/tin_block"
+    }
+  }
+}

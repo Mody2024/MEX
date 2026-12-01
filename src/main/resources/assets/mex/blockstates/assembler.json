@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mex:block/assembler",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "mex:block/assembler",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mex:block/assembler",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mex:block/assembler",
+      "y": 270
+    }
+  }
+}

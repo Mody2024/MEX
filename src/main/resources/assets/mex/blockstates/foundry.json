@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mex:block/foundry",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "mex:block/foundry",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mex:block/foundry",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mex:block/foundry",
+      "y": 270
+    }
+  }
+}
