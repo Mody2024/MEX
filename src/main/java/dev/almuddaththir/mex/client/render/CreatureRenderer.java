@@ -154,117 +154,117 @@ public class CreatureRenderer extends MobRenderer<MexCreatureEntity, CreatureRen
          * These are deliberately built from a small number of cuboids to stay
          * inexpensive on older integrated GPUs while avoiding one generic blob per roster entry.
          */
-        private void renderArchetypeDetails(MatrixStack m, IVertexBuilder b, int light, int overlay) {
+        private void renderArchetypeDetails(MatrixStack m, IVertexBuilder buf, int light, int overlay) {
             if ("hollow_soldier".equals(archetypeId)) {
-                armor(m,b,light,overlay,0.48F,0.52F,0.58F);
-                cube(m,b,light,overlay,ar,ag,ab,0.08F,0.58F,0.08F,-0.38F,0.0F,-0.02F);
-                cube(m,b,light,overlay,ar,ag,ab,0.08F,0.58F,0.08F,0.38F,0.0F,-0.02F);
+                armor(m,buf,light,overlay,0.48F,0.52F,0.58F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.08F,0.58F,0.08F,-0.38F,0.0F,-0.02F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.08F,0.58F,0.08F,0.38F,0.0F,-0.02F);
             } else if ("crypt_archer".equals(archetypeId) || "clockwork_archer".equals(archetypeId)
                     || "relic_hunter".equals(archetypeId)) {
-                armor(m,b,light,overlay,0.36F,0.38F,0.42F);
-                cube(m,b,light,overlay,ar,ag,ab,0.035F,0.75F,0.035F,0.34F,0.0F,-0.10F);
-                cube(m,b,light,overlay,ar,ag,ab,0.035F,0.75F,0.035F,-0.34F,0.0F,-0.10F);
-                cube(m,b,light,overlay,ar,ag,ab,0.34F,0.06F,0.06F,0.0F,0.15F,-0.36F);
+                armor(m,buf,light,overlay,0.36F,0.38F,0.42F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.035F,0.75F,0.035F,0.34F,0.0F,-0.10F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.035F,0.75F,0.035F,-0.34F,0.0F,-0.10F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.34F,0.06F,0.06F,0.0F,0.15F,-0.36F);
             } else if ("grave_knight".equals(archetypeId) || "iron_husk".equals(archetypeId)
                     || "mercenary".equals(archetypeId)) {
-                armor(m,b,light,overlay,0.62F,0.66F,0.72F);
-                cube(m,b,light,overlay,ar,ag,ab,0.34F,0.20F,0.18F,0.0F,0.48F,-0.28F);
-                cube(m,b,light,overlay,r,g,b,0.16F,0.48F,0.16F,-0.40F,0.05F,0.0F);
-                cube(m,b,light,overlay,r,g,b,0.16F,0.48F,0.16F,0.40F,0.05F,0.0F);
+                armor(m,buf,light,overlay,0.62F,0.66F,0.72F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.34F,0.20F,0.18F,0.0F,0.48F,-0.28F);
+                cube(m,buf,light,overlay,r,g,b,0.16F,0.48F,0.16F,-0.40F,0.05F,0.0F);
+                cube(m,buf,light,overlay,r,g,b,0.16F,0.48F,0.16F,0.40F,0.05F,0.0F);
             } else if ("bone_reaver".equals(archetypeId)) {
-                horns(m,b,light,overlay,0.42F);
-                cube(m,b,light,overlay,ar,ag,ab,0.08F,0.65F,0.08F,-0.42F,0.05F,0.0F);
-                cube(m,b,light,overlay,ar,ag,ab,0.08F,0.65F,0.08F,0.42F,0.05F,0.0F);
+                horns(m,buf,light,overlay,0.42F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.08F,0.65F,0.08F,-0.42F,0.05F,0.0F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.08F,0.65F,0.08F,0.42F,0.05F,0.0F);
             } else if ("rift_wraith".equals(archetypeId) || "end_stalker".equals(archetypeId)
                     || "rift_monarch".equals(archetypeId)) {
-                horns(m,b,light,overlay,0.70F);
-                cube(m,b,light,overlay,ar,ag,ab,0.12F,0.95F,0.12F,-0.34F,-0.35F,0.0F);
-                cube(m,b,light,overlay,ar,ag,ab,0.12F,0.95F,0.12F,0.34F,-0.35F,0.0F);
+                horns(m,buf,light,overlay,0.70F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.12F,0.95F,0.12F,-0.34F,-0.35F,0.0F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.12F,0.95F,0.12F,0.34F,-0.35F,0.0F);
             } else if ("voidling".equals(archetypeId) || "cave_leaper".equals(archetypeId)) {
-                cube(m,b,light,overlay,ar,ag,ab,0.22F,0.10F,0.08F,-0.22F,0.12F,-0.40F);
-                cube(m,b,light,overlay,ar,ag,ab,0.22F,0.10F,0.08F,0.22F,0.12F,-0.40F);
-                cube(m,b,light,overlay,r,g,b,0.12F,0.30F,0.12F,-0.48F,-0.20F,0.0F);
-                cube(m,b,light,overlay,r,g,b,0.12F,0.30F,0.12F,0.48F,-0.20F,0.0F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.22F,0.10F,0.08F,-0.22F,0.12F,-0.40F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.22F,0.10F,0.08F,0.22F,0.12F,-0.40F);
+                cube(m,buf,light,overlay,r,g,b,0.12F,0.30F,0.12F,-0.48F,-0.20F,0.0F);
+                cube(m,buf,light,overlay,r,g,b,0.12F,0.30F,0.12F,0.48F,-0.20F,0.0F);
             } else if ("ash_walker".equals(archetypeId) || "ashfiend".equals(archetypeId)
                     || "ashen_tyrant".equals(archetypeId)) {
-                horns(m,b,light,overlay,0.55F);
-                cube(m,b,light,overlay,ar,ag,ab,0.28F,0.10F,0.28F,0.0F,0.35F,-0.34F);
-                cube(m,b,light,overlay,ar,ag,ab,0.08F,0.62F,0.08F,-0.42F,-0.02F,0.0F);
-                cube(m,b,light,overlay,ar,ag,ab,0.08F,0.62F,0.08F,0.42F,-0.02F,0.0F);
+                horns(m,buf,light,overlay,0.55F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.28F,0.10F,0.28F,0.0F,0.35F,-0.34F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.08F,0.62F,0.08F,-0.42F,-0.02F,0.0F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.08F,0.62F,0.08F,0.42F,-0.02F,0.0F);
             } else if ("forge_sentinel".equals(archetypeId) || "rust_golem".equals(archetypeId)
                     || "ironbound_warden".equals(archetypeId) || "the_first_smith".equals(archetypeId)) {
-                armor(m,b,light,overlay,0.72F,0.72F,0.76F);
-                cube(m,b,light,overlay,ar,ag,ab,0.18F,0.18F,0.18F,0.0F,0.55F,-0.42F);
-                cube(m,b,light,overlay,ar,ag,ab,0.34F,0.08F,0.28F,0.0F,0.18F,-0.42F);
-                spikes(m,b,light,overlay,0.48F);
+                armor(m,buf,light,overlay,0.72F,0.72F,0.76F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.18F,0.18F,0.18F,0.0F,0.55F,-0.42F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.34F,0.08F,0.28F,0.0F,0.18F,-0.42F);
+                spikes(m,buf,light,overlay,0.48F);
             } else if ("gear_hound".equals(archetypeId) || "blight_wolf".equals(archetypeId)
                     || "tunnel_stalker".equals(archetypeId) || "burrower".equals(archetypeId)) {
-                cube(m,b,light,overlay,r,g,b,0.12F,0.32F,0.12F,-0.32F,-0.22F,0.30F);
-                cube(m,b,light,overlay,r,g,b,0.12F,0.32F,0.12F,0.32F,-0.22F,0.30F);
-                cube(m,b,light,overlay,ar,ag,ab,0.08F,0.08F,0.08F,-0.16F,0.12F,-0.60F);
-                cube(m,b,light,overlay,ar,ag,ab,0.08F,0.08F,0.08F,0.16F,0.12F,-0.60F);
+                cube(m,buf,light,overlay,r,g,b,0.12F,0.32F,0.12F,-0.32F,-0.22F,0.30F);
+                cube(m,buf,light,overlay,r,g,b,0.12F,0.32F,0.12F,0.32F,-0.22F,0.30F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.08F,0.08F,0.08F,-0.16F,0.12F,-0.60F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.08F,0.08F,0.08F,0.16F,0.12F,-0.60F);
             } else if ("crystal_crawler".equals(archetypeId) || "crystal_devourer".equals(archetypeId)) {
-                spikes(m,b,light,overlay,0.72F);
-                cube(m,b,light,overlay,ar,ag,ab,0.12F,0.65F,0.12F,-0.38F,0.22F,0.0F);
-                cube(m,b,light,overlay,ar,ag,ab,0.12F,0.65F,0.12F,0.38F,0.22F,0.0F);
+                spikes(m,buf,light,overlay,0.72F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.12F,0.65F,0.12F,-0.38F,0.22F,0.0F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.12F,0.65F,0.12F,0.38F,0.22F,0.0F);
             } else if ("deep_maw".equals(archetypeId) || "broodmother".equals(archetypeId)) {
-                cube(m,b,light,overlay,ar,ag,ab,0.42F,0.12F,0.10F,0.0F,-0.12F,-0.64F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.42F,0.12F,0.10F,0.0F,-0.12F,-0.64F);
                 for (int i=0;i<4;i++) {
                     float side = (i%2==0) ? -1.0F : 1.0F;
                     float z = -0.45F + (i/2)*0.75F;
-                    cube(m,b,light,overlay,r,g,b,0.10F,0.55F,0.10F,side*0.65F,-0.20F,z);
+                    cube(m,buf,light,overlay,r,g,b,0.10F,0.55F,0.10F,side*0.65F,-0.20F,z);
                 }
             } else if ("thorn_beast".equals(archetypeId) || "corrupted_treant".equals(archetypeId)
                     || "rootbound".equals(archetypeId)) {
-                spikes(m,b,light,overlay,0.65F);
-                cube(m,b,light,overlay,ar,ag,ab,0.12F,0.85F,0.12F,-0.48F,0.0F,0.0F);
-                cube(m,b,light,overlay,ar,ag,ab,0.12F,0.85F,0.12F,0.48F,0.0F,0.0F);
+                spikes(m,buf,light,overlay,0.65F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.12F,0.85F,0.12F,-0.48F,0.0F,0.0F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.12F,0.85F,0.12F,0.48F,0.0F,0.0F);
             } else if ("bandit".equals(archetypeId) || "outlaw_captain".equals(archetypeId)
                     || "cultist".equals(archetypeId)) {
-                cube(m,b,light,overlay,ar,ag,ab,0.46F,0.12F,0.24F,0.0F,0.42F,-0.20F);
-                cube(m,b,light,overlay,r,g,b,0.08F,0.62F,0.08F,-0.42F,0.0F,0.0F);
-                cube(m,b,light,overlay,r,g,b,0.08F,0.62F,0.08F,0.42F,0.0F,0.0F);
-                if ("outlaw_captain".equals(archetypeId)) horns(m,b,light,overlay,0.35F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.46F,0.12F,0.24F,0.0F,0.42F,-0.20F);
+                cube(m,buf,light,overlay,r,g,b,0.08F,0.62F,0.08F,-0.42F,0.0F,0.0F);
+                cube(m,buf,light,overlay,r,g,b,0.08F,0.62F,0.08F,0.42F,0.0F,0.0F);
+                if ("outlaw_captain".equals(archetypeId)) horns(m,buf,light,overlay,0.35F);
             } else if ("void_manta".equals(archetypeId)) {
-                cube(m,b,light,overlay,ar,ag,ab,0.85F,0.08F,0.52F,-0.82F,0.0F,0.0F);
-                cube(m,b,light,overlay,ar,ag,ab,0.85F,0.08F,0.52F,0.82F,0.0F,0.0F);
-                cube(m,b,light,overlay,r,g,b,0.10F,0.30F,0.10F,0.0F,0.25F,-0.52F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.85F,0.08F,0.52F,-0.82F,0.0F,0.0F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.85F,0.08F,0.52F,0.82F,0.0F,0.0F);
+                cube(m,buf,light,overlay,r,g,b,0.10F,0.30F,0.10F,0.0F,0.25F,-0.52F);
             } else if ("hollow_king".equals(archetypeId)) {
-                horns(m,b,light,overlay,0.90F);
-                armor(m,b,light,overlay,0.78F,0.74F,0.60F);
-                cube(m,b,light,overlay,ar,ag,ab,0.48F,0.08F,0.30F,0.0F,0.72F,-0.35F);
+                horns(m,buf,light,overlay,0.90F);
+                armor(m,buf,light,overlay,0.78F,0.74F,0.60F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.48F,0.08F,0.30F,0.0F,0.72F,-0.35F);
             } else if ("astral_engine".equals(archetypeId)) {
-                cube(m,b,light,overlay,ar,ag,ab,0.12F,1.20F,0.12F,0.0F,0.0F,0.0F);
-                cube(m,b,light,overlay,ar,ag,ab,0.78F,0.12F,0.12F,0.0F,0.35F,0.0F);
-                cube(m,b,light,overlay,ar,ag,ab,0.12F,0.78F,0.12F,0.0F,0.35F,0.0F);
-                spikes(m,b,light,overlay,0.42F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.12F,1.20F,0.12F,0.0F,0.0F,0.0F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.78F,0.12F,0.12F,0.0F,0.35F,0.0F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.12F,0.78F,0.12F,0.0F,0.35F,0.0F);
+                spikes(m,buf,light,overlay,0.42F);
             } else if ("drowned_sovereign".equals(archetypeId)) {
-                horns(m,b,light,overlay,0.72F);
-                cube(m,b,light,overlay,ar,ag,ab,0.58F,0.08F,0.30F,0.0F,0.72F,-0.28F);
-                cube(m,b,light,overlay,ar,ag,ab,0.10F,0.70F,0.10F,-0.52F,-0.10F,0.0F);
-                cube(m,b,light,overlay,ar,ag,ab,0.10F,0.70F,0.10F,0.52F,-0.10F,0.0F);
+                horns(m,buf,light,overlay,0.72F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.58F,0.08F,0.30F,0.0F,0.72F,-0.28F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.10F,0.70F,0.10F,-0.52F,-0.10F,0.0F);
+                cube(m,buf,light,overlay,ar,ag,ab,0.10F,0.70F,0.10F,0.52F,-0.10F,0.0F);
             } else if ("rift_guardian".equals(archetypeId)) {
-                armor(m,b,light,overlay,0.50F,0.44F,0.62F);
-                horns(m,b,light,overlay,0.82F);
-                spikes(m,b,light,overlay,0.70F);
+                armor(m,buf,light,overlay,0.50F,0.44F,0.62F);
+                horns(m,buf,light,overlay,0.82F);
+                spikes(m,buf,light,overlay,0.70F);
             }
         }
 
-        private void armor(MatrixStack m, IVertexBuilder b, int l, int o, float cr, float cg, float cb) {
-            cube(m,b,l,o,cr,cg,cb,0.62F,0.22F,0.30F,0.0F,0.48F,-0.22F);
-            cube(m,b,l,o,cr,cg,cb,0.16F,0.55F,0.16F,-0.42F,0.0F,0.0F);
-            cube(m,b,l,o,cr,cg,cb,0.16F,0.55F,0.16F,0.42F,0.0F,0.0F);
+        private void armor(MatrixStack m, IVertexBuilder buf, int l, int o, float cr, float cg, float cb) {
+            cube(m,buf,l,o,cr,cg,cb,0.62F,0.22F,0.30F,0.0F,0.48F,-0.22F);
+            cube(m,buf,l,o,cr,cg,cb,0.16F,0.55F,0.16F,-0.42F,0.0F,0.0F);
+            cube(m,buf,l,o,cr,cg,cb,0.16F,0.55F,0.16F,0.42F,0.0F,0.0F);
         }
 
-        private void horns(MatrixStack m, IVertexBuilder b, int l, int o, float size) {
-            cube(m,b,l,o,ar,ag,ab,0.10F,size,0.10F,-0.25F,0.62F,-0.02F);
-            cube(m,b,l,o,ar,ag,ab,0.10F,size,0.10F,0.25F,0.62F,-0.02F);
+        private void horns(MatrixStack m, IVertexBuilder buf, int l, int o, float size) {
+            cube(m,buf,l,o,ar,ag,ab,0.10F,size,0.10F,-0.25F,0.62F,-0.02F);
+            cube(m,buf,l,o,ar,ag,ab,0.10F,size,0.10F,0.25F,0.62F,-0.02F);
         }
 
-        private void spikes(MatrixStack m, IVertexBuilder b, int l, int o, float size) {
-            cube(m,b,l,o,ar,ag,ab,0.12F,size,0.12F,-0.38F,0.60F,0.18F);
-            cube(m,b,l,o,ar,ag,ab,0.12F,size,0.12F,0.0F,0.72F,0.18F);
-            cube(m,b,l,o,ar,ag,ab,0.12F,size,0.12F,0.38F,0.60F,0.18F);
+        private void spikes(MatrixStack m, IVertexBuilder buf, int l, int o, float size) {
+            cube(m,buf,l,o,ar,ag,ab,0.12F,size,0.12F,-0.38F,0.60F,0.18F);
+            cube(m,buf,l,o,ar,ag,ab,0.12F,size,0.12F,0.0F,0.72F,0.18F);
+            cube(m,buf,l,o,ar,ag,ab,0.12F,size,0.12F,0.38F,0.60F,0.18F);
         }
 
         /** Draws a coloured box centred at (x,y,z) with the given size. */
