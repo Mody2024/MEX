@@ -11,10 +11,10 @@ This repository is the working source project. A feature is not considered compl
 ## Build
 
 - JDK 8
-- Gradle wrapper (provided)
+- Gradle 6.8.3 (the CI workflow provisions it)
 - Minecraft Forge 1.16.5 / ForgeGradle 4.1
 
-Run `./gradlew build` (Windows: `gradlew.bat build`). The distributable JAR is created in `build/libs/`.
+Run `gradle build` after installing Gradle 6.8.3. The CI workflow provisions Gradle automatically. The distributable JAR is created in `build/libs/`.
 
 ## Compatibility principles
 
