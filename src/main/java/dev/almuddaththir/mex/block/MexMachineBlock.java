@@ -45,7 +45,7 @@ public class MexMachineBlock extends HorizontalBlock {
             .hardnessAndResistance(4.5F, 8.0F)
             .sound(SoundType.METAL)
             // Light emission is a block-state property in 1.16.5, so the lit variant glows.
-            .lightLevel(state -> state.get(LIT) ? 11 : 0)
+            .setLightLevel(state -> state.get(LIT) ? 11 : 0)
             .setRequiresTool());
         this.setDefaultState(this.stateContainer.getBaseState()
             .with(FACING, Direction.NORTH)
