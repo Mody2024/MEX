@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["M", "S", "S"],
+  "key": {
+    "M": { "item": "forge:ingots/copper" },
+    "S": { "item": "minecraft:stick" }
+  },
+  "result": { "item": "mex:copper_spear" }
+}
