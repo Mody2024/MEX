@@ -57,19 +57,39 @@ public final class TileFoundry extends TileMachineBase {
             || stack.getItem() == Items.BLAZE_POWDER;
     }
 
+    /** Counts down fuel ticks; the efficiency core stretches each unit of fuel further. */
+    private int fuelTicksRemaining;
+
     @Override
     protected void burnFuel() {
-        ItemStack fuelStack = items.get(3);
-        if (fuelStack.getItem() == Items.COAL || fuelStack.getItem() == Items.CHARCOAL) {
-            fuelStack.shrink(1);
-        } else if (fuelStack.getItem() == Items.BLAZE_POWDER) {
-            fuelStack.shrink(1);
-        } else {
-            fuelStack.shrink(1);
+        if (fuelTicksRemaining > 0) {
+            fuelTicksRemaining--;
+            return;
         }
+        ItemStack fuelStack = items.get(3);
+        if (fuelStack.isEmpty()) {
+            return;
+        }
+        fuelTicksRemaining = Math.max(1, Math.round(baseFuelTicks(fuelStack) * fuelFactor()));
+        fuelStack.shrink(1);
         if (fuelStack.getCount() <= 0) {
             items.set(3, ItemStack.EMPTY);
         }
+    }
+
+    private int baseFuelTicks(ItemStack stack) {
+        if (stack.getItem() == Items.BLAZE_POWDER) {
+            return 80;
+        }
+        if (stack.getItem() == dev.almuddaththir.mex.registry.MexItems.COKE.get()) {
+            return 60;
+        }
+        return 40;
+    }
+
+    private float fuelFactor() {
+        MachineUpgrade upgrade = getUpgrade();
+        return upgrade == null ? 1.0F : upgrade.getFuelFactor();
     }
 
     @Override

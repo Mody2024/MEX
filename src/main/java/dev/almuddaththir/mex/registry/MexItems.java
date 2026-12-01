@@ -146,6 +146,18 @@ public final class MexItems {
         return out;
     }
 
+    /** Machine upgrade modules (see {@code MachineUpgrade}). */
+    public static final java.util.Map<String, RegistryObject<Item>> MACHINE_UPGRADES =
+        new java.util.LinkedHashMap<>();
+
+    static {
+        for (dev.almuddaththir.mex.machine.MachineUpgrade upgrade
+                : dev.almuddaththir.mex.machine.MachineUpgrade.values()) {
+            MACHINE_UPGRADES.put(upgrade.getId(), ITEMS.register(upgrade.getId(),
+                () -> new dev.almuddaththir.mex.item.MachineUpgradeItem(upgrade)));
+        }
+    }
+
     private static RegistryObject<Item> material(String name) {
         return ITEMS.register(name, () -> new Item(new Item.Properties().group(ItemGroup.MATERIALS)));
     }

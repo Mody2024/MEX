@@ -80,6 +80,9 @@ public final class CodexRegistry {
         add(new CodexEntry("machine_alloy", CodexCategory.MACHINES,
             "codex.mex.machine.alloy.title", "codex.mex.machine.alloy.body",
             new ItemStack(Items.BLAST_FURNACE), "codex.mex.hint.build_machine", 0));
+        add(new CodexEntry("machine_upgrades", CodexCategory.MACHINES,
+            "codex.mex.machine.upgrades.title", "codex.mex.machine.upgrades.body",
+            new ItemStack(Items.REDSTONE), "codex.mex.hint.build_machine", 0));
         add(new CodexEntry("machine_processor", CodexCategory.MACHINES,
             "codex.mex.machine.processor.title", "codex.mex.machine.processor.body",
             new ItemStack(Items.CRAFTING_TABLE), "codex.mex.hint.build_machine", 0));

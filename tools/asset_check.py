@@ -41,7 +41,10 @@ for f in glob.glob(f"{ROOT}/blockstates/*.json"):
 
 for key in lang:
     if key.startswith("item.mex."):
+        # Skip sub-keys such as item.mex.<name>.desc (tooltips), which have no model.
         name = key[len("item.mex."):]
+        if "." in name:
+            continue
         if not os.path.exists(f"{ROOT}/models/item/{name}.json"):
             errors.append(f"lang key {key} has no item model")
 

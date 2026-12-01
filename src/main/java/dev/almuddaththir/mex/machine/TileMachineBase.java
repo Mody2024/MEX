@@ -49,6 +49,8 @@ public abstract class TileMachineBase extends TileEntity
     protected int quality;
     protected int fuel;
     protected int maxFuel;
+    /** Installed upgrade module id, or empty when none. */
+    protected String upgradeId = "";
 
     public final IIntArray fields = new IIntArray() {
         @Override
@@ -170,7 +172,7 @@ public abstract class TileMachineBase extends TileEntity
     protected void tickHeat() {
         if (hasFuel()) {
             burnFuel();
-            heat.addHeat(getHeatPerTick());
+            heat.addHeat(Math.round(getHeatPerTick() * upgradeHeatFactor()));
         } else {
             heat.cool(getCoolPerTick());
         }
@@ -195,6 +197,38 @@ public abstract class TileMachineBase extends TileEntity
         return false;
     }
 
+    /** Returns the installed upgrade module, or null. */
+    public MachineUpgrade getUpgrade() {
+        return MachineUpgrade.byId(upgradeId);
+    }
+
+    public String getUpgradeId() {
+        return upgradeId;
+    }
+
+    /** Installs (or removes) an upgrade module. Server-side only; persists in NBT. */
+    public boolean installUpgrade(String id) {
+        if (id != null && !id.isEmpty() && MachineUpgrade.byId(id) == null) {
+            return false;
+        }
+        this.upgradeId = id == null ? "" : id;
+        markDirty();
+        if (world != null && !world.isRemote) {
+            world.notifyBlockUpdate(pos, world.getBlockState(pos), world.getBlockState(pos), 3);
+        }
+        return true;
+    }
+
+    protected float upgradeSpeedFactor() {
+        MachineUpgrade upgrade = getUpgrade();
+        return upgrade == null ? 1.0F : upgrade.getSpeedFactor();
+    }
+
+    protected float upgradeHeatFactor() {
+        MachineUpgrade upgrade = getUpgrade();
+        return upgrade == null ? 1.0F : upgrade.getHeatFactor();
+    }
+
     protected void burnFuel() {
     }
 
@@ -215,7 +249,7 @@ public abstract class TileMachineBase extends TileEntity
             return;
         }
         totalProgress = recipe.processTicks;
-        progress += Math.max(1, (int) (1.0F + heat.progressMultiplier()));
+        progress += Math.max(1, Math.round((1.0F + heat.progressMultiplier()) * upgradeSpeedFactor()));
         if (progress >= totalProgress) {
             finish(recipe);
             progress = 0;
@@ -230,7 +264,9 @@ public abstract class TileMachineBase extends TileEntity
         creditNearbyPlayer();
         int timingBonus = 0;
         int delta = heat.qualityDelta(timingBonus);
-        int newQuality = MathHelper.clamp(getBaseQuality() + delta, 1, 100);
+        MachineUpgrade upgrade = getUpgrade();
+        int newQuality = MathHelper.clamp(getBaseQuality() + delta
+            + (upgrade == null ? 0 : Math.round(upgrade.getQualityFlat() * upgrade.getQualityFactor())), 1, 100);
         boolean scrap = world.rand.nextFloat() < heat.scrapChance();
         ItemStack output = scrap
             ? new ItemStack(dev.almuddaththir.mex.registry.MexItems.SLAG.get())
@@ -336,6 +372,7 @@ public abstract class TileMachineBase extends TileEntity
         compound.putInt("Quality", quality);
         compound.putInt("Fuel", fuel);
         compound.putInt("MaxFuel", maxFuel);
+        compound.putString("Upgrade", upgradeId);
         heat.write(compound);
         return compound;
     }
@@ -353,6 +390,7 @@ public abstract class TileMachineBase extends TileEntity
         quality = compound.getInt("Quality");
         fuel = compound.getInt("Fuel");
         maxFuel = compound.getInt("MaxFuel");
+        upgradeId = compound.getString("Upgrade");
         heat.read(compound);
     }
 
