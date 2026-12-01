@@ -1,5 +1,7 @@
 package dev.almuddaththir.mex.item;
 
+import dev.almuddaththir.mex.registry.MexEnchantments;
+import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemGroup;
@@ -10,7 +12,6 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.vector.Vector3d;
-import net.minecraft.util.text.StringTextComponent;
 import net.minecraft.world.World;
 
 /**
@@ -84,6 +85,23 @@ public final class MexSpearItem extends SwordItem {
                 0.08D + charge * 0.10D, look.z * (0.18D + charge * 0.32D)));
             target.velocityChanged = true;
             player.addExhaustion(0.25F + charge * 0.35F);
+
+            int lungeLevel = EnchantmentHelper.getEnchantmentLevel(MexEnchantments.LUNGE.get(), stack);
+            if (lungeLevel > 0) {
+                double propulsion = 0.24D + (0.16D * lungeLevel) + (0.18D * charge);
+                Vector3d current = player.getMotion();
+                Vector3d forward = player.getLookVec();
+                double horizontalX = current.x + forward.x * propulsion;
+                double horizontalZ = current.z + forward.z * propulsion;
+                double horizontalLength = Math.sqrt(horizontalX * horizontalX + horizontalZ * horizontalZ);
+                double maxHorizontal = 0.95D + 0.12D * lungeLevel;
+                if (horizontalLength > maxHorizontal) {
+                    horizontalX = horizontalX / horizontalLength * maxHorizontal;
+                    horizontalZ = horizontalZ / horizontalLength * maxHorizontal;
+                }
+                player.setMotion(horizontalX, Math.max(current.y, 0.08D + 0.04D * lungeLevel), horizontalZ);
+                player.velocityChanged = true;
+            }
         }
 
         player.getCooldownTracker().setCooldown(this, 14);
