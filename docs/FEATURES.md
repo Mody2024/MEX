@@ -41,6 +41,10 @@ Station, Rune Engraver, Combat Testing Dummy, Advanced Alloy Smelter, Material P
 - **Assembly Station is a real 3D station** — component slots (head, shaft, grip, binding,
   balance weight, attachment), live recomputed stats, and a rotating 3D weapon preview
   rendered with `WeaponPreviewRenderer` (not a static image or a crafting table).
+- **Machine upgrade modules** (`MachineUpgrade`, `MachineUpgradeItem`) — Speed Coil, Heat
+  Sink, Precision Lens, Efficiency Core and Output Expander. Each has a real trade-off,
+  one fits per machine, sneak-right-click removes it, and replacing a module returns the
+  old one, so nothing is ever lost. Installed modules persist in NBT.
 - Machines push their outputs through `IItemHandler`, so hoppers and other mods' pipes work.
 - Breaking a machine drops its contents.
 

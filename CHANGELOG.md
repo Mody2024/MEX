@@ -19,6 +19,8 @@ published as a GitHub release.
 - Heat-and-quality forging loop with cold/optimal/overheated/perfect windows, quality rolls
   and scrap penalties.
 - Assembly Station with component slots and a live 3D rotating weapon preview.
+- 5 machine upgrade modules (Speed Coil, Heat Sink, Precision Lens, Efficiency Core,
+  Output Expander) with real trade-offs, NBT persistence and loss-free swapping.
 
 ### Companion and traversal
 - Vaultling floating storage companion: owner binding, follow/home, upgradeable persistent

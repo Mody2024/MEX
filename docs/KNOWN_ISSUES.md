@@ -30,8 +30,8 @@ system listed in `docs/FEATURES.md` is implemented, but the following are real g
   implemented yet.
 - **Structure map markers**: the Codex shows discovered places, but there is no in-world
   explorer's map item showing dungeon markers yet.
-- **Machine upgrades/tiers**: machines process and persist correctly, but there is no
-  machine-upgrade item path (speed/efficiency modules) beyond the heat-quality loop.
+- **Machine upgrades**: five modules exist (speed, heat, precision, efficiency, output),
+  but there is no multi-module slot rack — a machine holds exactly one module.
 - **Vaultling unload-at-home** uses a home position bound on first deploy; automated
   round-trip scheduling is coarse (no per-chest deposit routing UI yet).
 - **Sounds** are vanilla sound events; MEX ships no custom audio assets.

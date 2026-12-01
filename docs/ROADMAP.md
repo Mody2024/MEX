@@ -39,7 +39,8 @@ exists **and** has been verified by a build plus the checks described in
 - [ ] Multiplayer / dedicated-server smoke test
 - [ ] Multi-room dungeon layouts and an explorer's map item with dungeon markers
 - [ ] Bespoke per-creature models and skeletal animation
-- [ ] Machine upgrade modules (speed/efficiency) beyond the heat-quality loop
+- [x] Machine upgrade modules (5, one slot per machine)
+- [ ] Multi-slot module rack and machine tier upgrades
 - [ ] Custom audio assets (currently vanilla sound events)
 - [ ] Vaultling per-chest deposit routing UI
 - [~] Boomerang/javelin/throwing-knife flight visuals
