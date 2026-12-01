@@ -121,7 +121,7 @@ public abstract class TileMachineBase extends TileEntity
                 ItemStack existing = items.get(slot);
                 int limit = Math.min(stack.getMaxStackSize(), getSlotLimit(slot));
                 if (!existing.isEmpty()) {
-                    if (!ItemStack.isSame(existing, stack) || !ItemStack.areItemStackTagsEqual(existing, stack)) {
+                    if (!ItemStack.areItemsEqual(existing, stack) || !ItemStack.areItemStackTagsEqual(existing, stack)) {
                         return stack;
                     }
                     limit = Math.min(limit, existing.getMaxStackSize());

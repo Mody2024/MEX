@@ -419,8 +419,9 @@ public class VaultlingEntity extends TameableEntity {
                 }
             }
         }
-        if (this.dataManager.get(STORED_COUNT) != getStoredCount()) {
-            this.dataManager.set(STORED_COUNT, 0);
+        int actualStoredCount = getStoredCount();
+        if (this.dataManager.get(STORED_COUNT) != actualStoredCount) {
+            this.dataManager.set(STORED_COUNT, actualStoredCount);
         }
     }
 
