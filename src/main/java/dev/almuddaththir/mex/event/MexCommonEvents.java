@@ -174,6 +174,10 @@ public final class MexCommonEvents {
             || path.contains("soul_sand");
         boolean end = "minecraft".equals(namespace) && (path.contains("end") || path.contains("void"));
         dev.almuddaththir.mex.world.MexWorldGen.decorate(event);
+        if (!dev.almuddaththir.mex.MexConfig.COMMON.spawnCreatures.get()
+            || dev.almuddaththir.mex.MexConfig.COMMON.creatureSpawnWeight.get() <= 0) {
+            return;
+        }
         net.minecraftforge.common.world.MobSpawnInfoBuilder spawns = event.getSpawns();
         if (end) {
             add(spawns, "voidling", 18, 1, 2);
@@ -207,6 +211,7 @@ public final class MexCommonEvents {
         net.minecraft.entity.EntityType<dev.almuddaththir.mex.entity.MexCreatureEntity> type =
             dev.almuddaththir.mex.registry.MexCreatures.type(id);
         if (type != null) {
+            weight = Math.max(1, weight * dev.almuddaththir.mex.MexConfig.COMMON.creatureSpawnWeight.get());
             java.util.List<net.minecraft.world.biome.MobSpawnInfo.Spawners> list =
                 spawns.getSpawner(net.minecraft.entity.EntityClassification.MONSTER);
             if (list != null) {

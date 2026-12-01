@@ -78,6 +78,9 @@ public final class MexWorldGen {
 
     /** Adds MEX features to a biome that is loading, honouring dimension category. */
     public static void decorate(BiomeLoadingEvent event) {
+        if (!dev.almuddaththir.mex.MexConfig.COMMON.generateOre.get()) {
+            return;
+        }
         BiomeGenerationSettingsBuilder generation = event.getGeneration();
         if (generation == null || event.getCategory() == null) {
             return;
@@ -95,10 +98,12 @@ public final class MexWorldGen {
         add(generation, tinOre);
         add(generation, deepCopperOre);
         // One or two themes per biome keeps dungeons rare and biome-appropriate.
-        int index = Math.abs(event.getName() == null ? 0 : event.getName().hashCode());
-        String[] overworld = { "crypt", "forge", "hive", "rootway", "crystal", "masterwork" };
-        add(generation, DUNGEONS.get(overworld[index % overworld.length]));
-        add(generation, DUNGEONS.get(overworld[(index / 7) % overworld.length]));
+        if (dev.almuddaththir.mex.MexConfig.COMMON.generateDungeons.get()) {
+            int index = Math.abs(event.getName() == null ? 0 : event.getName().hashCode());
+            String[] overworld = { "crypt", "forge", "hive", "rootway", "crystal", "masterwork" };
+            add(generation, DUNGEONS.get(overworld[index % overworld.length]));
+            add(generation, DUNGEONS.get(overworld[(index / 7) % overworld.length]));
+        }
     }
 
     private static void add(BiomeGenerationSettingsBuilder generation, ConfiguredFeature<?, ?> feature) {

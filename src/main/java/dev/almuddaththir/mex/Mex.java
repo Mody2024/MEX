@@ -42,6 +42,10 @@ public final class Mex {
         bus.addListener(dev.almuddaththir.mex.client.MexClientSetup::registerScreens);
         bus.addListener(dev.almuddaththir.mex.client.MexClientSetup::registerRenderers);
         MinecraftForge.EVENT_BUS.register(MexCommonEvents.class);
+        net.minecraftforge.fml.ModLoadingContext.get().registerConfig(
+            net.minecraftforge.fml.config.ModConfig.Type.COMMON, MexConfig.COMMON_SPEC, "mex-common.toml");
+        net.minecraftforge.fml.ModLoadingContext.get().registerConfig(
+            net.minecraftforge.fml.config.ModConfig.Type.CLIENT, MexConfig.CLIENT_SPEC, "mex-client.toml");
     }
 
     private void setup(FMLCommonSetupEvent event) {
