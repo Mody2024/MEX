@@ -155,6 +155,12 @@ for key in lang:
             continue  # tooltip / description sub-keys have no model
         if not os.path.exists(f"{ASSETS}/models/item/{name}.json"):
             fail(f"lang key {key} has no item model")
+    elif key.startswith("entity.mex."):
+        name = key[len("entity.mex."):]
+        if "." in name:
+            continue
+        if not os.path.exists(f"{ASSETS}/textures/entity/{name}.png"):
+            fail(f"entity {name} has no texture (renderer would sample a missing file)")
     elif key.startswith("block.mex."):
         name = key[len("block.mex."):]
         if "." in name:

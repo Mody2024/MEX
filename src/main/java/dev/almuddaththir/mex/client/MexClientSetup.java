@@ -52,8 +52,11 @@ public final class MexClientSetup {
                 net.minecraft.entity.EntityType<dev.almuddaththir.mex.entity.MexCreatureEntity> type =
                     dev.almuddaththir.mex.registry.MexCreatures.type(id);
                 if (type != null) {
+                    // Each archetype gets its own renderer instance, rig and texture.
+                    final String archetypeId = id;
                     RenderingRegistry.registerEntityRenderingHandler(type,
-                        dev.almuddaththir.mex.client.render.CreatureRenderer::new);
+                        manager -> new dev.almuddaththir.mex.client.render.CreatureRenderer(
+                            manager, archetypeId));
                 }
             }
         });
