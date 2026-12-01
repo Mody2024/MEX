@@ -3,7 +3,7 @@ buildscript {
         maven { url = 'https://maven.minecraftforge.net' }
         mavenCentral()
     }
-    dependencies { classpath 'net.minecraftforge.gradle:ForgeGradle:4.1.+' }
+    dependencies { classpath 'net.minecraftforge.gradle:ForgeGradle:5.1.+' }
 }
 
 apply plugin: 'net.minecraftforge.gradle'
@@ -16,7 +16,7 @@ archivesBaseName = 'MEX'
 sourceCompatibility = targetCompatibility = '1.8'
 
 minecraft {
-    mappings channel: 'official', version: '1.16.5'
+    mappings channel: 'snapshot', version: '20210309-1.16.5'
     runs {
         client {
             workingDirectory project.file('run')
