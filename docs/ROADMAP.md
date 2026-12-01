@@ -11,7 +11,7 @@ The full vision is larger than one safe, testable change. Work is organized into
 - [ ] Client launch and dedicated-server smoke tests
 
 ## Gameplay systems
-- [ ] Spear charge, thrust hitbox, lunge enchantment and multiplayer validation
+- [~] Basic charged spear thrust implemented; dedicated thrust hitbox, animation, Lunge enchantment, balance and multiplayer testing remain
 - [ ] Complete weapon families and weapon-specific combat
 - [ ] Ore blocks, dimension-aware world generation and loot
 - [ ] 3D modular Weapon Assembly Station
