@@ -145,6 +145,16 @@ for path in blockstates:
                 fail(f"{os.path.basename(path)}: blockstate model {reference} missing")
 
 # --------------------------------------------------------------------- lang
+# Entities that are rendered from a texture: every archetype in the roster plus the
+# Vaultling companion. Parsed from the Java roster so the check cannot drift from it.
+TEXTURED_ENTITIES = {"vaultling"}
+_roster = "src/main/java/dev/almuddaththir/mex/entity/MobArchetypes.java"
+if os.path.exists(_roster):
+    import re as _re
+    with open(_roster, encoding="utf-8") as _handle:
+        TEXTURED_ENTITIES.update(
+            _re.findall(r'add\(new MobArchetype\("([a-z_]+)"', _handle.read()))
+
 lang_path = f"{ASSETS}/lang/en_us.json"
 lang = load(lang_path) if os.path.exists(lang_path) else {}
 for key in lang:
@@ -159,7 +169,10 @@ for key in lang:
         name = key[len("entity.mex."):]
         if "." in name:
             continue
-        if not os.path.exists(f"{ASSETS}/textures/entity/{name}.png"):
+        # Only textured entities are checked: creatures, bosses and the Vaultling.
+        # Projectiles (mex:bolt) are drawn from vertex geometry, not a texture.
+        if name in TEXTURED_ENTITIES and not os.path.exists(
+                f"{ASSETS}/textures/entity/{name}.png"):
             fail(f"entity {name} has no texture (renderer would sample a missing file)")
     elif key.startswith("block.mex."):
         name = key[len("block.mex."):]
