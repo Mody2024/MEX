@@ -91,7 +91,9 @@ public final class QuestManager {
             player.inventory.addItemStackToInventory(new ItemStack(item, Math.max(1, quest.rewardCount)));
             player.inventory.markDirty();
         }
-        player.addExperience(25);
+        if (player instanceof net.minecraft.entity.player.ServerPlayerEntity) {
+            ((net.minecraft.entity.player.ServerPlayerEntity) player).addExperience(25);
+        }
     }
 
     public static boolean isComplete(PlayerEntity player, Quest quest) {
