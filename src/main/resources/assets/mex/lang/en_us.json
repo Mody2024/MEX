@@ -503,6 +503,7 @@
   "message.mex.codex.percent": "%s%%",
   "message.mex.codex.progress": "Codex: %s/%s entries (%s)",
   "message.mex.codex.unlocked": "Codex updated: %s",
+  "message.mex.legendary_drop": "The boss yields %s",
   "message.mex.machine.broken": "This machine has no active inventory.",
   "message.mex.vaultling.following": "Vaultling: following you.",
   "message.mex.vaultling.going_home": "Vaultling: returning home to unload.",

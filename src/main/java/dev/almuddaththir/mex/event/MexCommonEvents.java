@@ -116,6 +116,7 @@ public final class MexCommonEvents {
             dev.almuddaththir.mex.quest.QuestManager.progress(player,
                 dev.almuddaththir.mex.quest.Quest.ObjectiveType.BOSS, id, 1);
             CodexProgress.unlock(player, "boss_" + id);
+            dev.almuddaththir.mex.weapon.LegendaryLoot.award(player, id);
         }
     }
 
