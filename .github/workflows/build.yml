@@ -2,7 +2,7 @@ name: Build MEX
 
 on:
   push:
-    branches: [ main, 'mex/**' ]
+    branches: [ main, 'mex/**', 'arena/**' ]
   pull_request:
   workflow_dispatch:
 
@@ -13,6 +13,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -21,8 +24,43 @@ jobs:
           java-version: '8'
       - uses: gradle/wrapper-validation-action@v2
       - name: Build
-        run: ./gradlew --no-daemon clean build --stacktrace
+        id: build
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon clean build --stacktrace --console=plain 2>&1 | tee build-log.txt
+      - name: Publish errors as annotations and issue
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          grep -E "error:|error;|FAILURE: Build failed|What went wrong|Execution failed" build-log.txt | head -80 > errors.txt || true
+          # Emit annotations (visible through the API without downloadable logs)
+          while IFS= read -r line; do
+            line="${line//'%'/'%25'}"
+            line="${line//$'\n'/'%0A'}"
+            echo "::error::$line"
+          done < errors.txt
+          # Also record in an issue so the agent can read the full compiler output
+          {
+            echo "### MEX build failure (${{ github.sha }})"
+            echo ''
+            echo '```'
+            cat errors.txt
+            echo '```'
+            echo ''
+            echo '<details><summary>tail of log</summary>'
+            echo ''
+            echo '```'
+            tail -120 build-log.txt
+            echo '```'
+            echo '</details>'
+          } > issue-body.md
+          gh issue create --title "CI build failure $(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --body-file issue-body.md --label build-failure || true
       - name: Verify JAR is a reobfuscated Forge mod
+        if: success()
         run: |
           JAR=$(ls build/libs/MEX-*.jar | grep -v -e sources -e slim | head -n1)
           echo "Checking $JAR"
@@ -30,9 +68,9 @@ jobs:
           unzip -l "$JAR" | grep -q 'dev/almuddaththir/mex/Mex.class'
           unzip -l "$JAR" | grep -q 'assets/mex/lang/en_us.json'
           unzip -p "$JAR" META-INF/MANIFEST.MF | grep -q 'Implementation-Version'
-          # reobfJar must have mapped MCP names to SRG (func_/field_ names appear in obfuscated output)
-          unzip -p "$JAR" dev/almuddaththir/mex/item/MexSpearItem.class | strings | grep -q 'func_'
+          unzip -p "$JAR" dev/almuddaththir/mex/item/MexMeleeWeaponItem.class | strings | grep -q 'func_'
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: MEX-jar
           path: build/libs/*.jar
