@@ -90,15 +90,90 @@ public abstract class TileMachineBase extends TileEntity
     protected TileMachineBase(TileEntityType<?> type, int slotCount) {
         super(type);
         this.items = NonNullList.withSize(slotCount, ItemStack.EMPTY);
+        // One canonical inventory: the GUI and Forge automation capabilities both
+        // operate directly on the same list. A shadow ItemStackHandler can lose items
+        // when GUI changes and pipe insertions race between ticks.
         this.capabilityHandler = new ItemStackHandler(slotCount) {
             @Override
-            protected void onContentsChanged(int slot) {
-                TileMachineBase.this.markDirty();
+            public ItemStack getStackInSlot(int slot) {
+                return slot >= 0 && slot < items.size() ? items.get(slot) : ItemStack.EMPTY;
+            }
+
+            @Override
+            public void setStackInSlot(int slot, ItemStack stack) {
+                if (slot < 0 || slot >= items.size()) {
+                    throw new IndexOutOfBoundsException("Slot " + slot);
+                }
+                ItemStack value = stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
+                int limit = Math.min(value.getMaxStackSize(), getSlotLimit(slot));
+                if (!value.isEmpty() && value.getCount() > limit) {
+                    value.setCount(limit);
+                }
+                items.set(slot, value);
+                onContentsChanged(slot);
+            }
+
+            @Override
+            public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+                if (stack.isEmpty() || slot < 0 || slot >= items.size() || !isItemValid(slot, stack)) {
+                    return stack;
+                }
+                ItemStack existing = items.get(slot);
+                int limit = Math.min(stack.getMaxStackSize(), getSlotLimit(slot));
+                if (!existing.isEmpty()) {
+                    if (!ItemStack.isSame(existing, stack) || !ItemStack.areItemStackTagsEqual(existing, stack)) {
+                        return stack;
+                    }
+                    limit = Math.min(limit, existing.getMaxStackSize());
+                }
+                int room = limit - (existing.isEmpty() ? 0 : existing.getCount());
+                if (room <= 0) {
+                    return stack;
+                }
+                int moved = Math.min(room, stack.getCount());
+                if (!simulate) {
+                    ItemStack result = existing.isEmpty() ? stack.copy() : existing.copy();
+                    if (existing.isEmpty()) result.setCount(moved);
+                    else result.grow(moved);
+                    items.set(slot, result);
+                    onContentsChanged(slot);
+                }
+                if (moved == stack.getCount()) return ItemStack.EMPTY;
+                ItemStack remainder = stack.copy();
+                remainder.shrink(moved);
+                return remainder;
+            }
+
+            @Override
+            public ItemStack extractItem(int slot, int amount, boolean simulate) {
+                if (slot < 0 || slot >= items.size() || amount <= 0) return ItemStack.EMPTY;
+                ItemStack existing = items.get(slot);
+                if (existing.isEmpty()) return ItemStack.EMPTY;
+                int extracted = Math.min(amount, existing.getCount());
+                ItemStack result = existing.copy();
+                result.setCount(extracted);
+                if (!simulate) {
+                    ItemStack remaining = existing.copy();
+                    remaining.shrink(extracted);
+                    items.set(slot, remaining.isEmpty() ? ItemStack.EMPTY : remaining);
+                    onContentsChanged(slot);
+                }
+                return result;
+            }
+
+            @Override
+            public int getSlotLimit(int slot) {
+                return slot >= 0 && slot < items.size() ? items.get(slot).getMaxStackSize() : 0;
             }
 
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
-                return TileMachineBase.this.isItemValid(slot, stack);
+                return slot >= 0 && slot < items.size() && TileMachineBase.this.isItemValid(slot, stack);
+            }
+
+            @Override
+            protected void onContentsChanged(int slot) {
+                TileMachineBase.this.markDirty();
             }
         };
         this.capability = LazyOptional.of(() -> capabilityHandler);
@@ -145,7 +220,6 @@ public abstract class TileMachineBase extends TileEntity
         if (world == null || world.isRemote) {
             return;
         }
-        syncCapability();
         tickHeat();
         if (canProcess()) {
             tickProcessing();
@@ -154,18 +228,6 @@ public abstract class TileMachineBase extends TileEntity
         }
         if (world.getGameTime() % 20L == 0L) {
             markDirty();
-        }
-    }
-
-    protected void syncCapability() {
-        for (int i = 0; i < items.size() && i < capabilityHandler.getSlots(); i++) {
-            ItemStack handlerStack = capabilityHandler.getStackInSlot(i);
-            ItemStack machineStack = items.get(i);
-            boolean same = handlerStack.getCount() == machineStack.getCount()
-                && handlerStack.getItem() == machineStack.getItem();
-            if (!same) {
-                capabilityHandler.setStackInSlot(i, machineStack.copy());
-            }
         }
     }
 

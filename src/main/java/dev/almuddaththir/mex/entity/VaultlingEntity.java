@@ -146,6 +146,13 @@ public class VaultlingEntity extends TameableEntity {
             }
             inventory = resized;
         }
+        if (filters.size() != getSlotCount()) {
+            NonNullList<String> resizedFilters = NonNullList.withSize(getSlotCount(), "");
+            for (int i = 0; i < Math.min(filters.size(), resizedFilters.size()); i++) {
+                resizedFilters.set(i, filters.get(i));
+            }
+            filters = resizedFilters;
+        }
         return inventory;
     }
 
@@ -231,7 +238,26 @@ public class VaultlingEntity extends TameableEntity {
 
     /** True when the companion can accept the whole stack. */
     public boolean canAccept(ItemStack stack) {
-        return insert(stack.copy()).isEmpty();
+        if (stack.isEmpty()) return true;
+        String id = stack.getItem().getRegistryName() == null ? ""
+            : stack.getItem().getRegistryName().toString();
+        int remaining = stack.getCount();
+        NonNullList<ItemStack> inv = getInventory();
+        for (int i = 0; i < inv.size() && remaining > 0; i++) {
+            String filter = getFilter(i);
+            if (!filter.isEmpty() && !filter.equals(id)) continue;
+            ItemStack existing = inv.get(i);
+            if (!existing.isEmpty() && ItemStack.areItemsEqual(existing, stack)
+                && ItemStack.areItemStackTagsEqual(existing, stack)) {
+                remaining -= Math.max(0, getCapacityPerSlot() - existing.getCount());
+            }
+        }
+        for (int i = 0; i < inv.size() && remaining > 0; i++) {
+            String filter = getFilter(i);
+            if (!filter.isEmpty() && !filter.equals(id)) continue;
+            if (inv.get(i).isEmpty()) remaining -= getCapacityPerSlot();
+        }
+        return remaining <= 0;
     }
 
     /** Drops anything the companion can no longer hold (e.g. after a pod downgrade). */
@@ -409,8 +435,9 @@ public class VaultlingEntity extends TameableEntity {
             return false;
         }
         boolean moved = false;
-        boolean spaceLeft = false;
-        for (int dx = -3; dx <= 3 && !spaceLeft; dx++) {
+        // Search every adjacent inventory. A full first chest must not prevent trying
+        // another connected chest or a different side of the home position.
+        for (int dx = -3; dx <= 3; dx++) {
             for (int dy = -2; dy <= 2; dy++) {
                 for (int dz = -3; dz <= 3; dz++) {
                     BlockPos pos = home.add(dx, dy, dz);
@@ -435,7 +462,6 @@ public class VaultlingEntity extends TameableEntity {
                         ItemStack remainder = ItemHandlerHelper.insertItemStacked(handler, stack.copy(), true);
                         int insertable = stack.getCount() - remainder.getCount();
                         if (insertable <= 0) {
-                            spaceLeft = true;
                             continue;
                         }
                         ItemStack simulatedLeft = ItemHandlerHelper.insertItemStacked(handler, stack.copy(), false);
