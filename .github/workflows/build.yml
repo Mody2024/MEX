@@ -18,12 +18,12 @@ jobs:
       contents: write
       issues: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '8'
-      - uses: gradle/wrapper-validation-action@v2
+      - uses: gradle/actions/wrapper-validation@v6
       - name: Regenerate weapon models (committed assets must match the generator)
         run: |
           python3 tools/gen_weapon_models.py
@@ -163,7 +163,7 @@ jobs:
             --title "MEX ${TAG}" \
             --notes "$NOTES" \
             --target "$GITHUB_SHA" || gh release upload "$TAG" "$JAR" --clobber
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: success()
         with:
           name: MEX-jar
