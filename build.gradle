@@ -52,3 +52,24 @@ jar {
 
 // Required with ForgeGradle 5: remap MCP names to SRG so the JAR runs in a production Forge install.
 jar.finalizedBy('reobfJar')
+
+// ---- unit tests -------------------------------------------------------------
+// The gameplay maths (weapon stats, heat bands, mastery curve) is pure logic, so it is
+// covered by real tests that run in CI. ForgeGradle attaches the forged Minecraft/Forge
+// jars to the main classpath while evaluating the project, so the test classpath is wired
+// to the same files instead of guessing at configuration names.
+afterEvaluate {
+    dependencies {
+        testImplementation 'junit:junit:4.13.2'
+        testImplementation sourceSets.main.output
+        testImplementation files(configurations.compileClasspath)
+    }
+}
+
+test {
+    useJUnit()
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+        exceptionFormat 'full'
+    }
+}

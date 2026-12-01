@@ -86,6 +86,9 @@ public final class CodexRegistry {
         add(new CodexEntry("machine_processor", CodexCategory.MACHINES,
             "codex.mex.machine.processor.title", "codex.mex.machine.processor.body",
             new ItemStack(Items.CRAFTING_TABLE), "codex.mex.hint.build_machine", 0));
+        add(new CodexEntry("weapon_mastery", CodexCategory.WEAPONS,
+            "codex.mex.weapon.mastery.title", "codex.mex.weapon.mastery.body",
+            new ItemStack(Items.NETHER_STAR), "codex.mex.hint.mastery", 0));
         add(new CodexEntry("companion_vaultling", CodexCategory.COMPANIONS,
             "codex.mex.companion.vaultling.title", "codex.mex.companion.vaultling.body",
             new ItemStack(MexItems.VAULT_CORE.get()), "codex.mex.hint.build_machine", 0));

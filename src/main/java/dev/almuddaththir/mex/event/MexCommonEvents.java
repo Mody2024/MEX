@@ -26,6 +26,11 @@ public final class MexCommonEvents {
     /** Intercepts melee damage so MEX weapons resolve their own strike once. */
     @SubscribeEvent
     public static void onLivingAttack(LivingAttackEvent event) {
+        if (dev.almuddaththir.mex.util.WeaponUtil.isResolvingStrike()) {
+            // This event was caused by MEX applying its own damage: let it through
+            // untouched instead of resolving a second strike inside the first.
+            return;
+        }
         if (!(event.getSource().getTrueSource() instanceof PlayerEntity)) {
             return;
         }
@@ -51,8 +56,10 @@ public final class MexCommonEvents {
             }
         }
         MexMeleeWeaponItem weapon = (MexMeleeWeaponItem) stack.getItem();
+        // The entity vanilla actually aimed at is passed in as a fallback so a swing
+        // never silently does nothing when it lands just outside the weapon's arc.
         MexMeleeWeaponItem.StrikeOutcome outcome = weapon.performStrike(player, player.world,
-            stack, 0.55F, true);
+            stack, 0.55F, true, event.getEntityLiving());
         if (outcome.hit) {
             player.getCooldownTracker().setCooldown(weapon, outcome.cooldown);
             if (outcome.damagedItem) {
@@ -60,6 +67,17 @@ public final class MexCommonEvents {
                     net.minecraft.inventory.EquipmentSlotType.MAINHAND));
             }
             CodexProgress.unlock(player, "weapon_" + weapon.getFamily().getId());
+        }
+        // Dual wielding: a one-handed MEX weapon in the off hand follows up.
+        ItemStack offHand = player.getHeldItemOffhand();
+        if (offHand.getItem() instanceof MexMeleeWeaponItem && !weapon.getFamily().isTwoHanded()) {
+            MexMeleeWeaponItem offWeapon = (MexMeleeWeaponItem) offHand.getItem();
+            MexMeleeWeaponItem.StrikeOutcome off = offWeapon.performOffHandStrike(
+                player, player.world, offHand, event.getEntityLiving());
+            if (off.hit) {
+                player.getCooldownTracker().setCooldown(offWeapon, off.cooldown);
+                CodexProgress.unlock(player, "weapon_" + offWeapon.getFamily().getId());
+            }
         }
         // The vanilla application is replaced by the MEX resolution above.
         event.setCanceled(true);
@@ -117,6 +135,12 @@ public final class MexCommonEvents {
         dev.almuddaththir.mex.quest.QuestManager.progress(player,
             dev.almuddaththir.mex.quest.Quest.ObjectiveType.KILL, id, 1);
         CodexProgress.unlock(player, "creature_" + id);
+        // Kills with a MEX weapon teach that weapon line fastest.
+        if (player.getHeldItemMainhand().getItem() instanceof MexMeleeWeaponItem) {
+            dev.almuddaththir.mex.weapon.WeaponMastery.award(player,
+                ((MexMeleeWeaponItem) player.getHeldItemMainhand().getItem()).getFamily(),
+                dev.almuddaththir.mex.entity.BossArchetypes.isBoss(id) ? 60 : 12);
+        }
         if (dev.almuddaththir.mex.entity.BossArchetypes.isBoss(id)) {
             dev.almuddaththir.mex.quest.QuestManager.progress(player,
                 dev.almuddaththir.mex.quest.Quest.ObjectiveType.BOSS, id, 1);

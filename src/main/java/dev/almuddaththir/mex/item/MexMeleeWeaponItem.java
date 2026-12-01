@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import dev.almuddaththir.mex.registry.MexEnchantments;
 import dev.almuddaththir.mex.util.WeaponUtil;
+import dev.almuddaththir.mex.weapon.WeaponMastery;
 import dev.almuddaththir.mex.weapon.WeaponFamily;
 import dev.almuddaththir.mex.weapon.WeaponStats;
 import java.util.List;
@@ -173,6 +174,20 @@ public class MexMeleeWeaponItem extends SwordItem {
      */
     public StrikeOutcome performStrike(PlayerEntity player, World world, ItemStack stack,
                                        float charge, boolean swingAttack) {
+        return performStrike(player, world, stack, charge, swingAttack, null);
+    }
+
+    /**
+     * Resolves a strike on the logical server.
+     *
+     * @param charge 0..1 charged power from the use animation
+     * @param swingAttack true when this comes from a vanilla melee swing
+     * @param fallbackTarget the entity vanilla aimed at, used when the forward cone
+     *        misses it (a swing should never silently do nothing)
+     */
+    public StrikeOutcome performStrike(PlayerEntity player, World world, ItemStack stack,
+                                       float charge, boolean swingAttack,
+                                       @Nullable LivingEntity fallbackTarget) {
         WeaponStats stats = getStats(stack);
         float swingMomentum = 1.0F;
         if (player.isSprinting()) {
@@ -186,9 +201,10 @@ public class MexMeleeWeaponItem extends SwordItem {
             charge = Math.max(charge, 0.35F);
         }
 
+        int mastery = WeaponMastery.getLevel(player, family);
         float cooldownScalar = player.getCooledAttackStrength(0.5F);
         if (cooldownScalar < 0.55F) {
-            return new StrikeOutcome(false, Math.max(4, stats.cooldownTicks / 2), false);
+            return new StrikeOutcome(false, scaledCooldown(stats, mastery, 2), false);
         }
 
         double reach = stats.reach + (charge * 0.55D);
@@ -197,6 +213,13 @@ public class MexMeleeWeaponItem extends SwordItem {
         boolean hitAny = false;
         for (LivingEntity target : targets) {
             applyStrikeToTarget(player, target, stats, charge, swingMomentum);
+            hitAny = true;
+        }
+        if (!hitAny && fallbackTarget != null && fallbackTarget.isAlive()
+            && player.canAttack(fallbackTarget)
+            && player.getDistanceSq(fallbackTarget) <= reach * reach * 1.2D) {
+            applyStrikeToTarget(player, fallbackTarget, stats, charge, swingMomentum);
+            targets = java.util.Collections.singletonList(fallbackTarget);
             hitAny = true;
         }
 
@@ -222,10 +245,12 @@ public class MexMeleeWeaponItem extends SwordItem {
                 net.minecraft.particles.ParticleTypes.CRIT, 6, 0.35D, 0.14D);
         }
 
-        float baseDamage = (float) stats.attackDamage * (0.72F + 0.48F * charge) * swingMomentum;
-        float damage = baseDamage * (hitAny ? 1.0F : 0.0F);
         double exhaustion = stats.exhaustion * (0.55D + 0.45D * charge) + (hitAny ? 0.0D : 0.05D);
-        player.addExhaustion((float) exhaustion);
+        player.addExhaustion((float) (exhaustion
+            * WeaponMastery.exhaustionMultiplier(mastery)));
+        if (hitAny) {
+            WeaponMastery.award(player, family, 3 + (int) Math.round(charge * 4.0F));
+        }
 
         int lungeLevel = EnchantmentHelper.getEnchantmentLevel(MexEnchantments.LUNGE.get(), stack);
         if (lungeLevel > 0 && (hitAny || family.isPolearm())) {
@@ -241,7 +266,55 @@ public class MexMeleeWeaponItem extends SwordItem {
             world.playSound(null, player.getPosition(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP,
                 SoundCategory.PLAYERS, 0.45F, 1.3F);
         }
-        return new StrikeOutcome(hitAny, stats.cooldownTicks, hitAny);
+        return new StrikeOutcome(hitAny, scaledCooldown(stats, mastery, 1), hitAny);
+    }
+
+    private static int scaledCooldown(WeaponStats stats, int mastery, int divisor) {
+        int ticks = divisor <= 1 ? stats.cooldownTicks : Math.max(1, stats.cooldownTicks / divisor);
+        return Math.max(2, Math.round(ticks * WeaponMastery.cooldownMultiplier(mastery)));
+    }
+
+    /**
+     * Dual wielding: a one-handed MEX weapon in the off hand follows up a main-hand
+     * strike with a faster, weaker blow of its own. Two-handed families never get an
+     * off-hand follow-up, and an off-hand strike never triggers another one.
+     */
+    public StrikeOutcome performOffHandStrike(PlayerEntity player, World world, ItemStack offHand,
+                                              @Nullable LivingEntity intended) {
+        if (!(offHand.getItem() instanceof MexMeleeWeaponItem) || family.isTwoHanded()) {
+            return new StrikeOutcome(false, 0, false);
+        }
+        MexMeleeWeaponItem offWeapon = (MexMeleeWeaponItem) offHand.getItem();
+        if (offWeapon.family.isTwoHanded() || offWeapon.family.isThrown()) {
+            return new StrikeOutcome(false, 0, false);
+        }
+        if (player.getCooldownTracker().hasCooldown(offWeapon)) {
+            return new StrikeOutcome(false, 0, false);
+        }
+        WeaponStats stats = offWeapon.getStats(offHand);
+        double reach = stats.reach + 0.2D;
+        float arcCos = (float) Math.cos(Math.toRadians(30.0D));
+        List<LivingEntity> targets = WeaponUtil.collectTargetsInCone(player, reach, arcCos);
+        if (targets.isEmpty() && intended != null && intended.isAlive()
+            && player.getDistanceSq(intended) <= reach * reach * 1.2D) {
+            targets = java.util.Collections.singletonList(intended);
+        }
+        boolean hitAny = false;
+        for (LivingEntity target : targets) {
+            float damage = (float) (stats.attackDamage * 0.40D)
+                * WeaponMastery.damageMultiplier(WeaponMastery.getLevel(player, offWeapon.family));
+            WeaponUtil.applyWeaponDamage(player, target, damage, stats.armorPenetration * 0.8D,
+                stats.stagger * 0.6D, (float) stats.attackDamage, family.getKnockback() * 0.4F,
+                player.world.rand);
+            hitAny = true;
+        }
+        int mastery = WeaponMastery.getLevel(player, offWeapon.family);
+        if (hitAny) {
+            WeaponMastery.award(player, offWeapon.family, 2);
+            offHand.damageItem(1, player,
+                entity -> entity.sendBreakAnimation(net.minecraft.inventory.EquipmentSlotType.OFFHAND));
+        }
+        return new StrikeOutcome(hitAny, scaledCooldown(stats, mastery, 2), hitAny);
     }
 
     private void applyStrikeToTarget(PlayerEntity player, LivingEntity target, WeaponStats stats,
@@ -255,7 +328,8 @@ public class MexMeleeWeaponItem extends SwordItem {
         boolean crit = precision || player.world.rand.nextFloat() < stats.critChance;
 
         float damage = (float) (stats.attackDamage * (0.72F + 0.48F * charge) * momentum
-            * dev.almuddaththir.mex.MexConfig.COMMON.weaponDamageScale.get());
+            * dev.almuddaththir.mex.MexConfig.COMMON.weaponDamageScale.get()
+            * WeaponMastery.damageMultiplier(WeaponMastery.getLevel(player, family)));
         if (crit) {
             damage *= 1.45F;
         }

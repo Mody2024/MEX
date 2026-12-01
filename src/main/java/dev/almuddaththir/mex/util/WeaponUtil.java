@@ -21,7 +21,20 @@ import net.minecraft.world.World;
  * methods to decide damage.</p>
  */
 public final class WeaponUtil {
+    /**
+     * Re-entrancy guard. Applying MEX damage calls {@code LivingEntity#attackEntityFrom},
+     * which fires another {@code LivingAttackEvent} with the same player as the source.
+     * The combat handler must ignore those nested events, otherwise the first weapon hit
+     * recurses until the stack overflows.
+     */
+    private static final ThreadLocal<int[]> STRIKE_DEPTH = ThreadLocal.withInitial(() -> new int[1]);
+
     private WeaponUtil() {
+    }
+
+    /** True while MEX is applying its own damage and must not resolve the event again. */
+    public static boolean isResolvingStrike() {
+        return STRIKE_DEPTH.get()[0] > 0;
     }
 
     /**
@@ -70,6 +83,20 @@ public final class WeaponUtil {
                                                  float rawDamage, double armorPen, double stagger,
                                                  float baseWeaponDamage, float knockback,
                                                  Random random) {
+        int[] depth = STRIKE_DEPTH.get();
+        depth[0]++;
+        try {
+            return applyWeaponDamage0(attacker, target, rawDamage, armorPen, stagger,
+                baseWeaponDamage, knockback, random);
+        } finally {
+            depth[0]--;
+        }
+    }
+
+    private static StrikeResult applyWeaponDamage0(PlayerEntity attacker, LivingEntity target,
+                                                   float rawDamage, double armorPen, double stagger,
+                                                   float baseWeaponDamage, float knockback,
+                                                   Random random) {
         float mainDamage = (float) (rawDamage * (1.0D - armorPen * 0.55D));
         boolean applied = target.attackEntityFrom(DamageSource.causePlayerDamage(attacker), mainDamage);
         if (!applied) {

@@ -86,6 +86,10 @@ public final class QuestRegistry {
             Arrays.asList(o(ObjectiveType.MACHINE_USE, "salvage", 5)),
             Arrays.asList("first_weapon"), "mex:steel_nugget", 6, "machine_salvage", false));
 
+        add(new Quest("master_at_arms", Kind.SIDE, 6,
+            Arrays.asList(o(ObjectiveType.CUSTOM, "mastery_level_5", 1)),
+            Arrays.asList("first_weapon"), "mex:weapon_head", 4, "weapon_mastery", false));
+
         add(new Quest("runic_inscription", Kind.CRAFTING, 5,
             Arrays.asList(o(ObjectiveType.MACHINE_USE, "rune", 2), o(ObjectiveType.CRAFT, "diamond_dagger", 1)),
             Arrays.asList("tempered_edge"), "mex:weapon_attachment", 2, "machine_rune", false));

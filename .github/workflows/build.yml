@@ -52,6 +52,9 @@ jobs:
         run: |
           set -o pipefail
           ./gradlew --no-daemon clean build --stacktrace --console=plain 2>&1 | tee build-log.txt
+      - name: Verify unit tests executed and passed
+        if: success()
+        run: python3 tools/test_report.py
       - name: Publish errors as annotations and issue
         if: failure()
         shell: bash
