@@ -49,3 +49,6 @@ jar {
         ])
     }
 }
+
+// Required with ForgeGradle 5: remap MCP names to SRG so the JAR runs in a production Forge install.
+jar.finalizedBy('reobfJar')

@@ -3,7 +3,7 @@
 The full vision is larger than one safe, testable change. Work is organized into playable systems, not arbitrary percentage claims.
 
 ## Engineering foundation
-- [x] Forge 1.16.5 / Java 8 project configuration
+- [~] Forge 1.16.5 / Java 8 project configuration (fixed in branch mex/phase1-build-stabilization; unverified until CI is green)
 - [x] Mod bootstrap and deferred item registry
 - [x] First material-tier spear set
 - [x] Initial Forge ingot tags
