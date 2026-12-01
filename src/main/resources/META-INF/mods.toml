@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[36,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="mex"
+version="${file.jarVersion}"
+displayName="MEX - Minecraft Expanded"
+authors="Almuddaththir"
+description='''
+MEX expands Minecraft with modular weapons, machines, exploration, creatures and progression.
+'''
+
+[[dependencies.mex]]
+modId="forge"
+mandatory=true
+versionRange="[36.2.0,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.mex]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.16.5]"
+ordering="NONE"
+side="BOTH"
