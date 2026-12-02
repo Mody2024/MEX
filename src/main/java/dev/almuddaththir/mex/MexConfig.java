@@ -49,8 +49,10 @@ public final class MexConfig {
                 .define("spawnCreatures", true);
             creatureSpawnWeight = builder.comment("Multiplier applied to MEX spawn weights (0 disables).")
                 .defineInRange("creatureSpawnWeight", 1, 0, 10);
-            bossesEnabled = builder.comment("Allow bosses to be spawned by dungeons.")
+            bossesEnabled = builder.comment("Allow bosses to be spawned by dungeons and dormant ruins.")
                 .define("bossesEnabled", true);
+            generateBossRuins = builder.comment("Generate rare dormant boss ruins on the Overworld surface.")
+                .define("generateBossRuins", true);
             builder.pop();
 
             builder.comment("Combat tuning.").push("combat");
