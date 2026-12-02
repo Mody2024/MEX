@@ -37,6 +37,11 @@ public final class MexBlocks {
     public static final RegistryObject<Block> ALLOY = machine("alloy", AlloyBlock::new);
     public static final RegistryObject<Block> PROCESSOR = machine("processor", ProcessorBlock::new);
     public static final RegistryObject<Block> DUMMY = machine("dummy", DummyBlock::new);
+    public static final RegistryObject<Block> VAULT_STATION = BLOCKS.register("vault_station", dev.almuddaththir.mex.block.VaultStationBlock::new);
+    static {
+        MexItems.ITEMS.register("vault_station", () -> new BlockItem(VAULT_STATION.get(),
+            new Item.Properties().group(ItemGroup.DECORATIONS)));
+    }
     public static final RegistryObject<Block> DORMANT_ALTAR = BLOCKS.register("dormant_altar",
         dev.almuddaththir.mex.block.DormantBossAltarBlock::new);
     static {
