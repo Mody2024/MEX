@@ -13,8 +13,8 @@ import zlib
 SOURCE = "src/main/java/dev/almuddaththir/mex/entity/MobArchetypes.java"
 OUTPUT = "src/generated/resources/assets/mex/textures/entity"
 PATTERN = re.compile(
-    r'new MobArchetype\\("([^"]+)"(.*?),\\s*(0x[0-9a-fA-F]+),'
-    r'\\s*(0x[0-9a-fA-F]+),\\s*"([^"]+)"\\)',
+    r'new MobArchetype\("([^"]+)"(.*?),\s*(0x[0-9a-fA-F]+),'
+    r'\s*(0x[0-9a-fA-F]+),\s*"([^"]+)"\)',
     re.DOTALL,
 )
 
@@ -46,7 +46,7 @@ def make_texture(name, primary, accent, shape):
         rows.append(bytes(row))
     raw = b"".join(rows)
     header = struct.pack(">IIBBBBB", 64, 64, 8, 6, 0, 0, 0)
-    return (b"\\x89PNG\\r\\n\\x1a\\n" + png_chunk(b"IHDR", header)
+    return (b"\x89PNG\r\n\x1a\n" + png_chunk(b"IHDR", header)
             + png_chunk(b"IDAT", zlib.compress(raw, 9)) + png_chunk(b"IEND", b""))
 
 
