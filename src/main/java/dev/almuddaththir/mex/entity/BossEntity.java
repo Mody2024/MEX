@@ -188,8 +188,8 @@ public class BossEntity extends MexCreatureEntity {
             return;
         }
         java.util.List<PlayerEntity> recipients = new java.util.ArrayList<>();
-        for (java.util.UUID id : contributors) {
-            PlayerEntity player = this.world.getPlayerByUuid(id);
+        for (java.util.UUID contributorId : contributors) {
+            PlayerEntity player = this.world.getPlayerByUuid(contributorId);
             if (player != null && player.isAlive() && !player.isSpectator() && !player.isCreative()) {
                 recipients.add(player);
             }
