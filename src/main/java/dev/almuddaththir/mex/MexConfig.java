@@ -31,7 +31,8 @@ public final class MexConfig {
         public final ForgeConfigSpec.BooleanValue generateDungeons;
         public final ForgeConfigSpec.BooleanValue spawnCreatures;
         public final ForgeConfigSpec.IntValue creatureSpawnWeight;
-        public final ForgeConfigSpec.BooleanValue bossesEnabled;\n        public final ForgeConfigSpec.BooleanValue generateBossRuins;
+        public final ForgeConfigSpec.BooleanValue bossesEnabled;
+        public final ForgeConfigSpec.BooleanValue generateBossRuins;
         public final ForgeConfigSpec.BooleanValue weaponDurability;
         public final ForgeConfigSpec.DoubleValue weaponDamageScale;
         public final ForgeConfigSpec.BooleanValue lungeEnabled;
