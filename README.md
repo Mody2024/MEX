@@ -52,12 +52,13 @@ and refuses to publish anything that does not produce a valid reobfuscated JAR.
 
 Everything listed in `docs/FEATURES.md` is implemented and compiles into the shipped JAR.
 It has **not** been through a long manual play-test on a real client — see
-[docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) for the concrete open items. Bug reports
+[`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md) for the concrete open items. Bug reports
 about specific interactions are welcome.
 
 ## Compatibility principles
 
 - Forge capabilities and tags first; optional integrations must never become mandatory.
+- Lootr dungeon support uses vanilla chest loot tables and has no mandatory Lootr dependency.
 - Never assume every modded inventory or ore follows the same implementation.
 - Keep server gameplay authoritative and client rendering optional.
 - Avoid expensive per-tick scans and unnecessary particles.
