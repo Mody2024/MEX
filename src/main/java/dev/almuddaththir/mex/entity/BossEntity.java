@@ -25,6 +25,7 @@ public class BossEntity extends MexCreatureEntity {
         new ServerBossInfo(new StringTextComponent("MEX Boss"), BossInfo.Color.RED, BossInfo.Overlay.PROGRESS);
     private int phaseIndex;
     private int mechanicCooldown;
+    private final java.util.Set<java.util.UUID> contributors = new java.util.LinkedHashSet<>();
 
     public BossEntity(EntityType<? extends MexCreatureEntity> type, World world, String archetypeId) {
         super(type, world, archetypeId);
@@ -186,12 +187,18 @@ public class BossEntity extends MexCreatureEntity {
         if (reward == null || reward == net.minecraft.item.Items.AIR) {
             return;
         }
-        java.util.List<PlayerEntity> recipients = this.world.getEntitiesWithinAABB(
-            PlayerEntity.class, this.getBoundingBox().grow(48.0D),
-            player -> !player.isSpectator() && !player.isCreative());
-        if (recipients.isEmpty()) {
-            return;
+        java.util.List<PlayerEntity> recipients = new java.util.ArrayList<>();
+        for (java.util.UUID id : contributors) {
+            PlayerEntity player = this.world.getPlayerByUuid(id);
+            if (player != null && player.isAlive() && !player.isSpectator() && !player.isCreative()) {
+                recipients.add(player);
+            }
         }
+        if (recipients.isEmpty() && source.getTrueSource() instanceof PlayerEntity) {
+            PlayerEntity killer = (PlayerEntity) source.getTrueSource();
+            if (!killer.isSpectator() && !killer.isCreative()) recipients.add(killer);
+        }
+        if (recipients.isEmpty()) return;
         int base = archetype.dropMin + this.world.rand.nextInt(
             Math.max(1, archetype.dropMax - archetype.dropMin + 1));
         int count = Math.min(64, base + Math.max(0, looting));
@@ -210,7 +217,10 @@ public class BossEntity extends MexCreatureEntity {
         boolean result = super.attackEntityFrom(source, capped);
         if (result && !this.world.isRemote
             && source.getTrueSource() instanceof net.minecraft.entity.player.ServerPlayerEntity) {
-            this.bossInfo.addPlayer((net.minecraft.entity.player.ServerPlayerEntity) source.getTrueSource());
+            net.minecraft.entity.player.ServerPlayerEntity attacker =
+                (net.minecraft.entity.player.ServerPlayerEntity) source.getTrueSource();
+            contributors.add(attacker.getUniqueID());
+            this.bossInfo.addPlayer(attacker);
         }
         return result;
     }
@@ -231,12 +241,25 @@ public class BossEntity extends MexCreatureEntity {
     public void writeAdditional(CompoundNBT compound) {
         super.writeAdditional(compound);
         compound.putInt("MexPhase", phaseIndex);
+        net.minecraft.nbt.ListNBT contributorList = new net.minecraft.nbt.ListNBT();
+        for (java.util.UUID id : contributors) {
+            net.minecraft.nbt.CompoundNBT entry = new net.minecraft.nbt.CompoundNBT();
+            entry.putUniqueId("Id", id);
+            contributorList.add(entry);
+        }
+        compound.put("MexContributors", contributorList);
     }
 
     @Override
     public void readAdditional(CompoundNBT compound) {
         super.readAdditional(compound);
         phaseIndex = compound.getInt("MexPhase");
+        contributors.clear();
+        net.minecraft.nbt.ListNBT contributorList = compound.getList("MexContributors", 10);
+        for (int i = 0; i < contributorList.size(); i++) {
+            net.minecraft.nbt.CompoundNBT entry = contributorList.getCompound(i);
+            if (entry.hasUniqueId("Id")) contributors.add(entry.getUniqueId("Id"));
+        }
     }
 
     /** Phases are public data for the Codex and for boss-specific drops. */
