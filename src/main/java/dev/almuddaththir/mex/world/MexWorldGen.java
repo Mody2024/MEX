@@ -98,6 +98,10 @@ public final class MexWorldGen {
             return;
         }
 
+        if (dev.almuddaththir.mex.MexConfig.COMMON.generateBossRuins.get()
+                && dev.almuddaththir.mex.MexConfig.COMMON.bossesEnabled.get()) {
+            addSurface(generation, bossRuins);
+        }
         if (generateOres) {
             add(generation, copperOre);
             add(generation, tinOre);
