@@ -9,9 +9,10 @@ import net.minecraftforge.fml.ModList;
 /**
  * Optional integration detection.
  *
- * <p>Nothing here is required. Every integration is capability-based
- * ({@code IItemHandler}, {@code IEnergyStorage}) so unsupported inventories simply
- * fail safe instead of crashing. Mods that are absent are only logged at debug level.</p>
+ * <p>Nothing here is required. Inventory integrations use Forge capabilities and
+ * Lootr support is deliberately data-driven: MEX dungeon loot is assigned to vanilla
+ * chest tile entities through vanilla loot tables, allowing Lootr's 1.16.5 chest
+ * conversion to provide per-player inventories without a hard dependency or API link.</p>
  */
 public final class MexCompat {
     public static final String IRON_CHESTS = "ironchest";
@@ -21,6 +22,7 @@ public final class MexCompat {
     public static final String SOPHISTICATED_BACKPACKS = "sophisticatedbackpacks";
     public static final String MEKANISM = "mekanism";
     public static final String THERMAL = "thermal";
+    public static final String LOOTR = "lootr";
 
     private static final Map<String, Boolean> PRESENCE = new LinkedHashMap<>();
 
@@ -32,7 +34,11 @@ public final class MexCompat {
         check(SOPHISTICATED_BACKPACKS);
         check(MEKANISM);
         check(THERMAL);
+        check(LOOTR);
         Mex.LOGGER.info("MEX compatibility scan: {}", PRESENCE);
+        if (isLoaded(LOOTR)) {
+            Mex.LOGGER.info("Lootr detected: MEX dungeon chests use vanilla loot tables and are eligible for Lootr per-player loot conversion.");
+        }
     }
 
     private static void check(String modId) {
