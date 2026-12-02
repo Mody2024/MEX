@@ -5,6 +5,9 @@ system listed in `docs/FEATURES.md` is implemented, but the following are real g
 
 ## Verification gaps
 
+- **See `docs/AUDIT_2026-12-02.md`** for the repair log of this pass: what was broken, the
+  root cause, and what is still open.
+
 - **No manual client play-test has been recorded.** Everything has been verified by
   compilation, static content checks (`tools/asset_check.py`) and code review. Balance,
   feel, GUI layout and animation timing are untested by a human in-game.
