@@ -84,6 +84,9 @@ infinite-flight exploit, and every state change is validated on the server.
 - **9 themed dungeon sites** — Crypt, Forge, Hive, Rootway, Ashforge, Crystal, Drowned,
   Rift, Masterwork. Each builds a real room (walls, floor, pillars, air volume), a loot
   chest with its own loot table, a themed spawner, and a chance of a themed boss.
+- Dungeon chests remain vanilla loot-table chests, so Lootr's Forge 1.16.5 per-player
+  container conversion can preserve MEX's themed loot tables without a mandatory MEX
+  dependency on Lootr.
 
 ## Quests and Codex
 
@@ -100,7 +103,7 @@ infinite-flight exploit, and every state change is validated on the server.
 
 - Capability-based inventory interop (`IItemHandler`), Forge tags for materials, and
   optional-integration detection for Iron Chests, Storage Drawers, Backpacks, Curios,
-  Mekanism and Thermal. All integrations are optional; none is required.
+  Mekanism, Thermal and Lootr. All integrations are optional; none is required.
 - **Config** — `mex-common.toml` (ore/dungeon generation, creature spawning and weights,
   boss spawning, weapon durability, damage scale, lunge, summon cap) and
   `mex-client.toml` (particles, weapon trails, animated preview, preview refresh rate,
