@@ -41,7 +41,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          grep -E -A4 "error:|error;" build-log.txt | head -120 > errors.txt || true
+          if [ -f build-log.txt ]; then grep -E -A4 "error:|error;" build-log.txt | head -120 > errors.txt || true; else echo 'Build log was not created; failure occurred before Gradle build.' > errors.txt; fi
           # Emit annotations (visible through the API without downloadable logs)
           while IFS= read -r line; do
             line="${line//'%'/'%25'}"
@@ -59,7 +59,7 @@ jobs:
             echo '<details><summary>tail of log</summary>'
             echo ''
             echo '```'
-            tail -120 build-log.txt
+            if [ -f build-log.txt ]; then tail -120 build-log.txt; else echo 'No Gradle build log exists.'; fi
             echo '```'
             echo '</details>'
           } > issue-body.md
