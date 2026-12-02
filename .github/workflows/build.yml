@@ -108,6 +108,15 @@ jobs:
           MODELS=$(unzip -l "$JAR" | grep -c 'assets/mex/models/item/.*\.json' || true)
           cat SHA256SUMS.txt
           echo "::notice title=MEX jar::$NAME sha256=$HASH size=$SIZE models=$MODELS"
+          # The checksum must identify the sources, not the job. Rebuild from clean and
+          # require the same hash, so a published SHA-256 is actually meaningful.
+          ./gradlew --no-daemon clean build -x test --console=plain > /dev/null 2>&1
+          REBUILT=$(sha256sum "$JAR" | cut -d' ' -f1)
+          if [ "$REBUILT" != "$HASH" ]; then
+            echo "::error title=Non-reproducible JAR::first=$HASH rebuilt=$REBUILT"
+            exit 1
+          fi
+          echo "Reproducible build confirmed: $REBUILT"
           {
             echo "### MEX build verified"
             echo ""
