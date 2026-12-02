@@ -154,7 +154,12 @@ public class CreatureRenderer extends MobRenderer<MexCreatureEntity, CreatureRen
             } else {
                 cube(matrices, buffer, packedLight, packedOverlay, r, g, b, 0.5F, 1.0F, 0.4F, 0.0F, 0.0F, 0.0F);
             }
-            renderLocomotion(matrices, buffer, packedLight, packedOverlay);
+            // Avoid emitting four extra limb meshes for every visible mob every frame.
+            // Bosses are rare, so retain their animated silhouette while regular creatures
+            // use the lighter static limb silhouette for better FPS in modpacks.
+            if (dev.almuddaththir.mex.entity.BossArchetypes.isBoss(archetypeId)) {
+                renderLocomotion(matrices, buffer, packedLight, packedOverlay);
+            }
             renderSignature(matrices, buffer, packedLight, packedOverlay);
             renderIndividualSignature(matrices, buffer, packedLight, packedOverlay);
         }
