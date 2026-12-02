@@ -20,10 +20,10 @@ public class MexBossRuinFeature extends Feature<NoFeatureConfig> {
     @Override
     public boolean generate(ISeedReader reader, ChunkGenerator generator, Random random,
             BlockPos origin, NoFeatureConfig config) {
-        BlockPos ground = reader.getHeight(net.minecraft.world.gen.Heightmap.Type.WORLD_SURFACE_WG,
+        int groundY = reader.getHeight(net.minecraft.world.gen.Heightmap.Type.WORLD_SURFACE_WG,
             origin.getX(), origin.getZ());
-        if (ground.getY() < 62 || ground.getY() > 125) return false;
-        BlockPos center = new BlockPos(origin.getX(), ground.getY() - 1, origin.getZ());
+        if (groundY < 62 || groundY > 125) return false;
+        BlockPos center = new BlockPos(origin.getX(), groundY - 1, origin.getZ());
         int radius = 4;
         for (int x = -radius; x <= radius; x++) {
             for (int z = -radius; z <= radius; z++) {
