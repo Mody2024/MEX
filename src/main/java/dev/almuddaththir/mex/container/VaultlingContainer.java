@@ -21,26 +21,28 @@ import net.minecraft.item.ItemStack;
 public class VaultlingContainer extends Container {
     private static final int ROWS = 4;
     private final IInventory vaultInventory;
+    private final int vaultlingEntityId;
     @Nullable
     private final VaultlingEntity vaultling;
 
     /** Server-side constructor. */
     public VaultlingContainer(int id, PlayerInventory playerInventory, VaultlingEntity vaultling) {
-        this(id, playerInventory, new Inventory(vaultling.getSlotCount()), vaultling);
+        this(id, playerInventory, new Inventory(vaultling.getSlotCount()), vaultling, vaultling.getEntityId());
         for (int i = 0; i < Math.min(vaultling.getSlotCount(), vaultInventory.getSizeInventory()); i++) {
             vaultInventory.setInventorySlotContents(i, vaultling.getInventory().get(i));
         }
     }
 
     /** Client-side constructor. */
-    public VaultlingContainer(int id, PlayerInventory playerInventory, int size) {
-        this(id, playerInventory, new Inventory(Math.max(9, size)), null);
+    public VaultlingContainer(int id, PlayerInventory playerInventory, int size, int entityId) {
+        this(id, playerInventory, new Inventory(Math.max(9, size)), null, entityId);
     }
 
     private VaultlingContainer(int id, PlayerInventory playerInventory, IInventory inventory,
-                               @Nullable VaultlingEntity vaultling) {
+                               @Nullable VaultlingEntity vaultling, int entityId) {
         super(MexContainers.VAULTLING.get(), id);
         this.vaultInventory = inventory;
+        this.vaultlingEntityId = entityId;
         this.vaultling = vaultling;
         inventory.openInventory(playerInventory.player);
 
@@ -118,6 +120,8 @@ public class VaultlingContainer extends Container {
         }
         return copy;
     }
+
+    public int getVaultlingEntityId() { return vaultlingEntityId; }
 
     public IInventory getVaultInventory() {
         return vaultInventory;
