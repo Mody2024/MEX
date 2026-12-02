@@ -61,10 +61,10 @@ Grapple anchors with visible tether, pull, swing and zipline travel, range/cable
 twin anchors and safety braking. Motion is impulse-based with caps, so there is no
 infinite-flight exploit, and every state change is validated on the server.
 
-## Creatures (30) and bosses (11)
+## Creatures (40 archetypes, including 11 bosses)
 
-- **Roster** — 30 distinct creatures across Overworld surface, caves, Nether and End, with
-  individual stats, silhouettes, palettes, drops and biome assignments.
+- **Roster** — 40 archetypes across Overworld surface, caves, Nether and End, including 11
+  bosses, with individual stats, procedural silhouettes, palettes, drops and biome assignments.
 - **AI behaviours** (all real implementations, not reskins): `MELEE`, `RANGED` (fires
   `MexBoltEntity` projectiles), `LEAPER` (pounce with windup and impulse), `BURROWER`
   (submerge, relocate, erupt), `SUMMONER` (capped summons with cooldown), `TANK`,
@@ -108,7 +108,8 @@ infinite-flight exploit, and every state change is validated on the server.
   boss spawning, weapon durability, damage scale, lunge, summon cap) and
   `mex-client.toml` (particles, weapon trails, animated preview, preview refresh rate,
   boss bars). Every performance-relevant effect is toggleable.
-- Low-poly entity rendering from a shared vertex-coloured model (no per-mob baked models),
+- Low-poly entity rendering from a shared vertex-coloured procedural model with archetype-specific
+  silhouette details and body-family gait animation (no per-mob baked models),
   server-only ticking for AI and machines, and cheap `metadata`-free client rendering.
 - Dedicated-server safe: all gameplay resolution is server-authoritative and client code is
   confined to `client/**` and guarded by client-only setup events.
