@@ -59,8 +59,15 @@ public class MexMachineBlock extends HorizontalBlock {
         TileEntity tile = world.getTileEntity(pos);
         if (tile instanceof INamedContainerProvider) {
             if (player instanceof ServerPlayerEntity) {
+                // The client container has no tile reference, so announce the real slot
+                // count (and keep the position for compatibility) in the open-GUI buffer.
+                int slots = tile instanceof TileMachineBase
+                    ? ((TileMachineBase) tile).getItems().size() : 0;
                 NetworkHooks.openGui((ServerPlayerEntity) player,
-                    (INamedContainerProvider) tile, pos);
+                    (INamedContainerProvider) tile, buffer -> {
+                        buffer.writeBlockPos(pos);
+                        buffer.writeVarInt(slots);
+                    });
             }
             return ActionResultType.CONSUME;
         }

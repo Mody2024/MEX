@@ -33,18 +33,24 @@ public final class MachineRecipeType {
         this.experience = experience;
     }
 
+    /**
+     * Matches item type and the required input amount. A recipe with no second
+     * ingredient requires the secondary slot to be empty so one-input recipes cannot
+     * silently consume a different item from that slot.
+     */
     public boolean matches(ItemStack slotA, ItemStack slotB) {
         if (!matchesOne(slotA, inputA)) {
             return false;
         }
         if (inputB.isEmpty()) {
-            return true;
+            return slotB.isEmpty();
         }
         return matchesOne(slotB, inputB);
     }
 
     private static boolean matchesOne(ItemStack stack, ItemStack expected) {
-        return !stack.isEmpty() && stack.getItem() == expected.getItem();
+        return !stack.isEmpty() && stack.getItem() == expected.getItem()
+            && stack.getCount() >= expected.getCount();
     }
 
     public ItemStack createOutput(int quality) {

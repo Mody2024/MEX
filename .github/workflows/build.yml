@@ -35,13 +35,20 @@ jobs:
         run: |
           set -o pipefail
           ./gradlew --no-daemon clean build --stacktrace --console=plain 2>&1 | tee build-log.txt
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ github.sha }}
+          path: build-log.txt
+          if-no-files-found: ignore
       - name: Publish errors as annotations and issue
         if: failure()
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -f build-log.txt ]; then grep -E -A4 "error:|error;" build-log.txt | head -120 > errors.txt || true; else echo 'Build log was not created; failure occurred before Gradle build.' > errors.txt; fi
+          if [ -f build-log.txt ]; then grep -E -A6 "error:|error;" build-log.txt | head -200 > errors.txt || true; else echo 'Build log was not created; failure occurred before Gradle build.' > errors.txt; fi
           # Emit annotations (visible through the API without downloadable logs)
           while IFS= read -r line; do
             line="${line//'%'/'%25'}"
@@ -89,6 +96,51 @@ jobs:
           MODEL_COUNT=$(unzip -l "$JAR" | grep -c 'assets/mex/models/item/.*\.json' || true)
           echo "item models in JAR: $MODEL_COUNT"
           test "$MODEL_COUNT" -ge 200
+      - name: Write checksums and build summary
+        if: success()
+        shell: bash
+        run: |
+          JAR=$(ls build/libs/MEX-*.jar | grep -v -e sources -e slim | head -n1)
+          NAME=$(basename "$JAR")
+          # Digest over the unpacked entries. Zip headers carry timestamps that ForgeGradle
+          # rewrites, so the file hash changes per run; this digest identifies the content.
+          content_digest() {
+            local jar="$1"
+            local tmp
+            tmp=$(mktemp -d)
+            unzip -q "$jar" -d "$tmp"
+            ( cd "$tmp" && find . -type f -print0 | sort -z | xargs -0 sha256sum ) \
+              | sed "s| \./| |" > "$tmp.manifest"
+            sha256sum "$tmp.manifest" | cut -d' ' -f1
+            rm -rf "$tmp" "$tmp.manifest"
+          }
+          HASH=$(sha256sum "$JAR" | cut -d' ' -f1)
+          CONTENT=$(content_digest "$JAR")
+          SIZE=$(stat -c%s "$JAR")
+          MODELS=$(unzip -l "$JAR" | grep -c 'assets/mex/models/item/.*\.json' || true)
+          printf '%s  %s\n' "$CONTENT" "$NAME" > SHA256SUMS.txt
+          printf 'file-sha256 %s  %s\n' "$HASH" "$NAME" >> SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          echo "::notice title=MEX jar::$NAME content-sha256=$CONTENT size=$SIZE models=$MODELS"
+          {
+            echo "### MEX build verified"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Commit | $GITHUB_SHA |"
+            echo "| File | $NAME |"
+            echo "| Size | $SIZE bytes |"
+            echo "| Content SHA-256 | $CONTENT |"
+            echo "| Item models | $MODELS |"
+            echo ""
+            echo "The content digest is taken over the sorted, unpacked jar entries, so it"
+            echo "identifies the build content rather than one job's zip timestamps."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: MEX-checksum
+          path: SHA256SUMS.txt
       - name: Publish GitHub release
         if: success() && startsWith(github.ref, 'refs/tags/v')
         shell: bash
@@ -102,11 +154,13 @@ jobs:
           Built and verified by GitHub Actions run ${GITHUB_RUN_ID}. The JAR in this release
           passed JAR-content verification (reobfuscation, assets, classes).
 
-          Feature list: docs/FEATURES.md · Known issues: docs/KNOWN_ISSUES.md · Testing: docs/TESTING.md"
-          gh release create "$TAG" "$JAR" \
+          Feature list: docs/FEATURES.md · Known issues: docs/KNOWN_ISSUES.md · Testing: docs/TESTING.md
+
+          Content SHA-256: $(head -n1 SHA256SUMS.txt | cut -d' ' -f1)"
+          gh release create "$TAG" "$JAR" SHA256SUMS.txt \
             --title "MEX ${TAG}" \
             --notes "$NOTES" \
-            --target "$GITHUB_SHA" || gh release upload "$TAG" "$JAR" --clobber
+            --target "$GITHUB_SHA" || gh release upload "$TAG" "$JAR" SHA256SUMS.txt --clobber
       - uses: actions/upload-artifact@v4
         if: success()
         with:

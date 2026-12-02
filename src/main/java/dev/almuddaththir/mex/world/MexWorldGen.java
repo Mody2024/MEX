@@ -94,6 +94,11 @@ public final class MexWorldGen {
         boolean generateDungeons = dev.almuddaththir.mex.MexConfig.COMMON.generateDungeons.get();
 
         if (event.getCategory() == Biome.Category.THEEND) {
+            // The rift dungeon is the only way to reach rift_monarch and rift_guardian,
+            // so it has to exist in the End; unrelated overworld features stay out.
+            if (generateDungeons) {
+                add(generation, DUNGEONS.get("rift"));
+            }
             return;
         }
         if (event.getCategory() == Biome.Category.NETHER) {
@@ -103,6 +108,7 @@ public final class MexWorldGen {
             }
             if (generateDungeons) {
                 add(generation, DUNGEONS.get("ashforge"));
+                add(generation, DUNGEONS.get("hive"));
             }
             return;
         }
@@ -117,11 +123,20 @@ public final class MexWorldGen {
             add(generation, deepCopperOre);
         }
         if (generateDungeons) {
-            String[] overworld = { "crypt", "forge", "hive", "rootway", "crystal", "masterwork" };
-            int index = Math.floorMod(event.getName() == null ? 0 : event.getName().hashCode(),
-                overworld.length);
-            add(generation, DUNGEONS.get(overworld[index]));
-            add(generation, DUNGEONS.get(overworld[(index + 3) % overworld.length]));
+            // Ocean biomes get the drowned ruin so drowned_sovereign and its themed ruin
+            // are reachable; every other overworld biome draws from the land themes.
+            String theme = "crypt";
+            if (event.getCategory() == Biome.Category.OCEAN
+                    || event.getCategory() == Biome.Category.BEACH) {
+                theme = "drowned";
+            } else {
+                String[] overworld = { "crypt", "forge", "rootway", "crystal", "masterwork",
+                    "rift_cavern", "astral" };
+                int index = Math.floorMod(event.getName() == null ? 0 : event.getName().hashCode(),
+                    overworld.length);
+                theme = overworld[index];
+            }
+            add(generation, DUNGEONS.get(theme));
         }
     }
 

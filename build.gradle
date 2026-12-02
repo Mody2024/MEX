@@ -52,3 +52,53 @@ jar {
 
 // Required with ForgeGradle 5: remap MCP names to SRG so the JAR runs in a production Forge install.
 jar.finalizedBy('reobfJar')
+
+// Debug helper: dumps MCP method signatures from the Forge compile classpath.
+// Not part of normal builds; used by .github/workflows/inspect.yml.
+task dumpMcpMethods {
+    doLast {
+        def out = new File(buildDir, "mcp-methods.txt")
+        def classes = [
+            "net.minecraft.entity.Entity",
+            "net.minecraft.entity.MobEntity",
+            "net.minecraft.entity.AgeableEntity",
+            "net.minecraft.entity.passive.AnimalEntity",
+            "net.minecraft.entity.passive.TameableEntity",
+            "net.minecraft.entity.monster.MonsterEntity",
+            "net.minecraft.tileentity.TileEntity",
+            "net.minecraft.entity.player.PlayerEntity",
+            "net.minecraft.world.IWorld",
+            "net.minecraft.world.ISeedReader",
+            "net.minecraft.world.gen.feature.Feature"
+        ]
+        def target = null
+        for (f in configurations.compileClasspath.files) {
+            if (!f.name.endsWith(".jar") || !f.exists()) continue
+            def z = new java.util.zip.ZipFile(f)
+            try {
+                if (z.getEntry("net/minecraft/entity/MobEntity.class") != null) { target = f; break }
+            } finally { z.close() }
+        }
+        def sb = new StringBuilder()
+        sb.append("CLASSPATH JAR: ").append(target).append("\n")
+        if (target != null) {
+            def javap = new File(System.getProperty("java.home")).getParentFile().toPath().resolve("bin/javap").toString()
+            def cmd = [javap, "-p", "-classpath", target.absolutePath] + classes
+            def proc = cmd.execute()
+            proc.waitFor()
+            sb.append(proc.in.text)
+            sb.append("\nSTDERR:\n").append(proc.err.text)
+        }
+        out.text = sb.toString()
+        println "Wrote " + out
+    }
+}
+
+// Reproducible archives: identical sources must produce an identical JAR, otherwise a
+// published SHA-256 identifies one job's timestamps rather than the actual build.
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    dirMode = 0755
+    fileMode = 0644
+}

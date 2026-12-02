@@ -1,0 +1,23 @@
+name: Inspect MCP methods
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ 'arena/**' ]
+    paths: [ '.github/workflows/inspect.yml', 'build.gradle' ]
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+      - name: Dump MCP signatures
+        run: ./gradlew --no-daemon dumpMcpMethods --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mcp-methods
+          path: build/mcp-methods.txt
