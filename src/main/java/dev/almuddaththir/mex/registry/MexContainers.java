@@ -29,7 +29,8 @@ public final class MexContainers {
     public static final RegistryObject<ContainerType<VaultlingContainer>> VAULTLING =
         CONTAINERS.register("vaultling", () -> IForgeContainerType.create((windowId, inv, data) -> {
             int size = data.readVarInt();
-            return new VaultlingContainer(windowId, inv, size);
+            int entityId = data.readVarInt();
+            return new VaultlingContainer(windowId, inv, size, entityId);
         }));
 
     public static final RegistryObject<ContainerType<FoundryContainer>> FOUNDRY =
