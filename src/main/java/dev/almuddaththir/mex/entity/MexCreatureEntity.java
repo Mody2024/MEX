@@ -51,6 +51,9 @@ public class MexCreatureEntity extends MonsterEntity {
         if (archetype != null) {
             this.experienceValue = archetype.experience;
             applyArchetypeStats(archetype);
+            // MobEntity invokes the virtual registerGoals() during super construction,
+            // before archetypeId is assigned. Register again now that archetype data exists.
+            registerGoals();
         }
     }
 
