@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "EGE",
+    "GVG",
+    "EGE"
+  ],
+  "key": {
+    "E": {
+      "item": "minecraft:echo_shard"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "V": {
+      "item": "mex:vault_core"
+    }
+  },
+  "result": {
+    "item": "mex:boss_seal",
+    "count": 1
+  }
+}
