@@ -33,6 +33,15 @@ public enum DungeonTheme {
     RIFT("rift", "rift_wraith", "rift_monarch",
         Blocks.OBSIDIAN.getDefaultState(), Blocks.CRYING_OBSIDIAN.getDefaultState(),
         Blocks.END_ROD.getDefaultState(), "chests/mex_rift"),
+    // The rift theme above is End-only, which left rift_guardian unreachable; this
+    // cavern variant carries that boss family into the overworld depths.
+    RIFT_CAVERN("rift_cavern", "voidling", "rift_guardian",
+        Blocks.OBSIDIAN.getDefaultState(), Blocks.BLACKSTONE.getDefaultState(),
+        Blocks.END_ROD.getDefaultState(), "chests/mex_rift"),
+    // Astral Engine has no other dungeon or altar path; the crystal caverns suit it.
+    ASTRA("astral", "crystal_crawler", "astral_engine",
+        Blocks.POLISHED_DIORITE.getDefaultState(), Blocks.DIORITE.getDefaultState(),
+        Blocks.SEA_LANTERN.getDefaultState(), "chests/mex_crystal"),
     MASTERWORK("masterwork", "forge_sentinel", "the_first_smith",
         Blocks.POLISHED_BLACKSTONE_BRICKS.getDefaultState(), Blocks.BLACKSTONE.getDefaultState(),
         Blocks.GOLD_BLOCK.getDefaultState(), "chests/mex_masterwork");

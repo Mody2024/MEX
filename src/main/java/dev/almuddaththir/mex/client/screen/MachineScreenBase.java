@@ -92,22 +92,27 @@ public abstract class MachineScreenBase<T extends MachineContainerBase> extends 
     public void render(MatrixStack matrices, int mouseX, int mouseY, float partialTicks) {
         this.renderBackground(matrices);
         super.render(matrices, mouseX, mouseY, partialTicks);
+        // Drawn after the panel matrix is popped: tooltips take screen coordinates, so
+        // rendering them from the foreground layer shifted them by the panel origin.
+        drawHeatTooltip(matrices, mouseX, mouseY);
+    }
+
+    private void drawHeatTooltip(MatrixStack matrices, int mouseX, int mouseY) {
+        int barX = (this.width - this.xSize) / 2 + 152;
+        int barY = (this.height - this.ySize) / 2 + 20;
+        if (mouseX < barX || mouseX > barX + 8 || mouseY < barY || mouseY > barY + 44) {
+            return;
+        }
+        MachineHeat model = new MachineHeat();
+        model.setMaxHeat(Math.max(1, progress(3)));
+        model.addHeat(progress(2));
+        this.renderTooltip(matrices, new TranslationTextComponent(model.bandTranslationKey())
+            .mergeStyle(TextFormatting.GOLD), mouseX, mouseY);
     }
 
     @Override
     protected void drawGuiContainerForegroundLayer(MatrixStack matrices, int mouseX, int mouseY) {
         this.font.drawString(matrices, this.title.getString(), 8, 6, 0x404040);
-        int left = (this.width - this.xSize) / 2;
-        int top = (this.height - this.ySize) / 2;
-        int barX = left + 152;
-        int barY = top + 20;
-        if (mouseX >= barX && mouseX <= barX + 8 && mouseY >= barY && mouseY <= barY + 44) {
-            MachineHeat model = new MachineHeat();
-            model.setMaxHeat(Math.max(1, progress(3)));
-            model.addHeat(progress(2));
-            this.renderTooltip(matrices, new TranslationTextComponent(model.bandTranslationKey())
-                .mergeStyle(TextFormatting.GOLD), mouseX, mouseY);
-        }
     }
 
     @Override
