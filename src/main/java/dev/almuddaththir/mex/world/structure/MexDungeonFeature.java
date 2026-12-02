@@ -7,7 +7,7 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.ChestBlock;
 import net.minecraft.entity.EntityType;
-import net.minecraft.tileentity.ChestTileEntity;
+import net.minecraft.tileentity.LockableLootTileEntity;
 import net.minecraft.tileentity.MobSpawnerTileEntity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.Direction;
@@ -22,11 +22,11 @@ import net.minecraft.world.gen.feature.NoFeatureConfig;
  * Generates MEX dungeon sites: a buried vault room with a vanilla loot-table chest,
  * a themed spawner, and an optional boss encounter.
  *
- * <p>The chest intentionally remains {@link Blocks#CHEST}, and receives its loot through
- * {@link ChestTileEntity#setLootTable}. This is important for compatibility with Lootr
- * on Forge 1.16.5: Lootr can recognise and convert vanilla randomizable chests, preserving
- * MEX's loot table while creating a per-player inventory. MEX has no compile-time Lootr
- * dependency, so the same dungeon works normally when Lootr is absent.</p>
+ * <p>The chest is created as vanilla and receives its loot through the static
+ * {@link LockableLootTileEntity#setLootTable(net.minecraft.world.IBlockReader, Random, BlockPos, net.minecraft.util.ResourceLocation)}
+ * hook. Lootr 1.16.5 specifically hooks this vanilla method to replace generated chests
+ * with per-player containers. Calling the tile entity's instance setter bypasses that hook.
+ * MEX has no compile-time Lootr dependency, so the same dungeon works without Lootr.</p>
  *
  * <p>Writes only into solid terrain so it avoids carving through open air or liquids.</p>
  */
@@ -86,14 +86,11 @@ public class MexDungeonFeature extends Feature<NoFeatureConfig> {
             }
         }
 
-        // Keep this a vanilla lootable chest: Lootr 1.16.5 can convert it to a per-player chest.
+        // Use vanilla's static placement hook: Lootr 1.16.5 intercepts this exact method.
         BlockPos chestPos = pos.add(radius - 2, 0, 0);
         reader.setBlockState(chestPos, Blocks.CHEST.getDefaultState()
             .with(ChestBlock.FACING, Direction.WEST), 2);
-        TileEntity chestTile = reader.getTileEntity(chestPos);
-        if (chestTile instanceof ChestTileEntity) {
-            ((ChestTileEntity) chestTile).setLootTable(theme.lootTable(), random.nextLong());
-        }
+        LockableLootTileEntity.setLootTable(reader, random, chestPos, theme.lootTable());
 
         BlockPos spawnerPos = pos.add(-radius + 2, 1, 0);
         reader.setBlockState(spawnerPos, Blocks.SPAWNER.getDefaultState(), 2);
