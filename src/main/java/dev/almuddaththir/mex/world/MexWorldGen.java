@@ -27,7 +27,7 @@ public final class MexWorldGen {
     public static ConfiguredFeature<?, ?> copperOre;
     public static ConfiguredFeature<?, ?> tinOre;
     public static ConfiguredFeature<?, ?> deepCopperOre;
-    public static ConfiguredFeature<?, ?> slagPatches;
+    public static ConfiguredFeature<?, ?> slagPatches;\n    public static ConfiguredFeature<?, ?> bossRuins;
     public static final java.util.Map<String, ConfiguredFeature<?, ?>> DUNGEONS = new java.util.LinkedHashMap<>();
 
     private static ConfiguredFeature<?, ?> ore(BlockState state, int veinSize, int count,
@@ -51,7 +51,7 @@ public final class MexWorldGen {
             .withPlacement(Placement.RANGE.configure(new net.minecraft.world.gen.placement.TopSolidRangeConfig(10, 0, 110)))
             .withPlacement(Placement.SQUARE.configure(NoPlacementConfig.INSTANCE))
             .withPlacement(Placement.COUNT.configure(new FeatureSpreadConfig(5)));
-        for (dev.almuddaththir.mex.world.structure.DungeonTheme theme
+        bossRuins = new dev.almuddaththir.mex.world.structure.MexBossRuinFeature(\n            net.minecraft.world.gen.feature.NoFeatureConfig.CODEC)\n            .withConfiguration(net.minecraft.world.gen.feature.NoFeatureConfig.INSTANCE)\n            .withPlacement(Placement.TOP_SOLID_HEIGHTMAP.configure(NoPlacementConfig.INSTANCE))\n            .withPlacement(Placement.SQUARE.configure(NoPlacementConfig.INSTANCE))\n            .withPlacement(Placement.COUNT.configure(new FeatureSpreadConfig(1)));\n        register("dormant_boss_ruins", bossRuins);\n        for (dev.almuddaththir.mex.world.structure.DungeonTheme theme
                 : dev.almuddaththir.mex.world.structure.DungeonTheme.values()) {
             ConfiguredFeature<?, ?> dungeon = new dev.almuddaththir.mex.world.structure.MexDungeonFeature(
                 net.minecraft.world.gen.feature.NoFeatureConfig.CODEC, theme)
