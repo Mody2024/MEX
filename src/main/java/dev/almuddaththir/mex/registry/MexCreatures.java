@@ -2,6 +2,7 @@ package dev.almuddaththir.mex.registry;
 
 import dev.almuddaththir.mex.Mex;
 import dev.almuddaththir.mex.entity.BossArchetypes;
+import dev.almuddaththir.mex.entity.BossEntity;
 import dev.almuddaththir.mex.entity.MexCreatureEntity;
 import dev.almuddaththir.mex.entity.MobArchetype;
 import dev.almuddaththir.mex.entity.MobArchetypes;
@@ -32,7 +33,9 @@ public final class MexCreatures {
             final String id = archetype.id;
             RegistryObject<EntityType<MexCreatureEntity>> object = MexEntities.ENTITIES.register(id,
                 () -> EntityType.Builder
-                    .<MexCreatureEntity>create((type, world) -> new MexCreatureEntity(type, world, id),
+                    .<MexCreatureEntity>create((type, world) -> BossArchetypes.isBoss(id)
+                            ? new BossEntity(type, world, id)
+                            : new MexCreatureEntity(type, world, id),
                         EntityClassification.MONSTER)
                     .size((float) archetype.width, (float) archetype.height)
                     .trackingRange(BossArchetypes.isBoss(id) ? 12 : 8)
