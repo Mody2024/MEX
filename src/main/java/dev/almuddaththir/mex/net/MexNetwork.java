@@ -27,6 +27,8 @@ public final class MexNetwork {
             CodexUnlockMessage::encode, CodexUnlockMessage::decode, CodexUnlockMessage::handle);
         CHANNEL.registerMessage(nextId++, MachineActionMessage.class,
             MachineActionMessage::encode, MachineActionMessage::decode, MachineActionMessage::handle);
+        CHANNEL.registerMessage(nextId++, VaultlingCommandMessage.class,
+            VaultlingCommandMessage::encode, VaultlingCommandMessage::decode, VaultlingCommandMessage::handle);
     }
 
     public static void sendCodexUnlock(net.minecraft.entity.player.ServerPlayerEntity player,
