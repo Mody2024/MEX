@@ -97,14 +97,16 @@ public class MexDungeonFeature extends Feature<NoFeatureConfig> {
         TileEntity spawnerTile = reader.getTileEntity(spawnerPos);
         if (spawnerTile instanceof MobSpawnerTileEntity) {
             MobSpawnerTileEntity spawner = (MobSpawnerTileEntity) spawnerTile;
-            EntityType<?> type = MexCreatures.type(theme.spawnerArchetype());
+            // Configure the boss as the chamber spawner's mob instead of inserting an
+            // entity directly while the chunk is being generated. This avoids unsafe
+            // entity insertion during worldgen and keeps the encounter naturally gated.
+            boolean bossEncounter = theme.bossArchetype() != null && random.nextFloat() < 0.35F;
+            String encounterId = bossEncounter ? theme.bossArchetype() : theme.spawnerArchetype();
+            EntityType<?> type = MexCreatures.type(encounterId);
             if (type != null) {
                 spawner.getSpawnerBaseLogic().setEntityType(type);
-                spawner.getSpawnerBaseLogic().setDelayToMin(200);
+                spawner.getSpawnerBaseLogic().setDelayToMin(bossEncounter ? 1200 : 200);
             }
-        }
-        if (theme.bossArchetype() != null && random.nextFloat() < 0.35F) {
-            MexCreatures.spawn(theme.bossArchetype(), reader.getWorld(), pos.up());
         }
         return true;
     }
