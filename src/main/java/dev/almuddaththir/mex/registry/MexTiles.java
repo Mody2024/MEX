@@ -65,6 +65,11 @@ public final class MexTiles {
             .create(TileDummy::new, MexBlocks.DUMMY.get())
             .build(null));
 
+    public static final RegistryObject<TileEntityType<dev.almuddaththir.mex.machine.TileVaultStation>> VAULT_STATION =
+        TILES.register("vault_station", () -> TileEntityType.Builder
+            .create(dev.almuddaththir.mex.machine.TileVaultStation::new, MexBlocks.VAULT_STATION.get())
+            .build(null));
+
     private MexTiles() {
     }
 }
