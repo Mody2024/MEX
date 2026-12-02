@@ -384,7 +384,8 @@ public class VaultlingEntity extends TameableEntity {
             if (--this.unloadCooldown <= 0) {
                 this.unloadCooldown = 10;
                 if (!this.unloadIntoNearbyInventory()) {
-                    this.dataManager.set(STATE, STATE_RETURNING);
+                    this.dataManager.set(STATE, STATE_STAYING);
+                    this.getNavigator().clearPath();
                 }
             }
         }
@@ -394,60 +395,13 @@ public class VaultlingEntity extends TameableEntity {
     }
 
     /**
-     * Pushes items safely into nearby {@link IItemHandler} inventories.
+     * Storage routing is intentionally disabled until the owner explicitly links
+     * inventories through a Vault Station. Never scan nearby blocks: that could
+     * empty unrelated player storage.
      *
-     * @return true while there is still something to unload and a target exists
+     * @return false because no manually linked station destination is configured yet
      */
     public boolean unloadIntoNearbyInventory() {
-        BlockPos home = getHome();
-        if (home.equals(BlockPos.ZERO)) {
-            return false;
-        }
-        boolean moved = false;
-        boolean spaceLeft = false;
-        for (int dx = -3; dx <= 3 && !spaceLeft; dx++) {
-            for (int dy = -2; dy <= 2; dy++) {
-                for (int dz = -3; dz <= 3; dz++) {
-                    BlockPos pos = home.add(dx, dy, dz);
-                    TileEntity tile = this.world.getTileEntity(pos);
-                    if (tile == null) {
-                        continue;
-                    }
-                    LazyOptional<IItemHandler> cap = tile.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY);
-                    if (!cap.isPresent()) {
-                        continue;
-                    }
-                    IItemHandler handler = cap.orElse(null);
-                    if (handler == null) {
-                        continue;
-                    }
-                    NonNullList<ItemStack> inv = getInventory();
-                    for (int i = 0; i < inv.size(); i++) {
-                        ItemStack stack = inv.get(i);
-                        if (stack.isEmpty() || isProtected(stack)) {
-                            continue;
-                        }
-                        ItemStack remainder = ItemHandlerHelper.insertItemStacked(handler, stack.copy(), true);
-                        int insertable = stack.getCount() - remainder.getCount();
-                        if (insertable <= 0) {
-                            spaceLeft = true;
-                            continue;
-                        }
-                        ItemStack simulatedLeft = ItemHandlerHelper.insertItemStacked(handler, stack.copy(), false);
-                        int inserted = stack.getCount() - simulatedLeft.getCount();
-                        if (inserted > 0) {
-                            ItemStack left = stack.copy();
-                            left.setCount(simulatedLeft.getCount());
-                            inv.set(i, left);
-                            moved = true;
-                        }
-                    }
-                    if (moved) {
-                        return true;
-                    }
-                }
-            }
-        }
         return false;
     }
 
