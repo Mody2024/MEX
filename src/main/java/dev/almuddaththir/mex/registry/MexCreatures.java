@@ -38,8 +38,7 @@ public final class MexCreatures {
                             : new MexCreatureEntity(type, world, id),
                         EntityClassification.MONSTER)
                     .size((float) archetype.width, (float) archetype.height)
-                    .trackingRange(BossArchetypes.isBoss(id) ? 8 : 5)
-                    .updateInterval(BossArchetypes.isBoss(id) ? 2 : 3)
+                    .trackingRange(BossArchetypes.isBoss(id) ? 12 : 8)
                     .build(new ResourceLocation(Mex.MOD_ID, id).toString()));
             TYPES.put(id, object);
         }
