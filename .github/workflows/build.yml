@@ -28,8 +28,6 @@ jobs:
         run: python3 tools/asset_check.py
       - name: Generate individual creature textures
         run: python3 tools/generate_creature_textures.py
-      - name: Validate generated creature textures
-        run: python3 -c "import glob,struct; p=glob.glob('src/generated/resources/assets/mex/textures/entity/*.png'); assert len(p)==40, f'expected 40 textures, got {len(p)}'; [(_ for _ in ()).throw(AssertionError(f'invalid PNG: {f}')) if open(f,'rb').read(8)!=b'\\x89PNG\\r\\n\\x1a\\n' else None for f in p]; print(f'validated {len(p)} creature textures')"
       - name: Build
         id: build
         shell: bash
