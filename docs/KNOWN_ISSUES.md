@@ -16,11 +16,13 @@ system listed in `docs/FEATURES.md` is implemented, but the following are real g
 
 ## Known limitations by system
 
-- **Creature rendering** uses one shared vertex-coloured model with shape/size/colour
-  variations rather than 30 unique baked models. It reads correctly at gameplay distance
+- **Creature rendering** uses one shared procedural low-poly model with shape/size/colour
+  variations and archetype-specific silhouette details rather than 40 unique baked models or
+  hand-authored textured rigs. All archetypes still share the same entity texture. It reads correctly at gameplay distance
   and is cheap, but it is stylised rather than bespoke art.
-- **Creature animations** are limited to bob, lean and stagger; there are no skeletal walk
-  cycles.
+- **Creature animations** now include procedural gait parts for humanoid, brute, tall,
+  quadruped/beast, manta, wraith, blob and maw body families, plus bob/lean/stagger motion.
+  These are lightweight cuboid animations, not skeletal rigs or bespoke animation sets.
 - **Legendary abilities** use vanilla effects and simple radius queries. Chain lightning
   and quake are functional but visually plain (no custom particle arcs yet).
 - **Boomerang / javelin / throwing knife** return behaviour is handled by the family profile
