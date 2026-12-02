@@ -170,6 +170,39 @@ public class BossEntity extends MexCreatureEntity {
         this.playSound(SoundEvents.ENTITY_ENDERMAN_TELEPORT, 1.0F, 0.7F);
     }
 
+    /**
+     * Boss rewards are personal: every non-spectating player who stayed within the
+     * encounter area receives their own archetype reward instead of competing for
+     * one shared ground drop. Lootr remains responsible for personal dungeon chests.
+     */
+    @Override
+    protected void dropSpecialItems(DamageSource source, int looting, boolean recentlyHit) {
+        MobArchetype archetype = getArchetype();
+        if (archetype == null || archetype.dropItemId == null || archetype.dropItemId.isEmpty()) {
+            return;
+        }
+        net.minecraft.util.ResourceLocation id = new net.minecraft.util.ResourceLocation(archetype.dropItemId);
+        net.minecraft.item.Item reward = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(id);
+        if (reward == null || reward == net.minecraft.item.Items.AIR) {
+            return;
+        }
+        java.util.List<PlayerEntity> recipients = this.world.getEntitiesWithinAABB(
+            PlayerEntity.class, this.getBoundingBox().grow(48.0D),
+            player -> !player.isSpectator() && !player.isCreative());
+        if (recipients.isEmpty()) {
+            return;
+        }
+        int base = archetype.dropMin + this.world.rand.nextInt(
+            Math.max(1, archetype.dropMax - archetype.dropMin + 1));
+        int count = Math.min(64, base + Math.max(0, looting));
+        for (PlayerEntity player : recipients) {
+            net.minecraft.item.ItemStack stack = new net.minecraft.item.ItemStack(reward, count);
+            if (!player.inventory.addItemStackToInventory(stack)) {
+                player.dropItem(stack, false);
+            }
+        }
+    }
+
     @Override
     public boolean attackEntityFrom(DamageSource source, float amount) {
         // Cap per-hit damage at 12% max health so no single strike can skip phases.
