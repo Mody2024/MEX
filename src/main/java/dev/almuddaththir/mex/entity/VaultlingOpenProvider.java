@@ -31,6 +31,7 @@ public final class VaultlingOpenProvider implements INamedContainerProvider {
 
     public static void open(ServerPlayerEntity player, VaultlingEntity vaultling) {
         NetworkHooks.openGui(player, new VaultlingOpenProvider(vaultling),
-            (PacketBuffer buffer) -> buffer.writeVarInt(vaultling.getSlotCount()));
+            (PacketBuffer buffer) -> buffer.writeVarInt(vaultling.getSlotCount());
+            buffer.writeVarInt(vaultling.getEntityId()));
     }
 }
