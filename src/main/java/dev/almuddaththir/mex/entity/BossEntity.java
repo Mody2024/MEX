@@ -190,7 +190,7 @@ public class BossEntity extends MexCreatureEntity {
         java.util.List<PlayerEntity> recipients = new java.util.ArrayList<>();
         for (java.util.UUID contributorId : contributors) {
             PlayerEntity player = this.world.getPlayerByUuid(contributorId);
-            if (player != null && player.isAlive() && !player.isSpectator() && !player.isCreative()) {
+            if (player != null && !player.isSpectator() && !player.isCreative()) {
                 recipients.add(player);
             }
         }
@@ -215,12 +215,24 @@ public class BossEntity extends MexCreatureEntity {
         // Cap per-hit damage at 12% max health so no single strike can skip phases.
         float capped = Math.min(amount, this.getMaxHealth() * 0.12F);
         boolean result = super.attackEntityFrom(source, capped);
-        if (result && !this.world.isRemote
-            && source.getTrueSource() instanceof net.minecraft.entity.player.ServerPlayerEntity) {
-            net.minecraft.entity.player.ServerPlayerEntity attacker =
-                (net.minecraft.entity.player.ServerPlayerEntity) source.getTrueSource();
-            contributors.add(attacker.getUniqueID());
-            this.bossInfo.addPlayer(attacker);
+        if (result && !this.world.isRemote) {
+            net.minecraft.entity.Entity trueSource = source.getTrueSource();
+            net.minecraft.entity.player.PlayerEntity playerAttacker = null;
+            if (trueSource instanceof net.minecraft.entity.player.PlayerEntity) {
+                playerAttacker = (net.minecraft.entity.player.PlayerEntity) trueSource;
+            } else if (trueSource instanceof net.minecraft.entity.projectile.ProjectileEntity) {
+                net.minecraft.entity.Entity shooter =
+                    ((net.minecraft.entity.projectile.ProjectileEntity) trueSource).getShooter();
+                if (shooter instanceof net.minecraft.entity.player.PlayerEntity) {
+                    playerAttacker = (net.minecraft.entity.player.PlayerEntity) shooter;
+                }
+            }
+            if (playerAttacker instanceof net.minecraft.entity.player.ServerPlayerEntity) {
+                net.minecraft.entity.player.ServerPlayerEntity attacker =
+                    (net.minecraft.entity.player.ServerPlayerEntity) playerAttacker;
+                contributors.add(attacker.getUniqueID());
+                this.bossInfo.addPlayer(attacker);
+            }
         }
         return result;
     }
