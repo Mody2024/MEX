@@ -61,7 +61,18 @@ def main():
         data = make_texture(name, int(primary, 16), int(accent, 16), shape)
         with open(os.path.join(OUTPUT, name + ".png"), "wb") as target:
             target.write(data)
-    print("Generated %d individual creature/boss textures in %s" % (len(entries), OUTPUT))
+
+    # Fail the build if a generated resource is truncated or not a valid 64x64 PNG.
+    signature = b"\\x89PNG\\r\\n\\x1a\\n"
+    for name, *_ in entries:
+        path = os.path.join(OUTPUT, name + ".png")
+        with open(path, "rb") as texture:
+            header = texture.read(24)
+        if len(header) != 24 or header[:8] != signature:
+            raise SystemExit("Invalid PNG texture: " + path)
+        if struct.unpack(">II", header[16:24]) != (64, 64):
+            raise SystemExit("Unexpected texture dimensions: " + path)
+    print("Generated and validated %d individual creature/boss textures in %s" % (len(entries), OUTPUT))
 
 
 if __name__ == "__main__":
