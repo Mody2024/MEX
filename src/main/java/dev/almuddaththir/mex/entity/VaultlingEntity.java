@@ -99,7 +99,8 @@ public class VaultlingEntity extends TameableEntity {
     public boolean commandReturnHome(){if(getHome().equals(BlockPos.ZERO))return false;dataManager.set(STATE,STATE_GOING_HOME);getNavigator().clearPath();return true;}
     public void setHome(BlockPos p){dataManager.set(HOME,p);}
     public BlockPos getHome(){return dataManager.get(HOME);}
-    @Override protected ActionResultType func_230254_b_(PlayerEntity player, Hand hand) {
+    // MCP 1.16.5 (20210309) names MobEntity's interaction hook getEntityInteractionResult.
+    @Override public ActionResultType getEntityInteractionResult(PlayerEntity player, Hand hand) {
         ItemStack held=player.getHeldItem(hand);
         if(!isTamed()&&held.getItem()==MexItems.VAULT_CORE.get()){
             if(!world.isRemote){setTamedBy(player);setOwnerId(player.getUniqueID());getNavigator().clearPath();if(!player.abilities.isCreativeMode)held.shrink(1);playSound(SoundEvents.BLOCK_BEACON_ACTIVATE,1.0F,1.6F);}return ActionResultType.SUCCESS;
