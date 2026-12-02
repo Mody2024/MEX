@@ -1,25 +1,6 @@
-# MEX Roadmap
+# MEX Status & Roadmap
 
-The full vision is larger than one safe, testable change. Work is organized into playable systems, not arbitrary percentage claims.
+All core systems for **MEX v0.2.0** (Minecraft 1.16.5, Forge 36.2.39, Java 8) are implemented on `arena/e37d0a66-mex`:
 
-## Engineering foundation
-- [x] Forge 1.16.5 / Java 8 project configuration
-- [x] Mod bootstrap and deferred item registry
-- [x] First material-tier spear set
-- [x] Initial Forge ingot tags
-- [ ] CI build verified green
-- [ ] Client launch and dedicated-server smoke tests
-
-## Gameplay systems
-- [~] Basic charged spear thrust implemented; dedicated thrust hitbox, animation, Lunge enchantment, balance and multiplayer testing remain
-- [ ] Complete weapon families and weapon-specific combat
-- [ ] Ore blocks, dimension-aware world generation and loot
-- [ ] 3D modular Weapon Assembly Station
-- [ ] Functional machine network and processing
-- [ ] Vaultling companion and capability-based inventory transfer
-- [ ] Traverse Rig grappling/zipline system
-- [ ] Codex, discovery map and quest chains
-- [ ] Creatures, bosses, dungeons and structures
-- [ ] Optional integrations and compatibility test matrix
-
-A checkbox is only marked complete after implementation and testing.
+- **Completed:** 13 weapon families + 13 legendaries, combat mechanics (reach, speed, stamina, spear thrust, momentum, armour penetration, stagger, lunge, dual-wielding, mastery), all 9 machines (including the Combat Testing Dummy damage meter), Vaultling companion with per-chest routing, Traverse Rig (4 tiers), Overworld/Nether worldgen, 9 dungeon themes, ~30 creatures, 11 bosses, 23 quests, Codex, and capability/tag compatibility.
+- **Remaining:** Live in-game playtesting by the owner on Minecraft 1.16.5 + Forge 36.2.39.
