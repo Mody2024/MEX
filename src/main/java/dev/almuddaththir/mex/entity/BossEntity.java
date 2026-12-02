@@ -241,6 +241,11 @@ public class BossEntity extends MexCreatureEntity {
     public void addTrackingPlayer(net.minecraft.entity.player.ServerPlayerEntity player) {
         super.addTrackingPlayer(player);
         this.bossInfo.addPlayer(player);
+        // A player who joins and actively tracks the encounter is eligible for a
+        // personal reward even if their final hit is not the killing blow.
+        if (!player.isSpectator() && !player.isCreative()) {
+            contributors.add(player.getUniqueID());
+        }
     }
 
     @Override
