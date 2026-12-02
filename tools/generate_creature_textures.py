@@ -63,7 +63,7 @@ def main():
             target.write(data)
 
     # Fail the build if a generated resource is truncated or not a valid 64x64 PNG.
-    signature = b"\\x89PNG\\r\\n\\x1a\\n"
+    signature = b"\x89PNG\r\n\x1a\n"
     for name, *_ in entries:
         path = os.path.join(OUTPUT, name + ".png")
         with open(path, "rb") as texture:
