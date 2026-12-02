@@ -46,8 +46,8 @@ public final class TileVaultStation extends TileEntity {
         super.write(tag);if(owner!=null)tag.putUniqueId("Owner",owner);ListNBT list=new ListNBT();
         for(BlockPos p:links){CompoundNBT n=new CompoundNBT();n.putLong("Pos",p.toLong());list.add(n);}tag.put("Links",list);return tag;
     }
-    @Override public void read(CompoundNBT tag){
-        super.read(tag);owner=tag.hasUniqueId("Owner")?tag.getUniqueId("Owner"):null;links.clear();
+    @Override public void read(net.minecraft.block.BlockState state, CompoundNBT tag) {
+        super.read(state, tag);owner=tag.hasUniqueId("Owner")?tag.getUniqueId("Owner"):null;links.clear();
         ListNBT list=tag.getList("Links",Constants.NBT.TAG_COMPOUND);for(int i=0;i<list.size()&&i<16;i++)links.add(BlockPos.fromLong(list.getCompound(i).getLong("Pos")));
     }
 }
