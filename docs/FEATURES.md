@@ -82,8 +82,9 @@ infinite-flight exploit, and every state change is validated on the server.
 - Copper, tin and deep copper ore plus Nether slag, added **additively** to existing biome
   generation lists (no replacement of vanilla or modded features).
 - **9 themed dungeon sites** — Crypt, Forge, Hive, Rootway, Ashforge, Crystal, Drowned,
-  Rift, Masterwork. Each builds a real room (walls, floor, pillars, air volume), a loot
-  chest with its own loot table, a themed spawner, and a chance of a themed boss.
+  Rift, Masterwork. Each builds a central vault with two or three connected side chambers,
+  corridors, themed walls/floors, a loot chest with its own loot table, a themed spawner,
+  and a chance of a themed boss.
 - Dungeon chests remain vanilla loot-table chests, so Lootr's Forge 1.16.5 per-player
   container conversion can preserve MEX's themed loot tables without a mandatory MEX
   dependency on Lootr.
@@ -109,7 +110,8 @@ infinite-flight exploit, and every state change is validated on the server.
   `mex-client.toml` (particles, weapon trails, animated preview, preview refresh rate,
   boss bars). Every performance-relevant effect is toggleable.
 - Low-poly entity rendering from a shared vertex-coloured procedural model with archetype-specific
-  silhouette details and body-family gait animation (no per-mob baked models),
-  server-only ticking for AI and machines, and cheap `metadata`-free client rendering.
+  silhouette details and body-family gait animation (no per-mob baked models). All 40 creature
+  and boss archetypes have individually generated 64x64 palette/pattern textures, generated
+  deterministically during CI. Server-only ticking for AI and machines keeps client rendering cheap.
 - Dedicated-server safe: all gameplay resolution is server-authoritative and client code is
   confined to `client/**` and guarded by client-only setup events.
