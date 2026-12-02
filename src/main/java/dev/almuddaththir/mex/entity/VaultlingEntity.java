@@ -25,7 +25,6 @@ import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.pathfinding.FlyingPathNavigator;
 import net.minecraft.pathfinding.PathNavigator;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ActionResultType;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.Hand;
@@ -35,506 +34,142 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraft.world.World;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.CapabilityItemHandler;
-import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
 
-/**
- * Vaultling: a floating mechanical storage companion.
- *
- * <p>Design goals satisfied here:</p>
- * <ul>
- *   <li>Follows its owner and never fights.</li>
- *   <li>Owns a persistent, upgradeable inventory stored in entity NBT.</li>
- *   <li>Can be sent home to unload into any {@link IItemHandler} (vanilla chests,
- *       Iron Chests, Storage Drawers, modded inventories).</li>
- *   <li>Respects per-slot filters and a protected-item filter list.</li>
- *   <li>Rejects duplicate transfers by using capability insert/extract helpers, keeping
- *       items in the companion if the destination is full (no loss, no duplication).</li>
- *   <li>Ownership is UUID based so multiplayer players cannot steal another's Vaultling.</li>
- * </ul>
- */
+/** Floating mechanical storage companion with owner-only inventory and station routing. */
 public class VaultlingEntity extends TameableEntity {
-    private static final int BASE_SLOTS = 9;
-    private static final int MAX_SLOTS = 36;
-    private static final int BASE_CAPACITY = 9;
-    private static final DataParameter<Integer> POD_LEVEL =
-        EntityDataManager.createKey(VaultlingEntity.class, DataSerializers.VARINT);
-    private static final DataParameter<Integer> STORED_COUNT =
-        EntityDataManager.createKey(VaultlingEntity.class, DataSerializers.VARINT);
-    private static final DataParameter<BlockPos> HOME =
-        EntityDataManager.createKey(VaultlingEntity.class, DataSerializers.BLOCK_POS);
-    private static final DataParameter<Integer> STATE =
-        EntityDataManager.createKey(VaultlingEntity.class, DataSerializers.VARINT);
-
-    public static final int STATE_FOLLOW = 0;
-    public static final int STATE_GOING_HOME = 1;
-    public static final int STATE_UNLOADING = 2;
-    public static final int STATE_RETURNING = 3;
-    public static final int STATE_STAYING = 4;
-
+    private static final int BASE_SLOTS = 9, MAX_SLOTS = 36, BASE_CAPACITY = 9;
+    private static final DataParameter<Integer> POD_LEVEL = EntityDataManager.createKey(VaultlingEntity.class, DataSerializers.VARINT);
+    private static final DataParameter<Integer> STORED_COUNT = EntityDataManager.createKey(VaultlingEntity.class, DataSerializers.VARINT);
+    private static final DataParameter<BlockPos> HOME = EntityDataManager.createKey(VaultlingEntity.class, DataSerializers.BLOCK_POS);
+    private static final DataParameter<Integer> STATE = EntityDataManager.createKey(VaultlingEntity.class, DataSerializers.VARINT);
+    public static final int STATE_FOLLOW=0, STATE_GOING_HOME=1, STATE_UNLOADING=2, STATE_RETURNING=3, STATE_STAYING=4;
     private NonNullList<ItemStack> inventory = NonNullList.withSize(BASE_SLOTS, ItemStack.EMPTY);
     private NonNullList<String> filters = NonNullList.withSize(BASE_SLOTS, "");
     private NonNullList<String> protectedItems = NonNullList.create();
-    private int unloadCooldown = 0;
+    private int unloadCooldown;
 
     public VaultlingEntity(EntityType<? extends VaultlingEntity> type, World world) {
-        super(type, world);
-        this.moveController = new FlyingMovementController(this, 12, true);
-        this.setNoGravity(true);
-        this.experienceValue = 0;
+        super(type, world); this.moveController = new FlyingMovementController(this, 12, true);
+        this.setNoGravity(true); this.experienceValue = 0;
     }
-
     public static AttributeModifierMap.MutableAttribute registerAttributes() {
-        return MobEntity.func_233666_p_()
-            .createMutableAttribute(Attributes.MAX_HEALTH, 30.0D)
-            .createMutableAttribute(Attributes.MOVEMENT_SPEED, 0.32D)
-            .createMutableAttribute(Attributes.FLYING_SPEED, 0.55D)
-            .createMutableAttribute(Attributes.FOLLOW_RANGE, 48.0D);
+        return MobEntity.func_233666_p_().createMutableAttribute(Attributes.MAX_HEALTH,30.0D)
+            .createMutableAttribute(Attributes.MOVEMENT_SPEED,0.32D).createMutableAttribute(Attributes.FLYING_SPEED,0.55D)
+            .createMutableAttribute(Attributes.FOLLOW_RANGE,48.0D);
     }
-
-    @Override
-    protected void registerGoals() {
-        // Movement is driven by the explicit Vaultling state machine in livingTick().
-        // Autonomous follow/random-flight goals used to override Stay and Home commands.
-        this.goalSelector.addGoal(1, new LookAtGoal(this, PlayerEntity.class, 8.0F));
-        this.goalSelector.addGoal(2, new LookRandomlyGoal(this));
+    @Override protected void registerGoals() {
+        this.goalSelector.addGoal(1,new LookAtGoal(this,PlayerEntity.class,8.0F));
+        this.goalSelector.addGoal(2,new LookRandomlyGoal(this));
     }
-
-    @Override
-    protected PathNavigator createNavigator(World world) {
-        FlyingPathNavigator navigator = new FlyingPathNavigator(this, world);
-        navigator.setCanOpenDoors(false);
-        navigator.setCanSwim(true);
-        navigator.setCanEnterDoors(true);
-        return navigator;
+    @Override protected PathNavigator createNavigator(World world) {
+        FlyingPathNavigator n=new FlyingPathNavigator(this,world); n.setCanOpenDoors(false); n.setCanSwim(true); n.setCanEnterDoors(true); return n;
     }
-
-    @Override
-    protected void registerData() {
-        super.registerData();
-        this.dataManager.register(POD_LEVEL, 0);
-        this.dataManager.register(STORED_COUNT, 0);
-        this.dataManager.register(HOME, BlockPos.ZERO);
-        this.dataManager.register(STATE, STATE_FOLLOW);
+    @Override protected void registerData() {
+        super.registerData(); this.dataManager.register(POD_LEVEL,0); this.dataManager.register(STORED_COUNT,0);
+        this.dataManager.register(HOME,BlockPos.ZERO); this.dataManager.register(STATE,STATE_FOLLOW);
     }
-
-    // ---- Inventory model -------------------------------------------------
-
-    public int getPodLevel() {
-        return this.dataManager.get(POD_LEVEL);
+    public int getPodLevel(){return dataManager.get(POD_LEVEL);}
+    public int getSlotCount(){return Math.min(MAX_SLOTS,BASE_SLOTS+getPodLevel()*9);}
+    public int getCapacityPerSlot(){return BASE_CAPACITY+getPodLevel()*9;}
+    public NonNullList<ItemStack> getInventory(){
+        if(inventory.size()!=getSlotCount()){NonNullList<ItemStack> n=NonNullList.withSize(getSlotCount(),ItemStack.EMPTY);
+            for(int i=0;i<Math.min(inventory.size(),n.size());i++)n.set(i,inventory.get(i)); inventory=n;} return inventory;
     }
-
-    public int getSlotCount() {
-        return Math.min(MAX_SLOTS, BASE_SLOTS + getPodLevel() * 9);
-    }
-
-    public int getCapacityPerSlot() {
-        return BASE_CAPACITY + getPodLevel() * 9;
-    }
-
-    public NonNullList<ItemStack> getInventory() {
-        if (inventory.size() != getSlotCount()) {
-            NonNullList<ItemStack> resized = NonNullList.withSize(getSlotCount(), ItemStack.EMPTY);
-            for (int i = 0; i < Math.min(inventory.size(), resized.size()); i++) {
-                resized.set(i, inventory.get(i));
-            }
-            inventory = resized;
+    public void upgradePod(){if(getPodLevel()<3){dataManager.set(POD_LEVEL,getPodLevel()+1);getInventory();}}
+    public void setFilter(int slot,String filter){if(slot>=0&&slot<filters.size())filters.set(slot,filter==null?"":filter);}
+    public String getFilter(int slot){return slot>=0&&slot<filters.size()?filters.get(slot):"";}
+    public void addProtectedItem(String id){if(!protectedItems.contains(id))protectedItems.add(id);}
+    public boolean isProtected(ItemStack stack){String id=stack.getItem().getRegistryName()==null?"":stack.getItem().getRegistryName().toString();return protectedItems.contains(id);}
+    public int getStoredCount(){int n=0;for(ItemStack s:getInventory())n+=s.getCount();return n;}
+    public ItemStack insert(ItemStack stack){
+        if(stack.isEmpty())return ItemStack.EMPTY; String id=stack.getItem().getRegistryName()==null?"":stack.getItem().getRegistryName().toString();
+        ItemStack left=stack.copy(); NonNullList<ItemStack> inv=getInventory();
+        for(int i=0;i<inv.size()&&!left.isEmpty();i++){String f=getFilter(i);if(!f.isEmpty()&&!f.equals(id))continue;
+            ItemStack old=inv.get(i); if(!old.isEmpty()&&ItemStack.areItemsEqual(old,left)&&ItemStack.areItemStackTagsEqual(old,left)){
+                int move=Math.min(getCapacityPerSlot()-old.getCount(),left.getCount());if(move>0){old.grow(move);left.shrink(move);}}
         }
-        return inventory;
+        for(int i=0;i<inv.size()&&!left.isEmpty();i++){if(!inv.get(i).isEmpty())continue;String f=getFilter(i);if(!f.isEmpty()&&!f.equals(id))continue;
+            int move=Math.min(getCapacityPerSlot(),left.getCount());ItemStack placed=left.copy();placed.setCount(move);inv.set(i,placed);left.shrink(move);}
+        dataManager.set(STORED_COUNT,getStoredCount());return left;
     }
-
-    public void upgradePod() {
-        if (getPodLevel() < 3) {
-            this.dataManager.set(POD_LEVEL, getPodLevel() + 1);
-            getInventory();
+    public boolean isOwner(LivingEntity e){UUID id=getOwnerId();return isTamed()&&id!=null&&id.equals(e.getUniqueID());}
+    public void commandFollow(){dataManager.set(STATE,STATE_FOLLOW);getNavigator().clearPath();}
+    public void commandStay(){setHome(getPosition());dataManager.set(STATE,STATE_STAYING);getNavigator().clearPath();}
+    public boolean commandReturnHome(){if(getHome().equals(BlockPos.ZERO))return false;dataManager.set(STATE,STATE_GOING_HOME);getNavigator().clearPath();return true;}
+    public void setHome(BlockPos p){dataManager.set(HOME,p);}
+    public BlockPos getHome(){return dataManager.get(HOME);}
+    @Override public ActionResultType processInteract(PlayerEntity player,Hand hand){
+        ItemStack held=player.getHeldItem(hand);
+        if(!isTamed()&&held.getItem()==MexItems.VAULT_CORE.get()){
+            if(!world.isRemote){setTamedBy(player);setOwnerId(player.getUniqueID());getNavigator().clearPath();if(!player.abilities.isCreativeMode)held.shrink(1);playSound(SoundEvents.BLOCK_BEACON_ACTIVATE,1.0F,1.6F);}return ActionResultType.SUCCESS;
         }
-    }
-
-    public void setFilter(int slot, String filter) {
-        if (slot >= 0 && slot < filters.size()) {
-            filters.set(slot, filter == null ? "" : filter);
+        if(!isOwner(player)){if(!world.isRemote)player.sendMessage(new TranslationTextComponent("message.mex.vaultling.not_owner"),player.getUniqueID());return ActionResultType.FAIL;}
+        if(!held.isEmpty()&&held.getItem()==MexItems.VAULT_CORE.get()&&getPodLevel()<3){
+            if(!world.isRemote){upgradePod();if(!player.abilities.isCreativeMode)held.shrink(1);playSound(SoundEvents.BLOCK_ANVIL_USE,0.8F,1.4F);}return ActionResultType.SUCCESS;
         }
-    }
-
-    public String getFilter(int slot) {
-        return slot >= 0 && slot < filters.size() ? filters.get(slot) : "";
-    }
-
-    public void addProtectedItem(String itemId) {
-        if (!protectedItems.contains(itemId)) {
-            protectedItems.add(itemId);
-        }
-    }
-
-    public boolean isProtected(ItemStack stack) {
-        String id = stack.getItem().getRegistryName() == null ? ""
-            : stack.getItem().getRegistryName().toString();
-        return protectedItems.contains(id);
-    }
-
-    public int getStoredCount() {
-        int total = 0;
-        for (ItemStack stack : getInventory()) {
-            total += stack.getCount();
-        }
-        return total;
-    }
-
-    /**
-     * Inserts a stack, honouring slot filters and capacity limits.
-     *
-     * @return the remainder that did not fit
-     */
-    public ItemStack insert(ItemStack stack) {
-        if (stack.isEmpty()) {
-            return ItemStack.EMPTY;
-        }
-        String id = stack.getItem().getRegistryName() == null ? ""
-            : stack.getItem().getRegistryName().toString();
-        ItemStack remaining = stack.copy();
-        NonNullList<ItemStack> inv = getInventory();
-        for (int i = 0; i < inv.size() && !remaining.isEmpty(); i++) {
-            String filter = getFilter(i);
-            if (!filter.isEmpty() && !filter.equals(id)) {
-                continue;
-            }
-            ItemStack existing = inv.get(i);
-            if (!existing.isEmpty() && ItemStack.areItemsEqual(existing, remaining)
-                && ItemStack.areItemStackTagsEqual(existing, remaining)) {
-                int room = getCapacityPerSlot() - existing.getCount();
-                int move = Math.min(room, remaining.getCount());
-                if (move > 0) {
-                    existing.grow(move);
-                    remaining.shrink(move);
-                }
-            }
-        }
-        for (int i = 0; i < inv.size() && !remaining.isEmpty(); i++) {
-            String filter = getFilter(i);
-            if (!filter.isEmpty() && !filter.equals(id)) {
-                continue;
-            }
-            if (inv.get(i).isEmpty()) {
-                int move = Math.min(getCapacityPerSlot(), remaining.getCount());
-                inv.set(i, remaining.split(move));
-            }
-        }
-        this.dataManager.set(STORED_COUNT, getStoredCount());
-        return remaining;
-    }
-
-    /** True when the companion can accept the whole stack. */
-    public boolean canAccept(ItemStack stack) {
-        return insert(stack.copy()).isEmpty();
-    }
-
-    /** Drops anything the companion can no longer hold (e.g. after a pod downgrade). */
-    private void spillOverflow() {
-        NonNullList<ItemStack> inv = getInventory();
-        for (int i = 0; i < inv.size(); i++) {
-            ItemStack stack = inv.get(i);
-            if (!stack.isEmpty() && stack.getCount() > getCapacityPerSlot()) {
-                ItemStack excess = stack.split(stack.getCount() - getCapacityPerSlot());
-                if (!excess.isEmpty()) {
-                    this.entityDropItem(excess);
-                }
-            }
-        }
-    }
-
-    // ---- Interaction -----------------------------------------------------
-
-    @Override
-    public ActionResultType getEntityInteractionResult(PlayerEntity player, Hand hand) {
-        ItemStack held = player.getHeldItem(hand);
-        if (!this.isTamed()) {
-            if (!held.isEmpty() && held.getItem() == MexItems.VAULT_CORE.get()) {
-                if (!this.world.isRemote) {
-                    this.setTamedBy(player);
-                    this.setOwnerId(player.getUniqueID());
-                    this.getNavigator().clearPath();
-                    if (!player.abilities.isCreativeMode) {
-                        held.shrink(1);
-                    }
-                    this.playSound(SoundEvents.BLOCK_BEACON_ACTIVATE, 1.0F, 1.6F);
-                }
-                return ActionResultType.SUCCESS;
-            }
-            return ActionResultType.PASS;
-        }
-
-        if (!this.isOwner(player)) {
-            if (!this.world.isRemote) {
-                player.sendMessage(new TranslationTextComponent("message.mex.vaultling.not_owner"), player.getUniqueID());
-            }
-            return ActionResultType.FAIL;
-        }
-
-        if (!held.isEmpty() && held.getItem() == MexItems.VAULT_CORE.get() && getPodLevel() < 3) {
-            if (!this.world.isRemote) {
-                upgradePod();
-                if (!player.abilities.isCreativeMode) {
-                    held.shrink(1);
-                }
-                this.playSound(SoundEvents.BLOCK_ANVIL_USE, 0.8F, 1.4F);
-            }
-            return ActionResultType.SUCCESS;
-        }
-
-        // Commands are handled from the companion panel; sneak-click no longer cycles states.
-
-        if (!this.world.isRemote && player instanceof ServerPlayerEntity) {
-            VaultlingOpenProvider.open((ServerPlayerEntity) player, this);
-        }
+        if(!world.isRemote&&player instanceof ServerPlayerEntity)VaultlingOpenProvider.open((ServerPlayerEntity)player,this);
         return ActionResultType.SUCCESS;
     }
-
-    public void commandFollow() {
-        this.dataManager.set(STATE, STATE_FOLLOW);
-        this.getNavigator().clearPath();
+    @Override public VaultlingEntity createChild(net.minecraft.world.server.ServerWorld world,AgeableEntity mate){
+        VaultlingEntity child=dev.almuddaththir.mex.registry.MexEntities.VAULTLING.get().create(world);
+        if(child!=null&&isTamed()&&getOwnerId()!=null)child.setOwnerId(getOwnerId());return child;
     }
-
-    public void commandStay() {
-        this.setHome(this.getPosition());
-        this.dataManager.set(STATE, STATE_STAYING);
-        this.getNavigator().clearPath();
-    }
-
-    public boolean commandReturnHome() {
-        if (getHome().equals(BlockPos.ZERO)) return false;
-        this.dataManager.set(STATE, STATE_GOING_HOME);
-        this.getNavigator().clearPath();
-        return true;
-    }
-
-    public void setHome(BlockPos pos) {
-        this.dataManager.set(HOME, pos);
-    }
-
-    public BlockPos getHome() {
-        return this.dataManager.get(HOME);
-    }
-
-    @Override
-    public VaultlingEntity createChild(net.minecraft.world.server.ServerWorld world, AgeableEntity mate) {
-        VaultlingEntity child = dev.almuddaththir.mex.registry.MexEntities.VAULTLING.get().create(world);
-        if (child != null && this.isTamed() && this.getOwnerId() != null) {
-            child.setOwnerId(this.getOwnerId());
-        }
-        return child;
-    }
-
-    @Override
-    protected float getStandingEyeHeight(net.minecraft.entity.Pose pose, net.minecraft.entity.EntitySize size) {
-        return this.getSize(pose).height * 0.62F;
-    }
-
-    @Override
-    public boolean isOwner(LivingEntity entity) {
-        if (!this.isTamed()) {
-            return false;
-        }
-        UUID owner = this.getOwnerId();
-        return owner != null && owner.equals(entity.getUniqueID());
-    }
-
-    @Override
-    public boolean isInvulnerableTo(DamageSource source) {
-        return source == DamageSource.IN_WALL || super.isInvulnerableTo(source);
-    }
-
-    @Override
-    public boolean canDespawn(double distance) {
-        return false;
-    }
-
-    // ---- Update loop -----------------------------------------------------
-
-    @Override
-    public void livingTick() {
-        super.livingTick();
-        if (this.world.isRemote) {
-            return;
-        }
-        int state = this.dataManager.get(STATE);
-        if (this.ticksExisted % 10 == 0) {
-            this.dataManager.set(STORED_COUNT, getStoredCount());
-        }
-        if (state != STATE_STAYING && (this.getNavigator().noPath() || this.ticksExisted % 40 == 0)) {
-            LivingEntity owner = this.getOwner();
-            if (state == STATE_FOLLOW && owner != null && this.getDistanceSq(owner) > 48.0D) {
-                this.getNavigator().tryMoveToEntityLiving(owner, 1.3D);
-            } else if ((state == STATE_GOING_HOME || state == STATE_RETURNING) && !getHome().equals(BlockPos.ZERO)) {
-                if (this.getDistanceSq(getHome().getX() + 0.5D, getHome().getY() + 1.0D, getHome().getZ() + 0.5D) < 6.0D) {
-                    if (state == STATE_GOING_HOME) {
-                        this.dataManager.set(STATE, STATE_UNLOADING);
-                        this.unloadCooldown = 20;
-                    } else {
-                        this.dataManager.set(STATE, STATE_FOLLOW);
-                    }
-                } else {
-                    this.getNavigator().tryMoveToXYZ(getHome().getX() + 0.5D, getHome().getY() + 1.0D, getHome().getZ() + 0.5D, 1.2D);
-                }
+    @Override protected float getStandingEyeHeight(net.minecraft.entity.Pose pose,net.minecraft.entity.EntitySize size){return getSize(pose).height*0.62F;}
+    @Override public boolean isInvulnerableTo(DamageSource source){return source==DamageSource.IN_WALL||super.isInvulnerableTo(source);}
+    @Override public boolean canDespawn(double distance){return false;}
+    @Override public void livingTick(){
+        super.livingTick();if(world.isRemote)return;int state=dataManager.get(STATE);
+        if(ticksExisted%10==0)dataManager.set(STORED_COUNT,getStoredCount());
+        if(state!=STATE_STAYING&&(getNavigator().noPath()||ticksExisted%40==0)){
+            LivingEntity owner=getOwner();
+            if(state==STATE_FOLLOW&&owner!=null&&getDistanceSq(owner)>48.0D)getNavigator().tryMoveToEntityLiving(owner,1.3D);
+            else if((state==STATE_GOING_HOME||state==STATE_RETURNING)&&!getHome().equals(BlockPos.ZERO)){
+                if(getDistanceSq(getHome().getX()+0.5D,getHome().getY()+1.0D,getHome().getZ()+0.5D)<6.0D){
+                    if(state==STATE_GOING_HOME){dataManager.set(STATE,STATE_UNLOADING);unloadCooldown=20;}
+                    else dataManager.set(STATE,STATE_FOLLOW);
+                }else getNavigator().tryMoveToXYZ(getHome().getX()+0.5D,getHome().getY()+1.0D,getHome().getZ()+0.5D,1.2D);
             }
         }
-        if (state == STATE_UNLOADING) {
-            if (--this.unloadCooldown <= 0) {
-                this.unloadCooldown = 10;
-                if (!this.unloadIntoNearbyInventory()) {
-                    this.dataManager.set(STATE, STATE_STAYING);
-                    this.getNavigator().clearPath();
-                }
-            }
-        }
-        if (this.dataManager.get(STORED_COUNT) != getStoredCount()) {
-            this.dataManager.set(STORED_COUNT, 0);
+        if(state==STATE_UNLOADING&&--unloadCooldown<=0){
+            unloadCooldown=20;
+            net.minecraft.tileentity.TileEntity tile=world.getTileEntity(getHome());
+            if(tile instanceof dev.almuddaththir.mex.machine.TileVaultStation){
+                if(!((dev.almuddaththir.mex.machine.TileVaultStation)tile).deposit(this)){
+                    dataManager.set(STATE,STATE_STAYING);getNavigator().clearPath();
+                }else if(getStoredCount()==0){dataManager.set(STATE,STATE_STAYING);getNavigator().clearPath();}
+            }else{dataManager.set(STATE,STATE_STAYING);getNavigator().clearPath();}
         }
     }
-
-    /**
-     * Storage routing is intentionally disabled until the owner explicitly links
-     * inventories through a Vault Station. Never scan nearby blocks: that could
-     * empty unrelated player storage.
-     *
-     * @return false because no manually linked station destination is configured yet
-     */
-    public boolean unloadIntoNearbyInventory() {
-        return false;
+    @Override public void writeAdditional(CompoundNBT c){
+        super.writeAdditional(c);ItemStackHelper.saveAllItems(c,getInventory(),true);c.putInt("PodLevel",getPodLevel());c.putInt("VaultSlots",getInventory().size());
+        c.putInt("VaultState",dataManager.get(STATE));c.putInt("HomeX",getHome().getX());c.putInt("HomeY",getHome().getY());c.putInt("HomeZ",getHome().getZ());
+        CompoundNBT f=new CompoundNBT();for(int i=0;i<filters.size();i++)if(!filters.get(i).isEmpty())f.putString("S"+i,filters.get(i));c.put("Filters",f);
+        CompoundNBT p=new CompoundNBT();for(int i=0;i<protectedItems.size();i++)p.putString("I"+i,protectedItems.get(i));c.put("Protected",p);
     }
-
-    // ---- Persistence -----------------------------------------------------
-
-    @Override
-    public void writeAdditional(CompoundNBT compound) {
-        super.writeAdditional(compound);
-        NonNullList<ItemStack> inv = getInventory();
-        ItemStackHelper.saveAllItems(compound, inv, true);
-        compound.putInt("PodLevel", getPodLevel());
-        compound.putInt("VaultSlots", inv.size());
-        compound.putInt("VaultState", this.dataManager.get(STATE));
-        compound.putInt("HomeX", getHome().getX());
-        compound.putInt("HomeY", getHome().getY());
-        compound.putInt("HomeZ", getHome().getZ());
-        CompoundNBT filterTag = new CompoundNBT();
-        for (int i = 0; i < filters.size(); i++) {
-            if (!filters.get(i).isEmpty()) {
-                filterTag.putString("S" + i, filters.get(i));
-            }
-        }
-        compound.put("Filters", filterTag);
-        CompoundNBT protectTag = new CompoundNBT();
-        for (int i = 0; i < protectedItems.size(); i++) {
-            protectTag.putString("I" + i, protectedItems.get(i));
-        }
-        compound.put("Protected", protectTag);
-        compound.putInt("ProtectedCount", protectedItems.size());
+    @Override public void readAdditional(CompoundNBT c){
+        super.readAdditional(c);dataManager.set(POD_LEVEL,MathHelper.clamp(c.getInt("PodLevel"),0,3));
+        NonNullList<ItemStack> n=NonNullList.withSize(Math.max(BASE_SLOTS,Math.min(MAX_SLOTS,c.getInt("VaultSlots"))),ItemStack.EMPTY);
+        ItemStackHelper.loadAllItems(c,n);inventory=NonNullList.withSize(getSlotCount(),ItemStack.EMPTY);
+        for(int i=0;i<Math.min(n.size(),inventory.size());i++)inventory.set(i,n.get(i));
+        dataManager.set(STATE,MathHelper.clamp(c.getInt("VaultState"),STATE_FOLLOW,STATE_STAYING));
+        dataManager.set(HOME,new BlockPos(c.getInt("HomeX"),c.getInt("HomeY"),c.getInt("HomeZ")));
+        filters=NonNullList.withSize(getSlotCount(),"");CompoundNBT f=c.getCompound("Filters");
+        for(String k:f.keySet())if(k.startsWith("S")){int i=Integer.parseInt(k.substring(1));if(i>=0&&i<filters.size())filters.set(i,f.getString(k));}
+        protectedItems=NonNullList.create();CompoundNBT p=c.getCompound("Protected");for(String k:p.keySet())protectedItems.add(p.getString(k));
     }
-
-    @Override
-    public void readAdditional(CompoundNBT compound) {
-        super.readAdditional(compound);
-        int slots = MathHelper.clamp(compound.getInt("VaultSlots"), BASE_SLOTS, MAX_SLOTS);
-        this.dataManager.set(POD_LEVEL, MathHelper.clamp(compound.getInt("PodLevel"), 0, 3));
-        NonNullList<ItemStack> inv = NonNullList.withSize(Math.max(slots, getSlotCount()), ItemStack.EMPTY);
-        ItemStackHelper.loadAllItems(compound, inv);
-        inventory = NonNullList.withSize(getSlotCount(), ItemStack.EMPTY);
-        for (int i = 0; i < Math.min(inv.size(), inventory.size()); i++) {
-            inventory.set(i, inv.get(i));
-        }
-        this.dataManager.set(STATE, compound.getInt("VaultState"));
-        this.dataManager.set(HOME, new BlockPos(compound.getInt("HomeX"), compound.getInt("HomeY"),
-            compound.getInt("HomeZ")));
-        filters = NonNullList.withSize(getSlotCount(), "");
-        CompoundNBT filterTag = compound.getCompound("Filters");
-        for (String key : filterTag.keySet()) {
-            if (key.startsWith("S")) {
-                int index = Integer.parseInt(key.substring(1));
-                if (index >= 0 && index < filters.size()) {
-                    filters.set(index, filterTag.getString(key));
-                }
-            }
-        }
-        protectedItems = NonNullList.create();
-        CompoundNBT protectTag = compound.getCompound("Protected");
-        for (String key : protectTag.keySet()) {
-            protectedItems.add(protectTag.getString(key));
-        }
-        spillOverflow();
-    }
-
-    @Override
-    protected void dropInventory() {
-        super.dropInventory();
-        for (ItemStack stack : getInventory()) {
-            if (!stack.isEmpty()) {
-                this.entityDropItem(stack);
-            }
+    @Override protected void dropInventory(){super.dropInventory();for(ItemStack s:getInventory())if(!s.isEmpty())entityDropItem(s);}
+    @Override protected void updateFallState(double y,boolean onGround,BlockState state,BlockPos pos){}
+    @Override public void onDeath(DamageSource cause){super.onDeath(cause);if(!world.isRemote)for(ItemStack s:getInventory())if(!s.isEmpty())world.addEntity(new ItemEntity(world,getPosX(),getPosY(),getPosZ(),s));}
+    @Override public boolean isOnLadder(){return false;}
+    @Override public boolean isAggressive(){return false;}
+    @Override protected int calculateFallDamage(float distance,float multiplier){return 0;}
+    @Override public boolean canBreatheUnderwater(){return true;}
+    public static boolean canOpen(PlayerEntity p,VaultlingEntity v){return v.isTamed()&&v.isOwner(p);}
+    public void absorbNearbyDrops(PlayerEntity owner,double radius){
+        if(world.isRemote)return;for(ItemEntity item:world.getEntitiesWithinAABB(ItemEntity.class,getBoundingBox().grow(radius))){
+            if(item.isAlive()&&item.getItem().getItem().getRegistryName()!=null){ItemStack before=item.getItem();ItemStack rem=insert(before);
+                if(rem.getCount()!=before.getCount()){if(rem.isEmpty())item.remove();else item.setItem(rem);}}
         }
     }
-
-    @Override
-    protected void updateFallState(double y, boolean onGroundIn, BlockState state, BlockPos pos) {
-        // Vaultlings float; they never take fall damage.
-    }
-
-    @Override
-    public void onDeath(DamageSource cause) {
-        super.onDeath(cause);
-        if (!this.world.isRemote) {
-            for (ItemStack stack : getInventory()) {
-                if (!stack.isEmpty()) {
-                    ItemEntity item = new ItemEntity(this.world, this.getPosX(), this.getPosY(), this.getPosZ(), stack);
-                    this.world.addEntity(item);
-                }
-            }
-        }
-    }
-
-    @Override
-    public boolean isOnLadder() {
-        return false;
-    }
-
-
-    @Override
-    public boolean isAggressive() {
-        return false;
-    }
-
-    @Override
-    protected int calculateFallDamage(float distance, float damageMultiplier) {
-        return 0;
-    }
-
-    @Override
-    public boolean canBreatheUnderwater() {
-        return true;
-    }
-
-    /** Convenience for tools aiming to open the companion remotely. */
-    public static boolean canOpen(PlayerEntity player, VaultlingEntity vaultling) {
-        return vaultling.isTamed() && vaultling.isOwner(player);
-    }
-
-    public void absorbNearbyDrops(PlayerEntity owner, double radius) {
-        if (this.world.isRemote) {
-            return;
-        }
-        for (ItemEntity item : this.world.getEntitiesWithinAABB(ItemEntity.class,
-            this.getBoundingBox().grow(radius))) {
-            if (item.isAlive() && item.getItem().getItem().getRegistryName() != null) {
-                ItemStack remainder = insert(item.getItem());
-                if (remainder.getCount() != item.getItem().getCount()) {
-                    if (remainder.isEmpty()) {
-                        item.remove();
-                    } else {
-                        item.setItem(remainder);
-                    }
-                }
-            }
-        }
-    }
-
 }
