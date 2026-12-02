@@ -155,6 +155,35 @@ public class CreatureRenderer extends MobRenderer<MexCreatureEntity, CreatureRen
             renderIndividualSignature(matrices, buffer, packedLight, packedOverlay);
         }
 
+        /** Lightweight procedural gait for the shared low-poly creature model. */
+        private void renderLocomotion(MatrixStack matrices, IVertexBuilder buffer, int light, int overlay) {
+            float stride = MathHelper.sin(walkSwing * 0.72F) * 0.22F * walkAmount;
+            float opposite = -stride;
+            if ("humanoid".equals(shape) || "brute".equals(shape) || "tall".equals(shape)) {
+                float legWidth = "brute".equals(shape) ? 0.24F : 0.15F;
+                cube(matrices, buffer, light, overlay, r, g, b, legWidth, 0.34F, 0.18F, -0.22F, -0.66F + stride, 0.0F);
+                cube(matrices, buffer, light, overlay, r, g, b, legWidth, 0.34F, 0.18F, 0.22F, -0.66F + opposite, 0.0F);
+                if (!"tall".equals(shape)) {
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.12F, 0.38F, 0.14F, -0.43F, -0.18F + opposite, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.12F, 0.38F, 0.14F, 0.43F, -0.18F + stride, 0.0F);
+                }
+            } else if ("quad".equals(shape) || "beast".equals(shape)) {
+                float leg = "beast".equals(shape) ? 0.20F : 0.15F;
+                cube(matrices, buffer, light, overlay, r, g, b, leg, 0.38F, leg, -0.34F, -0.48F + stride, -0.38F);
+                cube(matrices, buffer, light, overlay, r, g, b, leg, 0.38F, leg, 0.34F, -0.48F + opposite, -0.38F);
+                cube(matrices, buffer, light, overlay, r, g, b, leg, 0.38F, leg, -0.34F, -0.48F + opposite, 0.38F);
+                cube(matrices, buffer, light, overlay, r, g, b, leg, 0.38F, leg, 0.34F, -0.48F + stride, 0.38F);
+            } else if ("manta".equals(shape)) {
+                float fin = MathHelper.sin(walkSwing * 0.45F) * 0.12F * walkAmount;
+                cube(matrices, buffer, light, overlay, ar, ag, ab, 0.82F, 0.08F, 0.42F, -0.92F, fin, 0.0F);
+                cube(matrices, buffer, light, overlay, ar, ag, ab, 0.82F, 0.08F, 0.42F, 0.92F, -fin, 0.0F);
+            } else if ("wraith".equals(shape) || "blob".equals(shape) || "maw".equals(shape)) {
+                float pulse = MathHelper.sin(walkSwing * 0.5F) * 0.10F * walkAmount;
+                cube(matrices, buffer, light, overlay, ar, ag, ab, 0.12F, 0.42F, 0.12F, -0.34F, -0.35F + pulse, 0.0F);
+                cube(matrices, buffer, light, overlay, ar, ag, ab, 0.12F, 0.42F, 0.12F, 0.34F, -0.35F - pulse, 0.0F);
+            }
+        }
+
         /**
          * Small archetype-specific features distinguish creatures that share a broad
          * locomotion/body family. This keeps the renderer lightweight while avoiding
