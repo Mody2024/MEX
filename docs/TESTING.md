@@ -3,14 +3,14 @@
 ## What has actually been run
 
 The authoritative check is CI (`.github/workflows/build.yml`). The table below records the
-result for the current tip, commit `9108452` (run `46978215435`).
+result for the current tip, commit `5add409` (run `46979465291`).
 
 | Check | How | Result |
 | --- | --- | --- |
 | Gradle build (ForgeGradle 5.1, Gradle 7.3.3, JDK 8) | GitHub Actions `build.yml` | ✅ green |
 | Reobfuscation / runnable mod JAR | CI verifies `mods.toml`, `Mex.class`, `en_us.json`, `MANIFEST` and `func_` SRG strings inside the JAR | ✅ passed |
 | JAR content completeness | CI checks representative models, textures, blockstates, recipes, loot tables, tags and classes inside the JAR | ✅ passed |
-| Release artifact + checksum | `MEX-0.2.0.jar`, 741,671 bytes, 233 item models | ✅ `content-sha256=265b05658eef0c53b75ea4b636ac9816014fe9391e5c360cf29e9d40160e8e3b` |
+| Release artifact + checksum | `MEX-0.2.0.jar`, 741,972 bytes, 233 item models | ✅ `content-sha256=fa79ce1170dd16ce87f6565d0923f2574704177c38ff22dbf776b44f84245dda` |
 | Asset integrity | `tools/asset_check.py` in CI | ✅ 233 item models, 18 blockstates, 627 lang keys |
 | Recipe item resolution | `tools/gen_recipes.py` now namespaces results; recursive audit of every recipe `item`/`name` value | ✅ no unqualified ids |
 
