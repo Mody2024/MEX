@@ -100,7 +100,8 @@ public class MexDungeonFeature extends Feature<NoFeatureConfig> {
             // Configure the boss as the chamber spawner's mob instead of inserting an
             // entity directly while the chunk is being generated. This avoids unsafe
             // entity insertion during worldgen and keeps the encounter naturally gated.
-            boolean bossEncounter = theme.bossArchetype() != null && random.nextFloat() < 0.35F;
+            boolean bossEncounter = dev.almuddaththir.mex.MexConfig.COMMON.bossesEnabled.get()
+                && theme.bossArchetype() != null && random.nextFloat() < 0.35F;
             String encounterId = bossEncounter ? theme.bossArchetype() : theme.spawnerArchetype();
             EntityType<?> type = MexCreatures.type(encounterId);
             if (type != null) {
