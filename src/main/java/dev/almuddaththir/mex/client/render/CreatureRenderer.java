@@ -26,7 +26,7 @@ public class CreatureRenderer extends MobRenderer<MexCreatureEntity, CreatureRen
         new ResourceLocation("mex", "textures/entity/vaultling.png");
 
     public CreatureRenderer(EntityRendererManager manager) {
-        super(manager, new CreatureModel(), 0.5F);
+        super(manager, new CreatureModel(), 0.25F);
     }
 
     @Override
