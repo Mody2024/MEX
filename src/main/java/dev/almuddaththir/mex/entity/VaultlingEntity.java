@@ -283,10 +283,7 @@ public class VaultlingEntity extends TameableEntity {
             return ActionResultType.SUCCESS;
         }
 
-        if (player.isSneaking()) {
-            cycleState(player);
-            return ActionResultType.SUCCESS;
-        }
+        // Commands are handled from the companion panel; sneak-click no longer cycles states.
 
         if (!this.world.isRemote && player instanceof ServerPlayerEntity) {
             VaultlingOpenProvider.open((ServerPlayerEntity) player, this);
@@ -294,20 +291,22 @@ public class VaultlingEntity extends TameableEntity {
         return ActionResultType.SUCCESS;
     }
 
-    private void cycleState(PlayerEntity player) {
-        int state = this.dataManager.get(STATE);
-        if (state == STATE_FOLLOW) {
-            this.dataManager.set(STATE, STATE_STAYING);
-            // Stay means remain at the companion's current position, not the owner's.
-            this.setHome(this.getPosition());
-            this.getNavigator().clearPath();
-            player.sendMessage(new TranslationTextComponent("message.mex.vaultling.staying"), player.getUniqueID());
-        } else {
-            this.dataManager.set(STATE, STATE_FOLLOW);
-            this.getNavigator().clearPath();
-            player.sendMessage(new TranslationTextComponent("message.mex.vaultling.following"), player.getUniqueID());
-        }
-        this.playSound(SoundEvents.BLOCK_NOTE_BLOCK_PLING, 0.6F, 1.8F);
+    public void commandFollow() {
+        this.dataManager.set(STATE, STATE_FOLLOW);
+        this.getNavigator().clearPath();
+    }
+
+    public void commandStay() {
+        this.setHome(this.getPosition());
+        this.dataManager.set(STATE, STATE_STAYING);
+        this.getNavigator().clearPath();
+    }
+
+    public boolean commandReturnHome() {
+        if (getHome().equals(BlockPos.ZERO)) return false;
+        this.dataManager.set(STATE, STATE_GOING_HOME);
+        this.getNavigator().clearPath();
+        return true;
     }
 
     public void setHome(BlockPos pos) {
