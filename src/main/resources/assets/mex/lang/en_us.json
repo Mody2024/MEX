@@ -602,5 +602,9 @@
   "weapon.mex.rapier": "Rapier — precise consecutive stabs",
   "weapon.mex.spear": "Spear — long reach, piercing thrusts",
   "weapon.mex.throwing_knife": "Throwing Knife — quick thrown blades",
-  "weapon.mex.war_pick": "War Pick — armor shredding"
+  "weapon.mex.war_pick": "War Pick — armor shredding",
+  "block.mex.dormant_altar": "Dormant Boss Altar",
+  "item.mex.boss_seal": "Ancient Boss Seal",
+  "message.mex.boss_altar.need_seal": "The altar rejects you. An Ancient Boss Seal is required.",
+  "message.mex.boss_altar.awaken": "The seal awakens something ancient..."
 }
