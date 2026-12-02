@@ -41,6 +41,10 @@ public final class TileAssembler extends TileMachineBase {
     public static final int SLOT_OUTPUT = 6;
     private static final int ASSEMBLY_TICKS = 120;
 
+    /** Resolved output items per family/material; null values are cached misses. */
+    private static final java.util.Map<WeaponFamily, java.util.Map<MexMaterial, Item>> RESULT_CACHE =
+        new java.util.EnumMap<>(WeaponFamily.class);
+
     private String previewFamily = "spear";
     private String previewMaterial = "iron";
 
@@ -176,28 +180,30 @@ public final class TileAssembler extends TileMachineBase {
     }
 
     public boolean canAssemble() {
-        return missingParts().isEmpty() && hasOutputSpaceFor(buildResult());
+        // Hot path: called every tick, so it must not allocate.
+        for (int slot = 0; slot <= SLOT_ATTACHMENT; slot++) {
+            // Binding and attachment are catalysts, but they must still be present.
+            if (items.get(slot).isEmpty()) {
+                return false;
+            }
+        }
+        ItemStack result = buildResult();
+        if (result.isEmpty()) {
+            return false;
+        }
+        ItemStack output = items.get(SLOT_OUTPUT);
+        return output.isEmpty() || canMergeOutput(output, result);
     }
 
-    /** Slots that still need a component before assembly can start. */
+    /** Slots that still need a component before assembly can start (GUI/debug helper). */
     public java.util.List<Integer> missingParts() {
         java.util.List<Integer> missing = new java.util.ArrayList<>();
         for (int slot = 0; slot <= SLOT_ATTACHMENT; slot++) {
-            // Binding and attachment are catalysts: reused until they wear out in code
-            // terms, but they must still be present for the station to run.
             if (items.get(slot).isEmpty()) {
                 missing.add(slot);
             }
         }
         return missing;
-    }
-
-    private boolean hasOutputSpaceFor(ItemStack result) {
-        if (result == null || result.isEmpty()) {
-            return false;
-        }
-        ItemStack output = items.get(SLOT_OUTPUT);
-        return output.isEmpty() || canMergeOutput(output, result);
     }
 
     public WeaponFamily resolveFamily() {
@@ -240,11 +246,27 @@ public final class TileAssembler extends TileMachineBase {
      * silently become an unrelated one.
      */
     public ItemStack buildResult() {
-        WeaponFamily family = resolveFamily();
-        MexMaterial material = resolveMaterial();
+        Item item = resolveResultItem(resolveFamily(), resolveMaterial());
+        return item == null ? ItemStack.EMPTY : new ItemStack(item);
+    }
+
+    /**
+     * Registry lookup for one family/material pair. Cached because {@link #canAssemble()}
+     * runs every tick and the combination only changes when a part is swapped.
+     */
+    private static Item resolveResultItem(WeaponFamily family, MexMaterial material) {
+        java.util.Map<MexMaterial, Item> byMaterial = RESULT_CACHE.get(family);
+        if (byMaterial == null) {
+            byMaterial = new java.util.EnumMap<>(MexMaterial.class);
+            RESULT_CACHE.put(family, byMaterial);
+        }
+        if (byMaterial.containsKey(material)) {
+            return byMaterial.get(material);
+        }
         Item item = ForgeRegistries.ITEMS.getValue(
             new net.minecraft.util.ResourceLocation("mex", material.getId() + "_" + family.getId()));
-        return item == null ? ItemStack.EMPTY : new ItemStack(item);
+        byMaterial.put(material, item);
+        return item;
     }
 
     private void finishAssembly() {
