@@ -58,6 +58,7 @@ public class CreatureRenderer extends MobRenderer<MexCreatureEntity, CreatureRen
         private float ag = 0.4F;
         private float ab = 0.4F;
         private String shape = "humanoid";
+        private String archetypeId = "";
 
         public CreatureModel() {
             this.root = new ModelRenderer(this, 0, 0);
@@ -71,6 +72,7 @@ public class CreatureRenderer extends MobRenderer<MexCreatureEntity, CreatureRen
             MobArchetype archetype = entity.getArchetype();
             if (archetype != null) {
                 shape = archetype.bodyShape;
+                archetypeId = archetype.id;
                 int primary = archetype.primaryColor;
                 int accent = archetype.accentColor;
                 r = ((primary >> 16) & 0xFF) / 255.0F;
@@ -143,6 +145,127 @@ public class CreatureRenderer extends MobRenderer<MexCreatureEntity, CreatureRen
                 matrices.pop();
             } else {
                 cube(matrices, buffer, packedLight, packedOverlay, r, g, b, 0.5F, 1.0F, 0.4F, 0.0F, 0.0F, 0.0F);
+            }
+            renderSignature(matrices, buffer, packedLight, packedOverlay);
+        }
+
+        /**
+         * Adds a recognisable silhouette feature to each archetype. These are still
+         * procedural low-poly models, but bosses no longer rely on body-shape alone.
+         */
+        private void renderSignature(MatrixStack matrices, IVertexBuilder buffer, int light, int overlay) {
+            switch (archetypeId) {
+                case "hollow_king":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.12F, 0.72F, 0.12F, -0.48F, 0.72F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.12F, 0.72F, 0.12F, 0.48F, 0.72F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.72F, 0.12F, 0.18F, 0.0F, 1.10F, 0.0F);
+                    break;
+                case "ironbound_warden":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.42F, 0.48F, 0.62F, -0.62F, 0.42F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.42F, 0.48F, 0.62F, 0.62F, 0.42F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.18F, 0.62F, 0.18F, 0.0F, 0.18F, -0.58F);
+                    break;
+                case "broodmother":
+                    for (int side = -1; side <= 1; side += 2) {
+                        cube(matrices, buffer, light, overlay, ar, ag, ab, 0.16F, 0.72F, 0.16F, side * 0.72F, 0.1F, -0.35F);
+                        cube(matrices, buffer, light, overlay, ar, ag, ab, 0.16F, 0.72F, 0.16F, side * 0.72F, 0.1F, 0.35F);
+                    }
+                    break;
+                case "astral_engine":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.18F, 1.35F, 0.18F, 0.0F, 0.0F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.95F, 0.14F, 0.14F, 0.0F, 0.15F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.14F, 0.14F, 0.95F, 0.0F, 0.15F, 0.0F);
+                    break;
+                case "rootbound":
+                    for (int side = -1; side <= 1; side += 2) {
+                        cube(matrices, buffer, light, overlay, ar, ag, ab, 0.16F, 0.85F, 0.16F, side * 0.48F, 0.68F, 0.0F);
+                        cube(matrices, buffer, light, overlay, ar, ag, ab, 0.16F, 0.65F, 0.16F, side * 0.30F, -0.62F, 0.0F);
+                    }
+                    break;
+                case "ashen_tyrant":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.16F, 0.65F, 0.16F, -0.48F, 0.82F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.16F, 0.65F, 0.16F, 0.48F, 0.82F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.34F, 0.18F, 0.34F, 0.0F, 0.25F, -0.48F);
+                    break;
+                case "crystal_devourer":
+                    for (int side = -1; side <= 1; side += 2) {
+                        cube(matrices, buffer, light, overlay, ar, ag, ab, 0.22F, 0.82F, 0.22F, side * 0.62F, 0.38F, -0.18F);
+                        cube(matrices, buffer, light, overlay, ar, ag, ab, 0.18F, 0.62F, 0.18F, side * 0.44F, 0.38F, 0.48F);
+                    }
+                    break;
+                case "drowned_sovereign":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.82F, 0.12F, 0.18F, 0.0F, 1.0F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.12F, 0.48F, 0.12F, -0.42F, 0.78F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.12F, 0.48F, 0.12F, 0.42F, 0.78F, 0.0F);
+                    break;
+                case "rift_monarch":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.12F, 0.88F, 0.12F, -0.42F, 0.88F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.12F, 0.88F, 0.12F, 0.42F, 0.88F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.72F, 0.12F, 0.12F, 0.0F, 1.32F, 0.0F);
+                    break;
+                case "rift_guardian":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.52F, 0.18F, 0.72F, -0.55F, 0.52F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.52F, 0.18F, 0.72F, 0.55F, 0.52F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.22F, 0.22F, 0.22F, 0.0F, 0.22F, -0.62F);
+                    break;
+                case "the_first_smith":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.30F, 0.68F, 0.30F, -0.62F, 0.42F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.30F, 0.68F, 0.30F, 0.62F, 0.42F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.82F, 0.20F, 0.52F, 0.0F, 0.12F, -0.58F);
+                    break;
+                case "crypt_archer":
+                case "clockwork_archer":
+                case "relic_hunter":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.10F, 1.05F, 0.10F, 0.48F, 0.0F, -0.2F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.56F, 0.10F, 0.10F, 0.0F, 0.28F, -0.2F);
+                    break;
+                case "grave_knight":
+                case "mercenary":
+                case "outlaw_captain":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.72F, 0.20F, 0.48F, 0.0F, 0.55F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.12F, 0.62F, 0.12F, -0.42F, 0.85F, 0.0F);
+                    break;
+                case "rift_wraith":
+                case "voidling":
+                case "end_stalker":
+                case "void_manta":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.18F, 0.18F, 0.18F, -0.22F, 0.32F, -0.36F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.18F, 0.18F, 0.18F, 0.22F, 0.32F, -0.36F);
+                    break;
+                case "gear_hound":
+                case "rust_golem":
+                case "iron_husk":
+                case "forge_sentinel":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.42F, 0.30F, 0.42F, -0.46F, 0.25F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.42F, 0.30F, 0.42F, 0.46F, 0.25F, 0.0F);
+                    break;
+                case "blight_wolf":
+                case "thorn_beast":
+                case "corrupted_treant":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.14F, 0.72F, 0.14F, -0.50F, 0.32F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.14F, 0.72F, 0.14F, 0.50F, 0.32F, 0.0F);
+                    break;
+                case "ash_walker":
+                case "ashfiend":
+                case "obsidian_brute":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.20F, 0.52F, 0.20F, -0.52F, 0.48F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.20F, 0.52F, 0.20F, 0.52F, 0.48F, 0.0F);
+                    break;
+                case "tunnel_stalker":
+                case "burrower":
+                case "cave_leaper":
+                case "crystal_crawler":
+                case "deep_maw":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.16F, 0.58F, 0.16F, -0.54F, 0.22F, 0.0F);
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.16F, 0.58F, 0.16F, 0.54F, 0.22F, 0.0F);
+                    break;
+                case "bone_reaver":
+                case "bandit":
+                case "cultist":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.14F, 0.52F, 0.14F, -0.48F, 0.45F, 0.0F);
+                    break;
+                default:
+                    break;
             }
         }
 
