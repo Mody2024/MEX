@@ -65,6 +65,7 @@ public class CreatureRenderer extends MobRenderer<MexCreatureEntity, CreatureRen
         private String archetypeId = "";
         private float walkSwing;
         private float walkAmount;
+        private boolean detailedModel;
 
         public CreatureModel() {
             this.root = new ModelRenderer(this, 0, 0);
@@ -90,6 +91,10 @@ public class CreatureRenderer extends MobRenderer<MexCreatureEntity, CreatureRen
             }
             this.walkSwing = limbSwing;
             this.walkAmount = MathHelper.clamp(limbSwingAmount, 0.0F, 1.0F);
+            net.minecraft.client.entity.player.ClientPlayerEntity player = net.minecraft.client.Minecraft.getInstance().player;
+            // Far-away mobs use a single silhouette; reserve the decorative cuboids for nearby mobs.
+            this.detailedModel = player == null || entity.getDistanceSq(player) <= 24.0D * 24.0D
+                || dev.almuddaththir.mex.entity.BossArchetypes.isBoss(archetypeId);
             float bob = MathHelper.sin(ageInTicks * 0.12F) * 0.03F;
             if ("wraith".equals(shape) || "tall".equals(shape)) {
                 bob = MathHelper.sin(ageInTicks * 0.2F) * 0.08F;
@@ -157,11 +162,13 @@ public class CreatureRenderer extends MobRenderer<MexCreatureEntity, CreatureRen
             // Avoid emitting four extra limb meshes for every visible mob every frame.
             // Bosses are rare, so retain their animated silhouette while regular creatures
             // use the lighter static limb silhouette for better FPS in modpacks.
-            if (dev.almuddaththir.mex.entity.BossArchetypes.isBoss(archetypeId)) {
-                renderLocomotion(matrices, buffer, packedLight, packedOverlay);
+            if (detailedModel) {
+                if (dev.almuddaththir.mex.entity.BossArchetypes.isBoss(archetypeId)) {
+                    renderLocomotion(matrices, buffer, packedLight, packedOverlay);
+                }
+                renderSignature(matrices, buffer, packedLight, packedOverlay);
+                renderIndividualSignature(matrices, buffer, packedLight, packedOverlay);
             }
-            renderSignature(matrices, buffer, packedLight, packedOverlay);
-            renderIndividualSignature(matrices, buffer, packedLight, packedOverlay);
         }
 
         /** Lightweight procedural gait for the shared low-poly creature model. */
