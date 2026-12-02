@@ -606,5 +606,9 @@
   "block.mex.dormant_altar": "Dormant Boss Altar",
   "item.mex.boss_seal": "Ancient Boss Seal",
   "message.mex.boss_altar.need_seal": "The altar rejects you. An Ancient Boss Seal is required.",
-  "message.mex.boss_altar.awaken": "The seal awakens something ancient..."
+  "message.mex.boss_altar.awaken": "The seal awakens something ancient...",
+  "gui.mex.vaultling.commands": "COMPANION COMMANDS",
+  "gui.mex.vaultling.follow": "Follow me",
+  "gui.mex.vaultling.stay": "Stay here",
+  "gui.mex.vaultling.home": "Return to station"
 }
