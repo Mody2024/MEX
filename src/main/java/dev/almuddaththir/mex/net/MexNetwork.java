@@ -29,6 +29,10 @@ public final class MexNetwork {
             MachineActionMessage::encode, MachineActionMessage::decode, MachineActionMessage::handle);
         CHANNEL.registerMessage(nextId++, VaultlingCommandMessage.class,
             VaultlingCommandMessage::encode, VaultlingCommandMessage::decode, VaultlingCommandMessage::handle);
+        CHANNEL.registerMessage(nextId++, CodexSyncMessage.class,
+            CodexSyncMessage::encode, CodexSyncMessage::decode, CodexSyncMessage::handle);
+        CHANNEL.registerMessage(nextId++, CodexRequestMessage.class,
+            CodexRequestMessage::encode, CodexRequestMessage::decode, CodexRequestMessage::handle);
     }
 
     public static void sendCodexUnlock(net.minecraft.entity.player.ServerPlayerEntity player,
@@ -37,6 +41,22 @@ public final class MexNetwork {
             CHANNEL.send(net.minecraftforge.fml.network.PacketDistributor.PLAYER.with(() -> player),
                 new CodexUnlockMessage(entryId));
         }
+    }
+
+    /**
+     * Pushes the player's full Codex unlock set to their client. Call after any unlock
+     * and when the book is opened; the client keeps no authoritative copy.
+     */
+    public static void sendCodexSync(net.minecraft.entity.player.ServerPlayerEntity player) {
+        if (player == null || player.connection == null
+            || !CHANNEL.isRemotePresent(player.connection.getNetworkManager())) {
+            return;
+        }
+        dev.almuddaththir.mex.codex.CodexProgress progress =
+            dev.almuddaththir.mex.codex.CodexProgress.get(player);
+        CHANNEL.send(net.minecraftforge.fml.network.PacketDistributor.PLAYER.with(() -> player),
+            new CodexSyncMessage(progress.getUnlocked(),
+                dev.almuddaththir.mex.codex.CodexRegistry.size()));
     }
 
     private MexNetwork() {

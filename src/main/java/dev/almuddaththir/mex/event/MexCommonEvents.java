@@ -256,6 +256,8 @@ public final class MexCommonEvents {
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getPlayer() instanceof ServerPlayerEntity) {
+            // Seed the client Codex cache; persistent NBT never crosses to the client.
+            dev.almuddaththir.mex.net.MexNetwork.sendCodexSync((ServerPlayerEntity) event.getPlayer());
             CodexProgress.unlock(event.getPlayer(), "place_overworld");
             BlockPos spawn = event.getPlayer().getPosition();
             CodexProgress.unlock(event.getPlayer(), "material_iron");

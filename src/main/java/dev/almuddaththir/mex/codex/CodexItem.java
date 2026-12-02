@@ -29,6 +29,10 @@ public class CodexItem extends Item {
     public ActionResult<ItemStack> onItemRightClick(World world, PlayerEntity player, Hand hand) {
         ItemStack stack = player.getHeldItem(hand);
         if (world.isRemote) {
+            // Ask the server for a fresh snapshot every time the book is opened, then show
+            // the cached copy immediately so the UI never waits on a round trip.
+            dev.almuddaththir.mex.net.MexNetwork.CHANNEL.sendToServer(
+                new dev.almuddaththir.mex.net.CodexRequestMessage());
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
                 dev.almuddaththir.mex.client.codex.CodexScreenOpener.open());
             return ActionResult.resultConsume(stack);

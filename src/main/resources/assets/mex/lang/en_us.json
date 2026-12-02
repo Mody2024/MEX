@@ -622,5 +622,8 @@
   "message.mex.vault_linker.unlinked": "Container unlinked from the selected Vault Station.",
   "message.mex.vault_linker.invalid": "Cannot link this block. It must expose an item inventory, and the station can link up to 16 containers.",
   "tooltip.mex.vault_linker": "Right-click a Vault Station to select it, then right-click containers to link. Sneak-right-click a container to unlink.",
-  "tooltip.mex.vault_linker_selected": "Selected station: %s, %s, %s"
+  "tooltip.mex.vault_linker_selected": "Selected station: %s, %s, %s",
+  "gui.mex.codex.prev": "Prev",
+  "gui.mex.codex.next": "Next",
+  "gui.mex.codex.page": "Page %s/%s"
 }
