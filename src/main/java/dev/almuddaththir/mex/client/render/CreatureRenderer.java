@@ -13,6 +13,8 @@ import net.minecraft.client.renderer.model.ModelRenderer;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Renderer for every MEX creature.
@@ -24,6 +26,8 @@ import net.minecraft.util.math.MathHelper;
 public class CreatureRenderer extends MobRenderer<MexCreatureEntity, CreatureRenderer.CreatureModel> {
     private static final ResourceLocation TEX_WHITE =
         new ResourceLocation("mex", "textures/entity/vaultling.png");
+    // Reuse texture identifiers instead of allocating a ResourceLocation on every render frame.
+    private static final Map<String, ResourceLocation> TEXTURES = new ConcurrentHashMap<>();
 
     public CreatureRenderer(EntityRendererManager manager) {
         super(manager, new CreatureModel(), 0.25F);
@@ -35,7 +39,8 @@ public class CreatureRenderer extends MobRenderer<MexCreatureEntity, CreatureRen
         if (archetype == null) {
             return TEX_WHITE;
         }
-        return new ResourceLocation("mex", "textures/entity/" + archetype.id + ".png");
+        return TEXTURES.computeIfAbsent(archetype.id,
+            id -> new ResourceLocation("mex", "textures/entity/" + id + ".png"));
     }
 
     @Override
