@@ -10,11 +10,8 @@ import net.minecraft.entity.MobEntity;
 import net.minecraft.entity.ai.attributes.AttributeModifierMap;
 import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.entity.ai.controller.FlyingMovementController;
-import net.minecraft.entity.ai.goal.FollowOwnerGoal;
 import net.minecraft.entity.ai.goal.LookAtGoal;
 import net.minecraft.entity.ai.goal.LookRandomlyGoal;
-import net.minecraft.entity.ai.goal.SwimGoal;
-import net.minecraft.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
 import net.minecraft.entity.AgeableEntity;
 import net.minecraft.entity.passive.TameableEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -99,11 +96,10 @@ public class VaultlingEntity extends TameableEntity {
 
     @Override
     protected void registerGoals() {
-        this.goalSelector.addGoal(0, new SwimGoal(this));
-        this.goalSelector.addGoal(1, new FollowOwnerGoal(this, 1.35D, 6.0F, 2.0F, true));
-        this.goalSelector.addGoal(2, new WaterAvoidingRandomFlyingGoal(this, 0.9D));
-        this.goalSelector.addGoal(3, new LookAtGoal(this, PlayerEntity.class, 8.0F));
-        this.goalSelector.addGoal(4, new LookRandomlyGoal(this));
+        // Movement is driven by the explicit Vaultling state machine in livingTick().
+        // Autonomous follow/random-flight goals used to override Stay and Home commands.
+        this.goalSelector.addGoal(1, new LookAtGoal(this, PlayerEntity.class, 8.0F));
+        this.goalSelector.addGoal(2, new LookRandomlyGoal(this));
     }
 
     @Override
@@ -302,14 +298,13 @@ public class VaultlingEntity extends TameableEntity {
         int state = this.dataManager.get(STATE);
         if (state == STATE_FOLLOW) {
             this.dataManager.set(STATE, STATE_STAYING);
+            // Stay means remain at the companion's current position, not the owner's.
+            this.setHome(this.getPosition());
             this.getNavigator().clearPath();
-            this.setHome(player.getPosition());
             player.sendMessage(new TranslationTextComponent("message.mex.vaultling.staying"), player.getUniqueID());
-        } else if (state == STATE_STAYING) {
-            this.dataManager.set(STATE, STATE_GOING_HOME);
-            player.sendMessage(new TranslationTextComponent("message.mex.vaultling.going_home"), player.getUniqueID());
         } else {
             this.dataManager.set(STATE, STATE_FOLLOW);
+            this.getNavigator().clearPath();
             player.sendMessage(new TranslationTextComponent("message.mex.vaultling.following"), player.getUniqueID());
         }
         this.playSound(SoundEvents.BLOCK_NOTE_BLOCK_PLING, 0.6F, 1.8F);
