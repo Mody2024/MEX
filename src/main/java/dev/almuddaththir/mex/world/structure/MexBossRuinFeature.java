@@ -23,7 +23,7 @@ public class MexBossRuinFeature extends Feature<NoFeatureConfig> {
         BlockPos ground = reader.getHeight(net.minecraft.world.gen.Heightmap.Type.WORLD_SURFACE_WG,
             origin.getX(), origin.getZ());
         if (ground.getY() < 62 || ground.getY() > 125) return false;
-        BlockPos center = new BlockPos(origin.getX(), ground.getY(), origin.getZ());
+        BlockPos center = new BlockPos(origin.getX(), ground.getY() - 1, origin.getZ());
         int radius = 4;
         for (int x = -radius; x <= radius; x++) {
             for (int z = -radius; z <= radius; z++) {
