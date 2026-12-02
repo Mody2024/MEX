@@ -19,11 +19,16 @@ import net.minecraft.world.gen.feature.Feature;
 import net.minecraft.world.gen.feature.NoFeatureConfig;
 
 /**
- * Generates MEX dungeon sites: a buried vault room with a locked chest, a themed spawner,
- * and a boss marker depending on {@link DungeonTheme}.
+ * Generates MEX dungeon sites: a buried vault room with a vanilla loot-table chest,
+ * a themed spawner, and an optional boss encounter.
  *
- * <p>Writes only into solid stone/deepslate so it never carves through another mod's
- * structure or into open air.</p>
+ * <p>The chest intentionally remains {@link Blocks#CHEST}, and receives its loot through
+ * {@link ChestTileEntity#setLootTable}. This is important for compatibility with Lootr
+ * on Forge 1.16.5: Lootr can recognise and convert vanilla randomizable chests, preserving
+ * MEX's loot table while creating a per-player inventory. MEX has no compile-time Lootr
+ * dependency, so the same dungeon works normally when Lootr is absent.</p>
+ *
+ * <p>Writes only into solid terrain so it avoids carving through open air or liquids.</p>
  */
 public class MexDungeonFeature extends Feature<NoFeatureConfig> {
     private final DungeonTheme theme;
@@ -47,15 +52,11 @@ public class MexDungeonFeature extends Feature<NoFeatureConfig> {
         int height = 4;
         MutableBoundingBox box = new MutableBoundingBox(pos.add(-radius, -1, -radius),
             pos.add(radius, height + 1, radius));
-        // Skip if the volume intersects open air or liquid above ground level.
         for (int x = -radius; x <= radius; x++) {
             for (int z = -radius; z <= radius; z++) {
                 for (int y = -1; y <= height; y++) {
                     BlockPos check = pos.add(x, y, z);
-                    if (reader.isAirBlock(check)) {
-                        return false;
-                    }
-                    if (!box.isVecInside(check)) {
+                    if (reader.isAirBlock(check) || !box.isVecInside(check)) {
                         return false;
                     }
                 }
@@ -78,14 +79,14 @@ public class MexDungeonFeature extends Feature<NoFeatureConfig> {
                 }
             }
         }
-        // Accent pillars
         for (Direction direction : Direction.Plane.HORIZONTAL) {
             BlockPos pillar = pos.offset(direction, radius - 1);
             for (int y = 0; y < height - 1; y++) {
                 reader.setBlockState(pillar.up(y), accent, 2);
             }
         }
-        // Loot chest
+
+        // Keep this a vanilla lootable chest: Lootr 1.16.5 can convert it to a per-player chest.
         BlockPos chestPos = pos.add(radius - 2, 0, 0);
         reader.setBlockState(chestPos, Blocks.CHEST.getDefaultState()
             .with(ChestBlock.FACING, Direction.WEST), 2);
@@ -93,7 +94,7 @@ public class MexDungeonFeature extends Feature<NoFeatureConfig> {
         if (chestTile instanceof ChestTileEntity) {
             ((ChestTileEntity) chestTile).setLootTable(theme.lootTable(), random.nextLong());
         }
-        // Themed spawner
+
         BlockPos spawnerPos = pos.add(-radius + 2, 1, 0);
         reader.setBlockState(spawnerPos, Blocks.SPAWNER.getDefaultState(), 2);
         TileEntity spawnerTile = reader.getTileEntity(spawnerPos);
@@ -105,12 +106,9 @@ public class MexDungeonFeature extends Feature<NoFeatureConfig> {
                 spawner.getSpawnerBaseLogic().setDelayToMin(200);
             }
         }
-        // Optionally place a boss at the centre of large sites.
         if (theme.bossArchetype() != null && random.nextFloat() < 0.35F) {
-            BlockPos bossPos = pos.up();
-            MexCreatures.spawn(theme.bossArchetype(), reader.getWorld(), bossPos);
+            MexCreatures.spawn(theme.bossArchetype(), reader.getWorld(), pos.up());
         }
         return true;
     }
-
 }
