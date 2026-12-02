@@ -175,7 +175,8 @@ public class BossEntity extends MexCreatureEntity {
         // Cap per-hit damage at 12% max health so no single strike can skip phases.
         float capped = Math.min(amount, this.getMaxHealth() * 0.12F);
         boolean result = super.attackEntityFrom(source, capped);
-        if (result && source.getTrueSource() instanceof PlayerEntity) {
+        if (result && !this.world.isRemote
+            && source.getTrueSource() instanceof net.minecraft.entity.player.ServerPlayerEntity) {
             this.bossInfo.addPlayer((net.minecraft.entity.player.ServerPlayerEntity) source.getTrueSource());
         }
         return result;
