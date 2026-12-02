@@ -118,10 +118,25 @@ public final class MexCommonEvents {
             dev.almuddaththir.mex.quest.Quest.ObjectiveType.KILL, id, 1);
         CodexProgress.unlock(player, "creature_" + id);
         if (dev.almuddaththir.mex.entity.BossArchetypes.isBoss(id)) {
-            dev.almuddaththir.mex.quest.QuestManager.progress(player,
-                dev.almuddaththir.mex.quest.Quest.ObjectiveType.BOSS, id, 1);
-            CodexProgress.unlock(player, "boss_" + id);
-            dev.almuddaththir.mex.weapon.LegendaryLoot.award(player, id);
+            java.util.List<ServerPlayerEntity> contributors = new java.util.ArrayList<>();
+            if (creature instanceof dev.almuddaththir.mex.entity.BossEntity) {
+                dev.almuddaththir.mex.entity.BossEntity boss =
+                    (dev.almuddaththir.mex.entity.BossEntity) creature;
+                for (java.util.UUID contributorId : boss.getContributors()) {
+                    net.minecraft.entity.player.PlayerEntity participant =
+                        creature.world.getPlayerByUuid(contributorId);
+                    if (participant instanceof ServerPlayerEntity) {
+                        contributors.add((ServerPlayerEntity) participant);
+                    }
+                }
+            }
+            if (!contributors.contains(player)) contributors.add(player);
+            for (ServerPlayerEntity participant : contributors) {
+                dev.almuddaththir.mex.quest.QuestManager.progress(participant,
+                    dev.almuddaththir.mex.quest.Quest.ObjectiveType.BOSS, id, 1);
+                CodexProgress.unlock(participant, "boss_" + id);
+                dev.almuddaththir.mex.weapon.LegendaryLoot.award(participant, id);
+            }
         }
     }
 
