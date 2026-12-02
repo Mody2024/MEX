@@ -70,7 +70,7 @@ public final class MexItems {
     public static final RegistryObject<Item> VAULTLING_SPAWN_EGG = ITEMS.register("vaultling_spawn_egg",
         () -> new net.minecraftforge.common.ForgeSpawnEggItem(() -> MexEntities.VAULTLING.get(),
             0x8c8f96, 0x35d6a4, new Item.Properties().group(ItemGroup.MISC)));
-    public static final RegistryObject<Item> CODEX = ITEMS.register("codex",
+    public static final RegistryObject<Item> BOSS_SEAL = ITEMS.register("boss_seal",\n        () -> new Item(new Item.Properties().group(ItemGroup.MATERIALS).maxStackSize(16)));\n    public static final RegistryObject<Item> CODEX = ITEMS.register("codex",
         () -> new dev.almuddaththir.mex.codex.CodexItem(
             new Item.Properties().group(ItemGroup.MISC).maxStackSize(1)));
 
