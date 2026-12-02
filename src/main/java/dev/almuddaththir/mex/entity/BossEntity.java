@@ -262,6 +262,11 @@ public class BossEntity extends MexCreatureEntity {
         }
     }
 
+    /** UUIDs of players who have dealt damage during this encounter. */
+    public java.util.Set<java.util.UUID> getContributors() {
+        return java.util.Collections.unmodifiableSet(contributors);
+    }
+
     /** Phases are public data for the Codex and for boss-specific drops. */
     public int getPhaseIndex() {
         return phaseIndex;
