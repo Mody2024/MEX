@@ -9,7 +9,6 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.gen.GenerationStage;
 import net.minecraft.world.gen.feature.ConfiguredFeature;
 import net.minecraft.world.gen.feature.Feature;
-import net.minecraft.world.gen.feature.FeatureSpread;
 import net.minecraft.world.gen.feature.FeatureSpreadConfig;
 import net.minecraft.world.gen.feature.OreFeatureConfig;
 import net.minecraft.world.gen.placement.DepthAverageConfig;
@@ -19,10 +18,10 @@ import net.minecraftforge.common.world.BiomeGenerationSettingsBuilder;
 import net.minecraftforge.event.world.BiomeLoadingEvent;
 
 /**
- * World generation for MEX ore and slag.
+ * Additive MEX ore, slag and dungeon world generation.
  *
- * <p>Purely additive: features are appended to whatever generation list the biome already
- * has, so vanilla terrain, other mods' worldgen and seed stability are preserved.</p>
+ * <p>Ore and dungeon configuration switches are independent: disabling ore generation
+ * must never accidentally disable dungeon generation.</p>
  */
 public final class MexWorldGen {
     public static ConfiguredFeature<?, ?> copperOre;
@@ -46,7 +45,6 @@ public final class MexWorldGen {
         copperOre = ore(MexBlocks.COPPER_ORE.get().getDefaultState(), 9, 12, 56, 40);
         tinOre = ore(MexBlocks.TIN_ORE.get().getDefaultState(), 7, 8, 40, 30);
         deepCopperOre = ore(MexBlocks.DEEPSLATE_COPPER_ORE.get().getDefaultState(), 6, 4, 16, 12);
-        // No SLAG_BLOCK in this content set; nether slag uses the ore feature instead.
         slagPatches = Feature.ORE
             .withConfiguration(new OreFeatureConfig(OreFeatureConfig.FillerBlockType.NETHERRACK,
                 Blocks.MAGMA_BLOCK.getDefaultState(), 8))
@@ -76,33 +74,41 @@ public final class MexWorldGen {
             new net.minecraft.util.ResourceLocation(dev.almuddaththir.mex.Mex.MOD_ID, name), feature);
     }
 
-    /** Adds MEX features to a biome that is loading, honouring dimension category. */
+    /** Adds MEX features to a biome that is loading, honouring independent config switches. */
     public static void decorate(BiomeLoadingEvent event) {
-        if (!dev.almuddaththir.mex.MexConfig.COMMON.generateOre.get()) {
-            return;
-        }
         BiomeGenerationSettingsBuilder generation = event.getGeneration();
         if (generation == null || event.getCategory() == null) {
             return;
         }
+
+        boolean generateOres = dev.almuddaththir.mex.MexConfig.COMMON.generateOre.get();
+        boolean generateDungeons = dev.almuddaththir.mex.MexConfig.COMMON.generateDungeons.get();
+
         if (event.getCategory() == Biome.Category.THEEND) {
             return;
         }
         if (event.getCategory() == Biome.Category.NETHER) {
-            add(generation, slagPatches);
-            add(generation, copperOre);
-            add(generation, DUNGEONS.get("ashforge"));
+            if (generateOres) {
+                add(generation, slagPatches);
+                add(generation, copperOre);
+            }
+            if (generateDungeons) {
+                add(generation, DUNGEONS.get("ashforge"));
+            }
             return;
         }
-        add(generation, copperOre);
-        add(generation, tinOre);
-        add(generation, deepCopperOre);
-        // One or two themes per biome keeps dungeons rare and biome-appropriate.
-        if (dev.almuddaththir.mex.MexConfig.COMMON.generateDungeons.get()) {
-            int index = Math.abs(event.getName() == null ? 0 : event.getName().hashCode());
+
+        if (generateOres) {
+            add(generation, copperOre);
+            add(generation, tinOre);
+            add(generation, deepCopperOre);
+        }
+        if (generateDungeons) {
             String[] overworld = { "crypt", "forge", "hive", "rootway", "crystal", "masterwork" };
-            add(generation, DUNGEONS.get(overworld[index % overworld.length]));
-            add(generation, DUNGEONS.get(overworld[(index / 7) % overworld.length]));
+            int index = Math.floorMod(event.getName() == null ? 0 : event.getName().hashCode(),
+                overworld.length);
+            add(generation, DUNGEONS.get(overworld[index]));
+            add(generation, DUNGEONS.get(overworld[(index + 3) % overworld.length]));
         }
     }
 
