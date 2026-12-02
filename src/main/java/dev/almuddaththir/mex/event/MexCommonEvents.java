@@ -101,24 +101,24 @@ public final class MexCommonEvents {
     /** Kill credit: quests, Codex encyclopedia and boss bounties. */
     @SubscribeEvent
     public static void onLivingDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
-        if (event.getEntityLiving().world.isRemote) {
-            return;
-        }
-        if (!(event.getSource().getTrueSource() instanceof ServerPlayerEntity)) {
-            return;
-        }
-        ServerPlayerEntity player = (ServerPlayerEntity) event.getSource().getTrueSource();
-        if (!(event.getEntityLiving() instanceof dev.almuddaththir.mex.entity.MexCreatureEntity)) {
+        if (event.getEntityLiving().world.isRemote
+                || !(event.getEntityLiving() instanceof dev.almuddaththir.mex.entity.MexCreatureEntity)) {
             return;
         }
         dev.almuddaththir.mex.entity.MexCreatureEntity creature =
             (dev.almuddaththir.mex.entity.MexCreatureEntity) event.getEntityLiving();
         String id = creature.getArchetypeId();
-        dev.almuddaththir.mex.quest.QuestManager.progress(player,
-            dev.almuddaththir.mex.quest.Quest.ObjectiveType.KILL, id, 1);
-        CodexProgress.unlock(player, "creature_" + id);
+        ServerPlayerEntity killer = event.getSource().getTrueSource() instanceof ServerPlayerEntity
+            ? (ServerPlayerEntity) event.getSource().getTrueSource() : null;
+
+        if (killer != null) {
+            dev.almuddaththir.mex.quest.QuestManager.progress(killer,
+                dev.almuddaththir.mex.quest.Quest.ObjectiveType.KILL, id, 1);
+            CodexProgress.unlock(killer, "creature_" + id);
+        }
+
         if (dev.almuddaththir.mex.entity.BossArchetypes.isBoss(id)) {
-            java.util.List<ServerPlayerEntity> contributors = new java.util.ArrayList<>();
+            java.util.Set<ServerPlayerEntity> recipients = new java.util.LinkedHashSet<>();
             if (creature instanceof dev.almuddaththir.mex.entity.BossEntity) {
                 dev.almuddaththir.mex.entity.BossEntity boss =
                     (dev.almuddaththir.mex.entity.BossEntity) creature;
@@ -126,12 +126,12 @@ public final class MexCommonEvents {
                     net.minecraft.entity.player.PlayerEntity participant =
                         creature.world.getPlayerByUuid(contributorId);
                     if (participant instanceof ServerPlayerEntity) {
-                        contributors.add((ServerPlayerEntity) participant);
+                        recipients.add((ServerPlayerEntity) participant);
                     }
                 }
             }
-            if (!contributors.contains(player)) contributors.add(player);
-            for (ServerPlayerEntity participant : contributors) {
+            if (killer != null) recipients.add(killer);
+            for (ServerPlayerEntity participant : recipients) {
                 dev.almuddaththir.mex.quest.QuestManager.progress(participant,
                     dev.almuddaththir.mex.quest.Quest.ObjectiveType.BOSS, id, 1);
                 CodexProgress.unlock(participant, "boss_" + id);
