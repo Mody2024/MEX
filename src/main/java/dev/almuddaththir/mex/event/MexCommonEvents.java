@@ -20,12 +20,19 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
  * and gameplay actions unlock Codex knowledge.
  */
 public final class MexCommonEvents {
+    // Prevent MEX's own damage events from recursively resolving another MEX strike.
+    private static final ThreadLocal<Boolean> RESOLVING_MEX_STRIKE =
+        ThreadLocal.withInitial(() -> Boolean.FALSE);
+
     private MexCommonEvents() {
     }
 
     /** Intercepts melee damage so MEX weapons resolve their own strike once. */
     @SubscribeEvent
     public static void onLivingAttack(LivingAttackEvent event) {
+        if (Boolean.TRUE.equals(RESOLVING_MEX_STRIKE.get())) {
+            return;
+        }
         if (!(event.getSource().getTrueSource() instanceof PlayerEntity)) {
             return;
         }
@@ -51,15 +58,20 @@ public final class MexCommonEvents {
             }
         }
         MexMeleeWeaponItem weapon = (MexMeleeWeaponItem) stack.getItem();
-        MexMeleeWeaponItem.StrikeOutcome outcome = weapon.performStrike(player, player.world,
-            stack, 0.55F, true);
-        if (outcome.hit) {
-            player.getCooldownTracker().setCooldown(weapon, outcome.cooldown);
-            if (outcome.damagedItem) {
-                stack.damageItem(1, player, e -> e.sendBreakAnimation(
-                    net.minecraft.inventory.EquipmentSlotType.MAINHAND));
+        RESOLVING_MEX_STRIKE.set(Boolean.TRUE);
+        try {
+            MexMeleeWeaponItem.StrikeOutcome outcome = weapon.performStrike(player, player.world,
+                stack, 0.55F, true);
+            if (outcome.hit) {
+                player.getCooldownTracker().setCooldown(weapon, outcome.cooldown);
+                if (outcome.damagedItem) {
+                    stack.damageItem(1, player, e -> e.sendBreakAnimation(
+                        net.minecraft.inventory.EquipmentSlotType.MAINHAND));
+                }
+                CodexProgress.unlock(player, "weapon_" + weapon.getFamily().getId());
             }
-            CodexProgress.unlock(player, "weapon_" + weapon.getFamily().getId());
+        } finally {
+            RESOLVING_MEX_STRIKE.remove();
         }
         // The vanilla application is replaced by the MEX resolution above.
         event.setCanceled(true);
