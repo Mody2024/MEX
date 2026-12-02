@@ -51,7 +51,7 @@ public final class MexWorldGen {
             .withPlacement(Placement.RANGE.configure(new net.minecraft.world.gen.placement.TopSolidRangeConfig(10, 0, 110)))
             .withPlacement(Placement.SQUARE.configure(NoPlacementConfig.INSTANCE))
             .withPlacement(Placement.COUNT.configure(new FeatureSpreadConfig(5)));
-        bossRuins = new dev.almuddaththir.mex.world.structure.MexBossRuinFeature(\n            net.minecraft.world.gen.feature.NoFeatureConfig.CODEC)\n            .withConfiguration(net.minecraft.world.gen.feature.NoFeatureConfig.INSTANCE)\n            .withPlacement(Placement.TOP_SOLID_HEIGHTMAP.configure(NoPlacementConfig.INSTANCE))\n            .withPlacement(Placement.SQUARE.configure(NoPlacementConfig.INSTANCE))\n            .withPlacement(Placement.COUNT.configure(new FeatureSpreadConfig(1)));\n        register("dormant_boss_ruins", bossRuins);\n        for (dev.almuddaththir.mex.world.structure.DungeonTheme theme
+        bossRuins = new dev.almuddaththir.mex.world.structure.MexBossRuinFeature(\n            net.minecraft.world.gen.feature.NoFeatureConfig.CODEC)\n            .withConfiguration(net.minecraft.world.gen.feature.NoFeatureConfig.INSTANCE)\n            .withPlacement(Placement.TOP_SOLID_HEIGHTMAP.configure(NoPlacementConfig.INSTANCE))\n            .withPlacement(Placement.SQUARE.configure(NoPlacementConfig.INSTANCE))\n            .withPlacement(Placement.CHANCE.configure(new net.minecraft.world.gen.placement.ChanceConfig(180)));\n        register("dormant_boss_ruins", bossRuins);\n        for (dev.almuddaththir.mex.world.structure.DungeonTheme theme
                 : dev.almuddaththir.mex.world.structure.DungeonTheme.values()) {
             ConfiguredFeature<?, ?> dungeon = new dev.almuddaththir.mex.world.structure.MexDungeonFeature(
                 net.minecraft.world.gen.feature.NoFeatureConfig.CODEC, theme)
@@ -112,7 +112,7 @@ public final class MexWorldGen {
         }
     }
 
-    private static void add(BiomeGenerationSettingsBuilder generation, ConfiguredFeature<?, ?> feature) {
+    private static void addSurface(BiomeGenerationSettingsBuilder generation, ConfiguredFeature<?, ?> feature) {\n        if (feature != null) {\n            generation.getFeatures(GenerationStage.Decoration.SURFACE_STRUCTURES).add(() -> feature);\n        }\n    }\n\n    private static void add(BiomeGenerationSettingsBuilder generation, ConfiguredFeature<?, ?> feature) {
         if (feature != null) {
             generation.getFeatures(GenerationStage.Decoration.UNDERGROUND_ORES).add(() -> feature);
         }
