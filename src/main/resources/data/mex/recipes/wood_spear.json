@@ -1,22 +1,9 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [
-    "H",
-    "S",
-    "G"
-  ],
+  "pattern": ["M", "S", "S"],
   "key": {
-    "H": {
-      "item": "mex:weapon_head"
-    },
-    "S": {
-      "item": "mex:weapon_shaft"
-    },
-    "G": {
-      "item": "minecraft:stick"
-    }
+    "M": { "item": "minecraft:oak_planks" },
+    "S": { "item": "minecraft:stick" }
   },
-  "result": {
-    "item": "wood_spear"
-  }
+  "result": { "item": "mex:wood_spear" }
 }

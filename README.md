@@ -1,68 +1,26 @@
 # MEX — Minecraft Expanded
 
-**Made by Almuddaththir**
+**Made by Almuddaththir** · Minecraft **1.16.5** · Forge **36.2.39** · **Java 8**
 
-MEX is a Forge mod for **Minecraft Java 1.16.5** (Forge 36.2.39, Java 8). It adds a
-deep weapon-crafting and combat system, nine working machines with a heat-and-quality
-forging loop, a floating storage companion, a grapple rig, 30 creatures, 11 bosses,
-themed dungeons, quest chains and an in-game Codex — designed to stay cheap enough for
-low-end PCs.
+MEX (Minecraft Expanded) is a full-featured combat, crafting, companion, traversal, and exploration mod for Minecraft 1.16.5.
 
-## What is in the mod
+## Core Systems
 
-See **[docs/FEATURES.md](docs/FEATURES.md)** for the full implemented feature list, and
-[docs/TESTING.md](docs/TESTING.md) for what has been verified and how.
+- **13 Weapon Families + 13 Legendaries** across 10 craftable materials (Wood, Flint, Stone, Copper, Bronze, Iron, Gold, Steel, Diamond, Netherite) plus Aether:
+  - *Melee & Polearms:* Spear (charged thrust), Dagger, Rapier, Glaive, Halberd, War Pick, Battleaxe, Greatsword, Flail, Mace.
+  - *Thrown:* Boomerang, Javelin, Throwing Knife.
+  - *Mechanics:* reach, attack speed, stamina/exhaustion, sprint/fall momentum, armour penetration, stagger, lunge, dual-wielding off-hand follow-up, and per-family **Weapon Mastery** (levels 0–10).
+- **9 Functional Machines:** Weapon Foundry, Precision Grinder, Assembly Station (component slots, live stats, rotating 3D preview), Tempering Furnace, Salvage Station, Rune Engraver, **Combat Testing Dummy** (real damage meter with 5-second DPS window, last/best hit, and mastery trickle), Advanced Alloy Smelter, and Material Processor.
+- **Vaultling Companion:** tameable/upgradable storage companion (9 → 36 slots via `Vault Core`), slot filters, protected items, and smart per-chest routing when unloading into nearby `IItemHandler` inventories.
+- **Traverse Rig:** 4 tiers of grappling, pulling, swinging, ziplining, and quick-reel traversal.
+- **Worldgen, Creatures, Bosses, Codex & Quests:** additive Overworld/Nether ore generation, 9 dungeon themes, ~30 creatures, 11 bosses, 23 quests, and an in-game Codex.
 
-At a glance:
-
-| System | Content |
-| --- | --- |
-| Weapons | 13 families × 11 materials + 13 legendaries with unique abilities |
-| Combat | Charged thrusts, sprint momentum, armour pen, stagger, precision hits, Lunge I–III |
-| Machines | 9 functional machines, GUIs, heat/quality system, 3D Assembly Station preview |
-| Companion | Vaultling floating storage, upgrades, filters, `IItemHandler` interop |
-| Traversal | Traverse Rig grapple, swing, ziplines, twin anchors, cable upgrades |
-| Creatures | 30 creatures with 8 distinct AI behaviours, biome spawns, spawn eggs |
-| Bosses | 11 bosses with boss bars, phases, mechanics and legendary drops |
-| World | Additive copper/tin/slag generation and 9 themed dungeon sites with loot |
-| Progression | 22 quests (main/side/exploration/crafting/bounty/repeatable) + Codex |
-| Platform | Forge capabilities, Forge tags, optional mod integration, config toggles |
-
-## Build
-
-Requirements: **JDK 8**, Gradle 7.3.3 via the included wrapper, Forge 36.2.39.
+## Building & Testing
 
 ```bash
-./gradlew clean build      # reobfuscated JAR in build/libs/
-python3 tools/asset_check.py   # optional: verifies every model texture resolves
+./gradlew clean build
+./gradlew test
+python3 tools/asset_check.py
 ```
 
-The produced `mex-<version>.jar` is the distributable mod. CI runs the same build on JDK 8
-and refuses to publish anything that does not produce a valid reobfuscated JAR.
-
-## Playing
-
-1. Install Minecraft Forge 1.16.5 (36.2.39) and drop the JAR in `mods/`.
-2. Craft a **Codex** to see progression, or place a **Weapon Foundry** and follow the
-   `First Forge` quest chain in the Codex quests tab.
-3. Configs are written to `config/mex-common.toml` and `config/mex-client.toml` on first
-   launch; every performance effect can be switched off there.
-
-## Development status
-
-Everything listed in `docs/FEATURES.md` is implemented and compiles into the shipped JAR.
-It has **not** been through a long manual play-test on a real client — see
-[docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) for the concrete open items. Bug reports
-about specific interactions are welcome.
-
-## Compatibility principles
-
-- Forge capabilities and tags first; optional integrations must never become mandatory.
-- Never assume every modded inventory or ore follows the same implementation.
-- Keep server gameplay authoritative and client rendering optional.
-- Avoid expensive per-tick scans and unnecessary particles.
-
-## License
-
-License decision pending project-owner confirmation. Do not redistribute this source or
-binary under an assumed license.
+See `docs/FEATURES.md`, `docs/TESTING.md`, `docs/KNOWN_ISSUES.md`, and `docs/COMPATIBILITY.md` for details.

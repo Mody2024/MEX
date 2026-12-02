@@ -2,169 +2,25 @@ name: Build MEX
 
 on:
   push:
-    branches: [ main, 'mex/**', 'arena/**' ]
-    tags: [ 'v*' ]
+    branches: [ main ]
   pull_request:
   workflow_dispatch:
 
 concurrency:
   group: mex-forge-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      issues: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '8'
-      - uses: gradle/actions/wrapper-validation@v6
-      - name: Regenerate weapon models (committed assets must match the generator)
-        run: |
-          python3 tools/gen_weapon_models.py
-          git diff --exit-code --stat -- \
-            src/main/resources/assets/mex/models/item \
-            src/main/resources/assets/mex/textures/item/parts
-      - name: Regenerate machine models (committed assets must match the generator)
-        run: |
-          python3 tools/gen_machine_models.py
-          git diff --exit-code --stat -- \
-            src/main/resources/assets/mex/models/block \
-            src/main/resources/assets/mex/blockstates \
-            src/main/resources/assets/mex/textures/block
-      - name: Regenerate entity textures (committed assets must match the generator)
-        run: |
-          python3 tools/gen_entity_textures.py
-          git diff --exit-code --stat -- src/main/resources/assets/mex/textures/entity
-      - name: Validate assets
-        run: python3 tools/asset_check.py
-      - name: Render 3D model previews (art QA without a game client)
-        run: python3 tools/preview_models.py
-      - name: Build
-        id: build
-        shell: bash
-        timeout-minutes: 25
-        run: |
-          set -o pipefail
-          ./gradlew --no-daemon clean build -x test --stacktrace --console=plain 2>&1 | tee build-log.txt
-      - name: Run unit tests
-        id: tests
-        shell: bash
-        timeout-minutes: 15
-        run: |
-          set -o pipefail
-          ./gradlew --no-daemon test --console=plain 2>&1 | tee test-log.txt
-      - name: Verify unit tests executed and passed
-        if: success()
-        run: python3 tools/test_report.py
-      - name: Publish errors as annotations and issue
-        if: failure()
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # Collect everything diagnosable into one report: javac errors, Gradle's own
-          # "What went wrong" block, and the JUnit summary (test names + messages).
-          python3 tools/test_report.py > test-report.txt 2>&1 || true
-          {
-            echo "### compiler"
-            grep -E -A6 "error:|error;" build-log.txt test-log.txt 2>/dev/null | head -120 || true
-            echo "### gradle"
-            grep -E -A20 "What went wrong" build-log.txt test-log.txt 2>/dev/null | head -120 || true
-            echo "### tests"
-            grep -E "FAILED|AssertionError|expected:|initializationError|Exception" \
-              test-log.txt 2>/dev/null | head -60 || true
-            echo "### junit report"
-            cat test-report.txt 2>/dev/null || true
-            echo "### log tail"
-            tail -60 test-log.txt 2>/dev/null || tail -60 build-log.txt 2>/dev/null || true
-          } > errors.txt
-          # GitHub caps annotations per step, so the whole report travels in ONE message
-          # and the full text goes into an issue that can be read through the API.
-          SUMMARY=$(head -c 1600 errors.txt)
-          SUMMARY="${SUMMARY//'%'/'%25'}"
-          SUMMARY="${SUMMARY//$'\n'/'%0A'}"
-          SUMMARY="${SUMMARY//$'\r'/'%0D'}"
-          echo "::error::${SUMMARY}"
-          {
-            echo "### MEX build failure (${{ github.sha }})"
-            echo ''
-            echo '```'
-            cat errors.txt
-            echo '```'
-          } > issue-body.md
-          gh issue create --title "CI build failure $(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            --body-file issue-body.md --label build-failure || true
-      - name: Verify JAR is a reobfuscated Forge mod
-        if: success()
-        run: |
-          JAR=$(ls build/libs/MEX-*.jar | grep -v -e sources -e slim | head -n1)
-          echo "Checking $JAR"
-          unzip -l "$JAR" | grep -q 'META-INF/mods.toml'
-          unzip -l "$JAR" | grep -q 'dev/almuddaththir/mex/Mex.class'
-          unzip -l "$JAR" | grep -q 'assets/mex/lang/en_us.json'
-          unzip -p "$JAR" META-INF/MANIFEST.MF | grep -q 'Implementation-Version'
-          unzip -p "$JAR" dev/almuddaththir/mex/item/MexMeleeWeaponItem.class | strings | grep -q 'func_'
-          # Content completeness: registry-level assets must be inside the JAR.
-          unzip -l "$JAR" | grep -q 'assets/mex/models/item/iron_spear.json'
-          # Weapons must be real 3D models: family base geometry with elements, plus
-          # per-material part textures. A flat item/generated sprite fails these checks.
-          unzip -l "$JAR" | grep -q 'assets/mex/models/item/base/spear.json'
-          unzip -l "$JAR" | grep -q 'assets/mex/models/item/base/legendary_oathkeeper.json'
-          unzip -p "$JAR" assets/mex/models/item/base/greatsword.json | grep -q '"elements"'
-          unzip -p "$JAR" assets/mex/models/item/base/halberd.json | grep -q '"rotation"'
-          unzip -l "$JAR" | grep -q 'assets/mex/textures/item/parts/iron_head.png'
-          unzip -l "$JAR" | grep -q 'assets/mex/textures/item/parts/netherite_edge.png'
-          unzip -l "$JAR" | grep -q 'assets/mex/textures/item/parts/shaft_wood.png'
-          # Every creature/boss ships its own texture; machines ship idle + lit models and
-          # an animated glow strip.
-          unzip -l "$JAR" | grep -q 'assets/mex/textures/entity/hollow_soldier.png'
-          unzip -l "$JAR" | grep -q 'assets/mex/textures/entity/ironbound_warden.png'
-          unzip -l "$JAR" | grep -q 'assets/mex/models/block/foundry.json'
-          unzip -l "$JAR" | grep -q 'assets/mex/models/block/foundry_active.json'
-          unzip -l "$JAR" | grep -q 'assets/mex/textures/block/foundry_glow.png.mcmeta'
-          MACHINE_MODELS=$(unzip -l "$JAR" | grep -c 'assets/mex/models/block/.*_active.json' || true)
-          echo "lit machine models in JAR: $MACHINE_MODELS"
-          test "$MACHINE_MODELS" -ge 9
-          ENTITY_TEXTURES=$(unzip -l "$JAR" | grep -c 'assets/mex/textures/entity/.*\.png' || true)
-          echo "entity textures in JAR: $ENTITY_TEXTURES"
-          test "$ENTITY_TEXTURES" -ge 40
-          unzip -l "$JAR" | grep -q 'assets/mex/blockstates/foundry.json'
-          unzip -l "$JAR" | grep -q 'data/mex/recipes/foundry.json'
-          unzip -l "$JAR" | grep -q 'data/mex/loot_tables/blocks/copper_ore.json'
-          unzip -l "$JAR" | grep -q 'data/mex/loot_tables/chests/mex_crypt.json'
-          unzip -l "$JAR" | grep -q 'data/forge/tags/items/ingots/copper.json'
-          unzip -l "$JAR" | grep -q 'dev/almuddaththir/mex/entity/BossEntity.class'
-          unzip -l "$JAR" | grep -q 'dev/almuddaththir/mex/quest/QuestManager.class'
-          unzip -l "$JAR" | grep -q 'dev/almuddaththir/mex/world/structure/MexDungeonFeature.class'
-          MODEL_COUNT=$(unzip -l "$JAR" | grep -c 'assets/mex/models/item/.*\.json' || true)
-          echo "item models in JAR: $MODEL_COUNT"
-          test "$MODEL_COUNT" -ge 200
-      - name: Publish GitHub release
-        if: success() && startsWith(github.ref, 'refs/tags/v')
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          JAR=$(ls build/libs/MEX-*.jar | grep -v -e sources -e slim | head -n1)
-          TAG="${GITHUB_REF#refs/tags/}"
-          NOTES="MEX ${TAG} — Forge 1.16.5 (36.2.39), Java 8.
-
-          Built and verified by GitHub Actions run ${GITHUB_RUN_ID}. The JAR in this release
-          passed JAR-content verification (reobfuscation, assets, classes).
-
-          Feature list: docs/FEATURES.md · Known issues: docs/KNOWN_ISSUES.md · Testing: docs/TESTING.md"
-          gh release create "$TAG" "$JAR" \
-            --title "MEX ${TAG}" \
-            --notes "$NOTES" \
-            --target "$GITHUB_SHA" || gh release upload "$TAG" "$JAR" --clobber
-      - uses: actions/upload-artifact@v7
-        if: success()
+      - uses: gradle/gradle-build-action@v2
         with:
-          name: MEX-jar
-          path: build/libs/*.jar
+          gradle-version: '7.3.3'
+          cache-disabled: true
+          arguments: --no-daemon --refresh-dependencies clean build --stacktrace

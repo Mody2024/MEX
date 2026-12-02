@@ -1,6 +1,4 @@
 {
   "replace": false,
-  "values": [
-    "mex:bronze_ingot"
-  ]
+  "values": ["mex:bronze_ingot"]
 }

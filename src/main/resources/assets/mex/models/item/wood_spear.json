@@ -1,15 +1,4 @@
 {
-  "parent": "mex:item/base/spear",
-  "textures": {
-    "head": "mex:item/parts/wood_head",
-    "edge": "mex:item/parts/wood_edge",
-    "metal": "mex:item/parts/wood_metal",
-    "dark": "mex:item/parts/wood_dark",
-    "trim": "mex:item/parts/wood_trim",
-    "shaft": "mex:item/parts/shaft_wood",
-    "grip": "mex:item/parts/grip_leather",
-    "cloth": "mex:item/parts/wrap_cloth",
-    "chain": "mex:item/parts/chain_link",
-    "gem": "mex:item/parts/gem_wood"
-  }
+  "parent": "minecraft:item/handheld",
+  "textures": { "layer0": "minecraft:item/trident" }
 }

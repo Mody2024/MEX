@@ -1,9 +1,0 @@
-{
-  "type": "minecraft:blasting",
-  "ingredient": {
-    "item": "minecraft:iron_ingot"
-  },
-  "result": "mex:steel_ingot",
-  "experience": 1.0,
-  "cookingtime": 400
-}

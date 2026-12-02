@@ -428,6 +428,10 @@ public class VaultlingEntity extends TameableEntity {
     /**
      * Pushes items safely into nearby {@link IItemHandler} inventories.
      *
+     * <p>Routes each stack into a nearby inventory that already contains that item first
+     * (so sorted chests, Iron Chests, and Storage Drawers stay organised), then falls back
+     * to any nearby inventory with room.</p>
+     *
      * @return true while there is still something to unload and a target exists
      */
     public boolean unloadIntoNearbyInventory() {
@@ -435,49 +439,67 @@ public class VaultlingEntity extends TameableEntity {
         if (home.equals(BlockPos.ZERO)) {
             return false;
         }
-        boolean moved = false;
-        // Search every adjacent inventory. A full first chest must not prevent trying
-        // another connected chest or a different side of the home position.
+        java.util.List<IItemHandler> handlers = new java.util.ArrayList<>();
         for (int dx = -3; dx <= 3; dx++) {
             for (int dy = -2; dy <= 2; dy++) {
                 for (int dz = -3; dz <= 3; dz++) {
-                    BlockPos pos = home.add(dx, dy, dz);
-                    TileEntity tile = this.world.getTileEntity(pos);
+                    TileEntity tile = this.world.getTileEntity(home.add(dx, dy, dz));
                     if (tile == null) {
                         continue;
                     }
                     LazyOptional<IItemHandler> cap = tile.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY);
-                    if (!cap.isPresent()) {
-                        continue;
-                    }
                     IItemHandler handler = cap.orElse(null);
-                    if (handler == null) {
-                        continue;
-                    }
-                    NonNullList<ItemStack> inv = getInventory();
-                    for (int i = 0; i < inv.size(); i++) {
-                        ItemStack stack = inv.get(i);
-                        if (stack.isEmpty() || isProtected(stack)) {
-                            continue;
-                        }
-                        ItemStack remainder = ItemHandlerHelper.insertItemStacked(handler, stack.copy(), true);
-                        int insertable = stack.getCount() - remainder.getCount();
-                        if (insertable <= 0) {
-                            continue;
-                        }
-                        ItemStack simulatedLeft = ItemHandlerHelper.insertItemStacked(handler, stack.copy(), false);
-                        int inserted = stack.getCount() - simulatedLeft.getCount();
-                        if (inserted > 0) {
-                            ItemStack left = stack.copy();
-                            left.setCount(simulatedLeft.getCount());
-                            inv.set(i, left);
-                            moved = true;
-                        }
-                    }
-                    if (moved) {
-                        return true;
+                    if (handler != null) {
+                        handlers.add(handler);
                     }
                 }
+            }
+        }
+        if (handlers.isEmpty()) {
+            return false;
+        }
+        boolean moved = false;
+        NonNullList<ItemStack> inv = getInventory();
+        for (int i = 0; i < inv.size(); i++) {
+            ItemStack stack = inv.get(i);
+            if (stack.isEmpty() || isProtected(stack)) {
+                continue;
+            }
+            // Pass 1: route to an inventory that already holds this item.
+            IItemHandler target = null;
+            for (IItemHandler handler : handlers) {
+                if (containsMatchingItem(handler, stack)
+                    && ItemHandlerHelper.insertItemStacked(handler, stack.copy(), true).getCount() < stack.getCount()) {
+                    target = handler;
+                    break;
+                }
+            }
+            // Pass 2: fall back to any inventory that can accept it.
+            if (target == null) {
+                for (IItemHandler handler : handlers) {
+                    if (ItemHandlerHelper.insertItemStacked(handler, stack.copy(), true).getCount() < stack.getCount()) {
+                        target = handler;
+                        break;
+                    }
+                }
+            }
+            if (target == null) {
+                continue;
+            }
+            ItemStack left = ItemHandlerHelper.insertItemStacked(target, stack.copy(), false);
+            if (left.getCount() < stack.getCount()) {
+                inv.set(i, left.isEmpty() ? ItemStack.EMPTY : left);
+                moved = true;
+            }
+        }
+        return moved;
+    }
+
+    private static boolean containsMatchingItem(IItemHandler handler, ItemStack needle) {
+        for (int slot = 0; slot < handler.getSlots(); slot++) {
+            ItemStack existing = handler.getStackInSlot(slot);
+            if (!existing.isEmpty() && ItemStack.areItemsEqual(existing, needle)) {
+                return true;
             }
         }
         return false;
