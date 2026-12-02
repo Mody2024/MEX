@@ -35,13 +35,20 @@ jobs:
         run: |
           set -o pipefail
           ./gradlew --no-daemon clean build --stacktrace --console=plain 2>&1 | tee build-log.txt
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ github.sha }}
+          path: build-log.txt
+          if-no-files-found: ignore
       - name: Publish errors as annotations and issue
         if: failure()
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -f build-log.txt ]; then grep -E -A4 "error:|error;" build-log.txt | head -120 > errors.txt || true; else echo 'Build log was not created; failure occurred before Gradle build.' > errors.txt; fi
+          if [ -f build-log.txt ]; then grep -E -A6 "error:|error;" build-log.txt | head -200 > errors.txt || true; else echo 'Build log was not created; failure occurred before Gradle build.' > errors.txt; fi
           # Emit annotations (visible through the API without downloadable logs)
           while IFS= read -r line; do
             line="${line//'%'/'%25'}"
