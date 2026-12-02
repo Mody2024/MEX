@@ -44,6 +44,11 @@ public final class MexCreatures {
         }
     }
 
+    /** Force static archetype registration while Forge registries are still open. */
+    public static void initialize() {
+        // Class initialization runs the archetype registration block above.
+    }
+
     public static EntityType<MexCreatureEntity> type(String id) {
         RegistryObject<EntityType<MexCreatureEntity>> object = TYPES.get(id);
         return object == null ? null : object.get();
