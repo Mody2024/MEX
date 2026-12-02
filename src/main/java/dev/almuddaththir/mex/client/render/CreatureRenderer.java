@@ -59,6 +59,8 @@ public class CreatureRenderer extends MobRenderer<MexCreatureEntity, CreatureRen
         private float ab = 0.4F;
         private String shape = "humanoid";
         private String archetypeId = "";
+        private float walkSwing;
+        private float walkAmount;
 
         public CreatureModel() {
             this.root = new ModelRenderer(this, 0, 0);
@@ -82,6 +84,8 @@ public class CreatureRenderer extends MobRenderer<MexCreatureEntity, CreatureRen
                 ag = ((accent >> 8) & 0xFF) / 255.0F;
                 ab = (accent & 0xFF) / 255.0F;
             }
+            this.walkSwing = limbSwing;
+            this.walkAmount = MathHelper.clamp(limbSwingAmount, 0.0F, 1.0F);
             float bob = MathHelper.sin(ageInTicks * 0.12F) * 0.03F;
             if ("wraith".equals(shape) || "tall".equals(shape)) {
                 bob = MathHelper.sin(ageInTicks * 0.2F) * 0.08F;
@@ -146,6 +150,7 @@ public class CreatureRenderer extends MobRenderer<MexCreatureEntity, CreatureRen
             } else {
                 cube(matrices, buffer, packedLight, packedOverlay, r, g, b, 0.5F, 1.0F, 0.4F, 0.0F, 0.0F, 0.0F);
             }
+            renderLocomotion(matrices, buffer, packedLight, packedOverlay);
             renderSignature(matrices, buffer, packedLight, packedOverlay);
             renderIndividualSignature(matrices, buffer, packedLight, packedOverlay);
         }
