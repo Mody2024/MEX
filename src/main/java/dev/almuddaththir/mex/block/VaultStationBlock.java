@@ -23,8 +23,7 @@ import net.minecraft.world.World;
  * Vault Station: the Vaultling's home and its unloading target.
  *
  * <p>Use: claims the station, binds nearby owned Vaultlings and reports its link count.
- * Sneak-use with an empty hand while pointing at a chest-like block: toggles that block as a
- * deposit target. Sneak-use the station itself: clears all links.</p>
+ * Sneak-use: clears every deposit link. Containers are linked with the Vault Linker.</p>
  */
 public final class VaultStationBlock extends Block {
     public VaultStationBlock() {
@@ -78,42 +77,19 @@ public final class VaultStationBlock extends Block {
         return ActionResultType.CONSUME;
     }
 
+    /**
+     * Sneak-use clears the station's links. Linking individual containers is the Vault
+     * Linker's job, so this stays a single unambiguous reset action.
+     */
     private ActionResultType handleLinkMode(World world, BlockPos pos, PlayerEntity player,
                                             TileVaultStation station) {
-        BlockRayTraceResult ray = net.minecraft.util.math.RayTraceContext.rayTrace(
-            player.getEyePosition(1.0F), player.getEyePosition(1.0F)
-                .add(player.getLookVec().scale(6.0D)),
-            net.minecraft.util.math.RayTraceContext.BlockMode.OUTLINE, player);
-        BlockPos target = ray.getType() == net.minecraft.util.math.RayTraceResult.Type.BLOCK
-            ? ray.getPos() : null;
-        if (target == null || target.equals(pos)) {
-            // Aiming at the station itself clears the link list.
-            int cleared = station.getLinks().size();
-            for (BlockPos link : station.getLinks()) {
-                station.unlink(link, player);
-            }
-            player.sendMessage(new TranslationTextComponent(
-                "message.mex.vault_station.cleared", cleared), player.getUniqueID());
-            world.playSound(null, pos, SoundEvents.BLOCK_LEVER_CLICK, SoundCategory.BLOCKS,
-                0.6F, 0.8F);
-            return ActionResultType.CONSUME;
+        int cleared = station.getLinks().size();
+        for (BlockPos link : station.getLinks()) {
+            station.unlink(link, player);
         }
-        if (station.getLinks().contains(target)) {
-            station.unlink(target, player);
-            player.sendMessage(new TranslationTextComponent(
-                "message.mex.vault_station.unlinked", target.getX(), target.getY(),
-                target.getZ()), player.getUniqueID());
-        } else if (station.link(target, player)) {
-            player.sendMessage(new TranslationTextComponent(
-                "message.mex.vault_station.linked", target.getX(), target.getY(), target.getZ()),
-                player.getUniqueID());
-            world.playSound(null, pos, SoundEvents.BLOCK_IRON_TRAPDOOR_CLOSE, SoundCategory.BLOCKS,
-                0.5F, 1.4F);
-        } else {
-            player.sendMessage(new TranslationTextComponent(
-                "message.mex.vault_station.link_failed"), player.getUniqueID());
-            return ActionResultType.FAIL;
-        }
+        player.sendMessage(new TranslationTextComponent("message.mex.vault_station.cleared", cleared),
+            player.getUniqueID());
+        world.playSound(null, pos, SoundEvents.BLOCK_LEVER_CLICK, SoundCategory.BLOCKS, 0.6F, 0.8F);
         return ActionResultType.CONSUME;
     }
 }

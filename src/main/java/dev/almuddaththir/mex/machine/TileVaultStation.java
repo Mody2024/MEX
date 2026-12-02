@@ -175,5 +175,8 @@ public final class TileVaultStation extends TileEntity {
             links.add(BlockPos.fromLong(list.getCompound(i).getLong("Pos")));
         }
         depositedTotal = tag.getInt("Deposited");
+    @Override public void read(net.minecraft.block.BlockState state, CompoundNBT tag) {
+        super.read(state, tag);owner=tag.hasUniqueId("Owner")?tag.getUniqueId("Owner"):null;links.clear();
+        ListNBT list=tag.getList("Links",Constants.NBT.TAG_COMPOUND);for(int i=0;i<list.size()&&i<16;i++)links.add(BlockPos.fromLong(list.getCompound(i).getLong("Pos")));
     }
 }
