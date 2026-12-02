@@ -2,6 +2,8 @@
 
 ## What has actually been run
 
+The Forge registry-startup fix explicitly initializes `MexCreatures` in the mod constructor before deferred registries are attached to the mod event bus. The matching build is required to validate this latest source revision.
+
 | Check | How | Result |
 | --- | --- | --- |
 | Gradle build (ForgeGradle 5.1, Gradle 7.3.3, JDK 8) | GitHub Actions `build.yml` | ✅ green |
