@@ -30,6 +30,8 @@ public final class Mex {
 
     public Mex() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        // Register all archetype EntityTypes before Forge fires RegistryEvent.Register.
+        dev.almuddaththir.mex.registry.MexCreatures.initialize();
         MexItems.ITEMS.register(bus);
         MexBlocks.BLOCKS.register(bus);
         MexTiles.TILES.register(bus);
