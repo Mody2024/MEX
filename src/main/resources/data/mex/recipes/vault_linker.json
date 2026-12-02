@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","pattern":[" SI"," RS","S  "],"key":{"S":{"item":"minecraft:stick"},"I":{"tag":"forge:ingots/iron"},"R":{"item":"minecraft:redstone"}},"result":{"item":"mex:vault_linker"}}
