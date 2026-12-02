@@ -18,8 +18,9 @@ system listed in `docs/FEATURES.md` is implemented, but the following are real g
 
 - **Creature rendering** uses one shared procedural low-poly model with shape/size/colour
   variations and archetype-specific silhouette details rather than 40 unique baked models or
-  hand-authored textured rigs. All archetypes still share the same entity texture. It reads correctly at gameplay distance
-  and is cheap, but it is stylised rather than bespoke art.
+  hand-authored textured rigs. Each of the 40 archetypes now receives its own generated 64x64
+  palette/pattern texture, but the textures are procedural rather than hand-painted. The model
+  geometry remains shared cuboid-based art.
 - **Creature animations** now include procedural gait parts for humanoid, brute, tall,
   quadruped/beast, manta, wraith, blob and maw body families, plus bob/lean/stagger motion.
   These are lightweight cuboid animations, not skeletal rigs or bespoke animation sets.
@@ -27,9 +28,9 @@ system listed in `docs/FEATURES.md` is implemented, but the following are real g
   and quake are functional but visually plain (no custom particle arcs yet).
 - **Boomerang / javelin / throwing knife** return behaviour is handled by the family profile
   and projectile damage, not a bespoke flight arc renderer.
-- **Dungeons** are single buried rooms with a chest, spawner and optional boss. They are
-  real structures but not multi-room layouts; corridors and multi-floor dungeons are not
-  implemented yet.
+- **Dungeons** now generate a central vault with two or three connected side chambers and
+  short corridors, plus a themed chest and spawner. They are single-level structures; multi-floor
+  layouts, an in-world structure map, and manual world-generation validation remain outstanding.
 - **Structure map markers**: the Codex shows discovered places, but there is no in-world
   explorer's map item showing dungeon markers yet.
 - **Machine upgrades**: five modules exist (speed, heat, precision, efficiency, output),
