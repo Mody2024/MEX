@@ -44,6 +44,57 @@ public final class TileAssembler extends TileMachineBase {
     private String previewFamily = "spear";
     private String previewMaterial = "iron";
 
+    /**
+     * Preview family/material as synced values so the GUI can show the same preview the
+     * server will assemble. The client never holds a tile reference, so this is the only
+     * way the buttons and the rotating preview can reflect the real selection.
+     */
+    private final net.minecraft.util.IIntArray previewFields = new net.minecraft.util.IIntArray() {
+        @Override
+        public int get(int index) {
+            switch (index) {
+                case 0: return resolveFamily().ordinal();
+                case 1: return materialIndex(resolveMaterial());
+                default: return 0;
+            }
+        }
+
+        @Override
+        public void set(int index, int value) {
+            // Read-only on the server; the client writes into its own mirror.
+        }
+
+        @Override
+        public int size() {
+            return 2;
+        }
+    };
+
+    @Override
+    public net.minecraft.util.IIntArray getExtraFields() {
+        return previewFields;
+    }
+
+    public static int materialIndex(MexMaterial material) {
+        MexMaterial[] materials = MexItems.CRAFTABLE_MATERIALS;
+        for (int i = 0; i < materials.length; i++) {
+            if (materials[i] == material) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    public static WeaponFamily familyAt(int ordinal) {
+        WeaponFamily[] families = WeaponFamily.values();
+        return ordinal >= 0 && ordinal < families.length ? families[ordinal] : WeaponFamily.SPEAR;
+    }
+
+    public static MexMaterial materialAt(int index) {
+        MexMaterial[] materials = MexItems.CRAFTABLE_MATERIALS;
+        return index >= 0 && index < materials.length ? materials[index] : MexMaterial.IRON;
+    }
+
     public TileAssembler() {
         super(MexTiles.ASSEMBLER.get(), 7);
         heat.setMaxHeat(1000);
@@ -125,15 +176,28 @@ public final class TileAssembler extends TileMachineBase {
     }
 
     public boolean canAssemble() {
-        ItemStack head = items.get(SLOT_HEAD);
-        if (head.isEmpty() || head.getItem() != MexItems.WEAPON_HEAD.get()) {
+        return missingParts().isEmpty() && hasOutputSpaceFor(buildResult());
+    }
+
+    /** Slots that still need a component before assembly can start. */
+    public java.util.List<Integer> missingParts() {
+        java.util.List<Integer> missing = new java.util.ArrayList<>();
+        for (int slot = 0; slot <= SLOT_ATTACHMENT; slot++) {
+            // Binding and attachment are catalysts: reused until they wear out in code
+            // terms, but they must still be present for the station to run.
+            if (items.get(slot).isEmpty()) {
+                missing.add(slot);
+            }
+        }
+        return missing;
+    }
+
+    private boolean hasOutputSpaceFor(ItemStack result) {
+        if (result == null || result.isEmpty()) {
             return false;
         }
         ItemStack output = items.get(SLOT_OUTPUT);
-        if (!output.isEmpty() && output.getCount() >= output.getMaxStackSize()) {
-            return false;
-        }
-        return true;
+        return output.isEmpty() || canMergeOutput(output, result);
     }
 
     public WeaponFamily resolveFamily() {
@@ -170,20 +234,31 @@ public final class TileAssembler extends TileMachineBase {
         return Math.max(1, Math.min(100, base + heat.qualityDelta(0)));
     }
 
+    /**
+     * Result this station would produce right now. Returns {@link ItemStack#EMPTY} when the
+     * family/material combination is not a registered weapon, so a missing item can never
+     * silently become an unrelated one.
+     */
+    public ItemStack buildResult() {
+        WeaponFamily family = resolveFamily();
+        MexMaterial material = resolveMaterial();
+        Item item = ForgeRegistries.ITEMS.getValue(
+            new net.minecraft.util.ResourceLocation("mex", material.getId() + "_" + family.getId()));
+        return item == null ? ItemStack.EMPTY : new ItemStack(item);
+    }
+
     private void finishAssembly() {
         WeaponFamily family = resolveFamily();
         MexMaterial material = resolveMaterial();
+        ItemStack result = buildResult();
+        if (result.isEmpty()) {
+            // Nothing valid to make: stop instead of emitting a mismatched weapon.
+            progress = 0;
+            return;
+        }
         int quality = computeQuality();
         float partQuality = 0.6F + 0.4F * (quality / 100.0F);
         WeaponStats stats = WeaponStats.compute(family, material, partQuality);
-        Item item = ForgeRegistries.ITEMS.getValue(
-            new net.minecraft.util.ResourceLocation("mex", material.getId() + "_" + family.getId()));
-        ItemStack result;
-        if (item == null) {
-            result = new ItemStack(MexItems.weapon(WeaponFamily.SPEAR, MexMaterial.IRON).get());
-        } else {
-            result = new ItemStack(item);
-        }
         CompoundNBT tag = result.getOrCreateTag();
         tag.putInt("MexQuality", quality);
         tag.putString("MexFamily", family.getId());
@@ -194,7 +269,8 @@ public final class TileAssembler extends TileMachineBase {
             result.setDamage(Math.max(0, (int) (result.getMaxDamage() * (1.0F - partQuality) * 0.35F)));
         }
         addOrDropOutput(result);
-        for (int slot : new int[] { SLOT_HEAD, SLOT_SHAFT, SLOT_GRIP, SLOT_BINDING, SLOT_WEIGHT }) {
+        // Binding is a reusable catalyst; every other component slot is spent.
+        for (int slot : new int[] { SLOT_HEAD, SLOT_SHAFT, SLOT_GRIP, SLOT_WEIGHT, SLOT_ATTACHMENT }) {
             ItemStack part = items.get(slot);
             if (!part.isEmpty()) {
                 part.shrink(1);

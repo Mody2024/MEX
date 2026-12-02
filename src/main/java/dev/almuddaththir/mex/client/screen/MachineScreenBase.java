@@ -84,11 +84,8 @@ public abstract class MachineScreenBase<T extends MachineContainerBase> extends 
     }
 
     protected int progress(int index) {
-        MachineContainerBase base = this.container;
-        if (base.getMachine() != null) {
-            return base.getMachine().fields.get(index);
-        }
-        return 0;
+        // Server values come from the tile; the client mirror is filled by window properties.
+        return this.container.getMachineFields().get(index);
     }
 
     @Override

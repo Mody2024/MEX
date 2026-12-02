@@ -87,6 +87,35 @@ public abstract class TileMachineBase extends TileEntity
         }
     };
 
+    /** Tracked values after the seven common machine fields (see {@link #getExtraFields()}). */
+    public static final int EXTRA_FIELD_OFFSET = 7;
+    /** Extra values every machine container reserves for subclasses. */
+    public static final int EXTRA_FIELD_COUNT = 2;
+
+    private static final IIntArray NO_EXTRA_FIELDS = new IIntArray() {
+        @Override
+        public int get(int index) {
+            return 0;
+        }
+
+        @Override
+        public void set(int index, int value) {
+        }
+
+        @Override
+        public int size() {
+            return 0;
+        }
+    };
+
+    /**
+     * Machine-specific values synced to the GUI after {@link #fields} (for example the
+     * Assembly Station's preview family/material). Empty by default.
+     */
+    public IIntArray getExtraFields() {
+        return NO_EXTRA_FIELDS;
+    }
+
     protected TileMachineBase(TileEntityType<?> type, int slotCount) {
         super(type);
         this.items = NonNullList.withSize(slotCount, ItemStack.EMPTY);
@@ -101,6 +130,11 @@ public abstract class TileMachineBase extends TileEntity
 
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
+                // Automation must never fill the output slot; that is where results go and
+                // an insertable output lets pipes void or duplicate finished items.
+                if (slot < 0 || slot >= this.getSlots() || slot == TileMachineBase.this.getOutputSlot()) {
+                    return false;
+                }
                 return TileMachineBase.this.isItemValid(slot, stack);
             }
 
@@ -122,6 +156,12 @@ public abstract class TileMachineBase extends TileEntity
 
     protected boolean isItemValid(int slot, ItemStack stack) {
         return true;
+    }
+
+    /** Container-facing validation: same rules the item capability enforces. */
+    public boolean canInsertIntoSlot(int slot, ItemStack stack) {
+        return slot >= 0 && slot < items.size() && slot != getOutputSlot()
+            && isItemValid(slot, stack);
     }
 
     public NonNullList<ItemStack> getItems() {
