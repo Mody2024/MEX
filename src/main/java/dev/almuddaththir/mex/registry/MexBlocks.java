@@ -36,7 +36,7 @@ public final class MexBlocks {
     public static final RegistryObject<Block> RUNE = machine("rune", RuneBlock::new);
     public static final RegistryObject<Block> ALLOY = machine("alloy", AlloyBlock::new);
     public static final RegistryObject<Block> PROCESSOR = machine("processor", ProcessorBlock::new);
-    public static final RegistryObject<Block> DUMMY = machine("dummy", DummyBlock::new);
+    public static final RegistryObject<Block> DUMMY = machine("dummy", DummyBlock::new);\n    public static final RegistryObject<Block> DORMANT_ALTAR = BLOCKS.register("dormant_altar",\n        () -> new Block(AbstractBlock.Properties.create(Material.ROCK).hardnessAndResistance(4.0F, 6.0F)\n            .sound(SoundType.STONE).setRequiresTool().harvestLevel(1).harvestTool(ToolType.PICKAXE)));\n    static {\n        MexItems.ITEMS.register("dormant_altar", () -> new BlockItem(DORMANT_ALTAR.get(),\n            new Item.Properties().group(ItemGroup.DECORATIONS)));\n    }
 
     public static final RegistryObject<Block> COPPER_ORE = ore("copper_ore", MexItems.RAW_COPPER, 1, 3.0F);
     public static final RegistryObject<Block> TIN_ORE = ore("tin_ore", MexItems.TIN_INGOT, 1, 3.0F);
