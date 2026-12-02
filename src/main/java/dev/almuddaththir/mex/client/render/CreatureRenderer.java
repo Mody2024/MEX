@@ -31,7 +31,11 @@ public class CreatureRenderer extends MobRenderer<MexCreatureEntity, CreatureRen
 
     @Override
     public ResourceLocation getEntityTexture(MexCreatureEntity entity) {
-        return TEX_WHITE;
+        MobArchetype archetype = entity.getArchetype();
+        if (archetype == null) {
+            return TEX_WHITE;
+        }
+        return new ResourceLocation("mex", "textures/entity/" + archetype.id + ".png");
     }
 
     @Override
