@@ -67,7 +67,9 @@ public final class MexWorldGen {
                 .withPlacement(Placement.RANGE.configure(
                     new net.minecraft.world.gen.placement.TopSolidRangeConfig(8, 0, 44)))
                 .withPlacement(Placement.SQUARE.configure(NoPlacementConfig.INSTANCE))
-                .withPlacement(Placement.COUNT.configure(new FeatureSpreadConfig(1)));
+                .withPlacement(Placement.COUNT.configure(new FeatureSpreadConfig(1)))
+                // Dungeon validation checks hundreds of blocks; keep structure attempts sparse.
+                .withPlacement(Placement.CHANCE.configure(new net.minecraft.world.gen.placement.ChanceConfig(3)));
             DUNGEONS.put(theme.getId(), dungeon);
             register("dungeon_" + theme.getId(), dungeon);
         }
