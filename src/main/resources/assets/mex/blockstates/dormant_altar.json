@@ -1,0 +1,58 @@
+{
+  "variants": {
+    "theme=0,awakened=false": {
+      "model": "mex:block/dormant_altar"
+    },
+    "theme=0,awakened=true": {
+      "model": "mex:block/dormant_altar_awake"
+    },
+    "theme=1,awakened=false": {
+      "model": "mex:block/dormant_altar"
+    },
+    "theme=1,awakened=true": {
+      "model": "mex:block/dormant_altar_awake"
+    },
+    "theme=2,awakened=false": {
+      "model": "mex:block/dormant_altar"
+    },
+    "theme=2,awakened=true": {
+      "model": "mex:block/dormant_altar_awake"
+    },
+    "theme=3,awakened=false": {
+      "model": "mex:block/dormant_altar"
+    },
+    "theme=3,awakened=true": {
+      "model": "mex:block/dormant_altar_awake"
+    },
+    "theme=4,awakened=false": {
+      "model": "mex:block/dormant_altar"
+    },
+    "theme=4,awakened=true": {
+      "model": "mex:block/dormant_altar_awake"
+    },
+    "theme=5,awakened=false": {
+      "model": "mex:block/dormant_altar"
+    },
+    "theme=5,awakened=true": {
+      "model": "mex:block/dormant_altar_awake"
+    },
+    "theme=6,awakened=false": {
+      "model": "mex:block/dormant_altar"
+    },
+    "theme=6,awakened=true": {
+      "model": "mex:block/dormant_altar_awake"
+    },
+    "theme=7,awakened=false": {
+      "model": "mex:block/dormant_altar"
+    },
+    "theme=7,awakened=true": {
+      "model": "mex:block/dormant_altar_awake"
+    },
+    "theme=8,awakened=false": {
+      "model": "mex:block/dormant_altar"
+    },
+    "theme=8,awakened=true": {
+      "model": "mex:block/dormant_altar_awake"
+    }
+  }
+}
