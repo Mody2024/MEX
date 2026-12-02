@@ -67,6 +67,9 @@ public final class MexItems {
         () -> new dev.almuddaththir.mex.item.TraverseRigItem(
             new Item.Properties().group(ItemGroup.TOOLS).maxStackSize(1).maxDamage(640)));
     public static final RegistryObject<Item> VAULT_CORE = material("vault_core");
+    public static final RegistryObject<Item> VAULT_LINKER = ITEMS.register("vault_linker",
+        () -> new dev.almuddaththir.mex.item.VaultLinkerItem(
+            new Item.Properties().group(ItemGroup.TOOLS).maxStackSize(1)));
     public static final RegistryObject<Item> VAULTLING_SPAWN_EGG = ITEMS.register("vaultling_spawn_egg",
         () -> new net.minecraftforge.common.ForgeSpawnEggItem(() -> MexEntities.VAULTLING.get(),
             0x8c8f96, 0x35d6a4, new Item.Properties().group(ItemGroup.MISC)));
