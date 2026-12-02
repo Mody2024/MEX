@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","pattern":["IRI","CEC","IRI"],"key":{"I":{"tag":"forge:ingots/iron"},"R":{"item":"minecraft:redstone"},"C":{"item":"mex:vault_core"},"E":{"item":"minecraft:ender_pearl"}},"result":{"item":"mex:vault_station"}}
