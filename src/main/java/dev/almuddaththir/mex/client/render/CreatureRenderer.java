@@ -147,6 +147,107 @@ public class CreatureRenderer extends MobRenderer<MexCreatureEntity, CreatureRen
                 cube(matrices, buffer, packedLight, packedOverlay, r, g, b, 0.5F, 1.0F, 0.4F, 0.0F, 0.0F, 0.0F);
             }
             renderSignature(matrices, buffer, packedLight, packedOverlay);
+            renderIndividualSignature(matrices, buffer, packedLight, packedOverlay);
+        }
+
+        /**
+         * Small archetype-specific features distinguish creatures that share a broad
+         * locomotion/body family. This keeps the renderer lightweight while avoiding
+         * identical silhouettes for every member of a family.
+         */
+        private void renderIndividualSignature(MatrixStack matrices, IVertexBuilder buffer,
+                                               int light, int overlay) {
+            switch (archetypeId) {
+                case "hollow_soldier":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.42F, 0.10F, 0.52F, 0.0F, 0.34F, 0.0F);
+                    break;
+                case "crypt_archer":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.08F, 0.82F, 0.08F, -0.58F, 0.05F, 0.0F);
+                    break;
+                case "grave_knight":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.62F, 0.10F, 0.56F, 0.0F, 0.34F, 0.0F);
+                    break;
+                case "bone_reaver":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.10F, 0.72F, 0.10F, -0.54F, 0.0F, -0.12F);
+                    break;
+                case "rift_wraith":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.58F, 0.08F, 0.10F, 0.0F, -0.44F, 0.0F);
+                    break;
+                case "voidling":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.10F, 0.10F, 0.10F, 0.0F, 0.36F, -0.48F);
+                    break;
+                case "end_stalker":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.10F, 0.42F, 0.10F, 0.0F, 1.08F, 0.0F);
+                    break;
+                case "ash_walker":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.14F, 0.56F, 0.14F, 0.0F, 0.78F, -0.28F);
+                    break;
+                case "ashfiend":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.18F, 0.18F, 0.18F, 0.0F, 0.86F, -0.48F);
+                    break;
+                case "obsidian_brute":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.82F, 0.18F, 0.82F, 0.0F, 0.98F, 0.0F);
+                    break;
+                case "iron_husk":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.52F, 0.12F, 0.62F, 0.0F, 0.72F, 0.0F);
+                    break;
+                case "forge_sentinel":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.16F, 0.16F, 0.72F, 0.0F, 0.28F, -0.62F);
+                    break;
+                case "gear_hound":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.18F, 0.18F, 0.18F, 0.0F, 0.42F, -0.78F);
+                    break;
+                case "rust_golem":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.72F, 0.16F, 0.72F, 0.0F, 0.88F, 0.0F);
+                    break;
+                case "clockwork_archer":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.72F, 0.08F, 0.08F, 0.0F, 0.12F, -0.58F);
+                    break;
+                case "tunnel_stalker":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.10F, 0.42F, 0.10F, 0.0F, 0.12F, 0.82F);
+                    break;
+                case "burrower":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.18F, 0.18F, 0.58F, 0.0F, -0.30F, 0.64F);
+                    break;
+                case "cave_leaper":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.14F, 0.14F, 0.14F, 0.0F, 0.58F, -0.66F);
+                    break;
+                case "crystal_crawler":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.18F, 0.72F, 0.18F, 0.0F, 0.42F, 0.0F);
+                    break;
+                case "deep_maw":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.68F, 0.12F, 0.16F, 0.0F, -0.18F, 0.78F);
+                    break;
+                case "blight_wolf":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.18F, 0.18F, 0.54F, 0.0F, 0.40F, -0.78F);
+                    break;
+                case "thorn_beast":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.12F, 0.82F, 0.12F, 0.0F, 0.62F, 0.0F);
+                    break;
+                case "corrupted_treant":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.18F, 0.82F, 0.18F, 0.0F, 0.98F, -0.22F);
+                    break;
+                case "bandit":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.62F, 0.10F, 0.10F, 0.0F, 0.30F, -0.52F);
+                    break;
+                case "relic_hunter":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.14F, 0.62F, 0.14F, 0.52F, 0.22F, -0.18F);
+                    break;
+                case "mercenary":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.58F, 0.14F, 0.54F, 0.0F, 0.18F, 0.0F);
+                    break;
+                case "outlaw_captain":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.64F, 0.12F, 0.64F, 0.0F, 0.98F, 0.0F);
+                    break;
+                case "cultist":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.12F, 0.68F, 0.12F, 0.0F, -0.42F, 0.0F);
+                    break;
+                case "void_manta":
+                    cube(matrices, buffer, light, overlay, ar, ag, ab, 0.12F, 0.12F, 0.68F, 0.0F, 0.0F, 0.62F);
+                    break;
+                default:
+                    break;
+            }
         }
 
         /**
