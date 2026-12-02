@@ -201,29 +201,29 @@ public final class MexCommonEvents {
         }
         net.minecraftforge.common.world.MobSpawnInfoBuilder spawns = event.getSpawns();
         if (end) {
-            add(spawns, "voidling", 18, 1, 2);
-            add(spawns, "rift_wraith", 12, 1, 2);
-            add(spawns, "end_stalker", 10, 1, 1);
-            add(spawns, "void_manta", 8, 1, 1);
+            add(spawns, "voidling", 6, 1, 1);
+            add(spawns, "rift_wraith", 4, 1, 1);
+            add(spawns, "end_stalker", 3, 1, 1);
+            add(spawns, "void_manta", 2, 1, 1);
         } else if (nether) {
-            add(spawns, "ash_walker", 20, 1, 3);
-            add(spawns, "ashfiend", 8, 1, 1);
-            add(spawns, "obsidian_brute", 6, 1, 1);
+            add(spawns, "ash_walker", 6, 1, 2);
+            add(spawns, "ashfiend", 3, 1, 1);
+            add(spawns, "obsidian_brute", 2, 1, 1);
         } else {
-            add(spawns, "hollow_soldier", 12, 1, 3);
-            add(spawns, "crypt_archer", 8, 1, 2);
-            add(spawns, "blight_wolf", 10, 1, 3);
-            add(spawns, "bandit", 8, 1, 2);
-            add(spawns, "relic_hunter", 5, 1, 1);
-            add(spawns, "thorn_beast", 5, 1, 2);
-            add(spawns, "burrower", 6, 1, 2);
-            add(spawns, "cave_leaper", 6, 1, 3);
-            add(spawns, "crystal_crawler", 4, 1, 2);
-            add(spawns, "gear_hound", 4, 1, 2);
-            add(spawns, "iron_husk", 5, 1, 2);
-            add(spawns, "grave_knight", 4, 1, 1);
-            add(spawns, "rust_golem", 3, 1, 1);
-            add(spawns, "tunnel_stalker", 4, 1, 1);
+            add(spawns, "hollow_soldier", 4, 1, 2);
+            add(spawns, "crypt_archer", 3, 1, 1);
+            add(spawns, "blight_wolf", 3, 1, 2);
+            add(spawns, "bandit", 3, 1, 1);
+            add(spawns, "relic_hunter", 2, 1, 1);
+            add(spawns, "thorn_beast", 2, 1, 1);
+            add(spawns, "burrower", 2, 1, 1);
+            add(spawns, "cave_leaper", 2, 1, 2);
+            add(spawns, "crystal_crawler", 2, 1, 1);
+            add(spawns, "gear_hound", 2, 1, 1);
+            add(spawns, "iron_husk", 2, 1, 1);
+            add(spawns, "grave_knight", 1, 1, 1);
+            add(spawns, "rust_golem", 1, 1, 1);
+            add(spawns, "tunnel_stalker", 1, 1, 1);
         }
     }
 
