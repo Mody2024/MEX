@@ -38,6 +38,7 @@ public final class Mex {
         MexContainers.CONTAINERS.register(bus);
         MexEntities.ENTITIES.register(bus);
         MexEnchantments.register(bus);
+        dev.almuddaththir.mex.registry.MexSounds.SOUNDS.register(bus);
         bus.addListener(this::setup);
         bus.addListener(MexEntities::attributes);
         bus.addListener(dev.almuddaththir.mex.client.MexClientSetup::clientSetup);

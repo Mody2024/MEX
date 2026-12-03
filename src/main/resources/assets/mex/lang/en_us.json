@@ -648,5 +648,11 @@
   "message.mex.vault_station.linked": "Linked deposit target at %s, %s, %s.",
   "message.mex.vault_station.unlinked": "Unlinked deposit target at %s, %s, %s.",
   "message.mex.vault_station.cleared": "Cleared %s deposit link(s).",
-  "message.mex.vault_station.link_failed": "That block cannot store items, or the station already has 16 links."
+  "message.mex.vault_station.link_failed": "That block cannot store items, or the station already has 16 links.",
+  "subtitles.mex.vaultling.ambient": "Vaultling hums",
+  "subtitles.mex.vaultling.hurt": "Vaultling takes damage",
+  "subtitles.mex.vaultling.death": "Vaultling powers down",
+  "subtitles.mex.vaultling.reject": "Vaultling rejects the item",
+  "subtitles.mex.vaultling.deposit": "Vaultling deposits its load",
+  "subtitles.mex.vaultling.link": "Vault Station links"
 }

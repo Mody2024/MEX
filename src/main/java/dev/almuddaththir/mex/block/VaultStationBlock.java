@@ -87,6 +87,8 @@ public final class VaultStationBlock extends Block {
         for (BlockPos link : station.getLinks()) {
             station.unlink(link, player);
         }
+        world.playSound(null, pos, dev.almuddaththir.mex.registry.MexSounds.VAULTLING_LINK.get(),
+            SoundCategory.BLOCKS, 0.7F, 1.0F);
         player.sendMessage(new TranslationTextComponent("message.mex.vault_station.cleared", cleared),
             player.getUniqueID());
         world.playSound(null, pos, SoundEvents.BLOCK_LEVER_CLICK, SoundCategory.BLOCKS, 0.6F, 0.8F);

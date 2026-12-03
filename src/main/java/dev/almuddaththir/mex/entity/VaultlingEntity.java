@@ -472,6 +472,9 @@ public class VaultlingEntity extends TameableEntity {
             if (stored > 0) {
                 held.setCount(remainder.getCount());
                 playSound(SoundEvents.ITEM_BUCKET_FILL, 0.8F, 1.2F);
+            } else {
+                playSound(dev.almuddaththir.mex.registry.MexSounds.VAULTLING_REJECT.get(),
+                    0.7F, isVaultFull() ? 0.7F : 1.25F);
             }
             return ActionResultType.SUCCESS;
         }
@@ -649,6 +652,28 @@ public class VaultlingEntity extends TameableEntity {
         }
         getInventory().clear();
         onVaultContentsChanged();
+    }
+
+    // Ambient and hurt sounds are the mod's own registrations (see MexSounds), so the
+    // companion does not borrow zombie or phantom audio.
+    @Override
+    protected net.minecraft.util.SoundEvent getAmbientSound() {
+        return dev.almuddaththir.mex.registry.MexSounds.VAULTLING_AMBIENT.get();
+    }
+
+    @Override
+    protected net.minecraft.util.SoundEvent getHurtSound(DamageSource source) {
+        return dev.almuddaththir.mex.registry.MexSounds.VAULTLING_HURT.get();
+    }
+
+    @Override
+    protected net.minecraft.util.SoundEvent getDeathSound() {
+        return dev.almuddaththir.mex.registry.MexSounds.VAULTLING_DEATH.get();
+    }
+
+    /** True while the vault is full, used to pick a "no room" click instead of a soft chime. */
+    public boolean isVaultFull() {
+        return getFreeSlotCount() == 0;
     }
 
     @Override

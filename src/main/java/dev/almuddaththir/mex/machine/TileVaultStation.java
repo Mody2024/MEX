@@ -115,6 +115,9 @@ public final class TileVaultStation extends TileEntity {
         }
         if (moved) {
             markDirty();
+            world.playSound(null, pos,
+                dev.almuddaththir.mex.registry.MexSounds.VAULTLING_DEPOSIT.get(),
+                net.minecraft.util.SoundCategory.BLOCKS, 0.8F, 1.0F);
         }
         return moved;
     }

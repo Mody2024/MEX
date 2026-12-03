@@ -71,6 +71,41 @@ for required in ("creature_base.png", "vaultling.png"):
     if not os.path.exists(f"{ENTITY_DIR}/{required}"):
         errors.append(f"missing renderer fallback skin {ENTITY_DIR}/{required}")
 
+# --- Sounds ----------------------------------------------------------------
+# Every event in sounds.json must resolve to a real .ogg/.wav file and a subtitle key, and
+# every sound file must belong to an event: silent registrations and orphan files are both
+# asset bugs that only show up at runtime.
+sounds_json = f"{ROOT}/sounds.json"
+if os.path.exists(sounds_json):
+    events = json.load(open(sounds_json))
+    for event, definition in events.items():
+        subtitle = definition.get("subtitle")
+        if not subtitle:
+            errors.append(f"sound event {event} has no subtitle")
+        elif subtitle not in lang:
+            errors.append(f"sound event {event} subtitle {subtitle} has no lang key")
+        entries = definition.get("sounds", [])
+        if not entries:
+            errors.append(f"sound event {event} lists no files")
+        for entry in entries:
+            name = entry if isinstance(entry, str) else entry.get("name", "")
+            if not name:
+                errors.append(f"sound event {event} has an entry with no name")
+                continue
+            resource = name.split(":")[-1]
+            candidates = [f"{ROOT}/sounds/{resource}{ext}" for ext in (".ogg", ".wav")]
+            if not any(os.path.exists(c) for c in candidates):
+                errors.append(f"sound event {event} -> missing file {candidates[0]}")
+    referenced = set()
+    for definition in events.values():
+        for entry in definition.get("sounds", []):
+            name = entry if isinstance(entry, str) else entry.get("name", "")
+            referenced.add(os.path.basename(name.split(":")[-1]))
+    for path in glob.glob(f"{ROOT}/sounds/*"):
+        stem = os.path.splitext(os.path.basename(path))[0]
+        if stem not in referenced:
+            errors.append(f"sound file {path} is not referenced by any sound event")
+
 if errors:
     print(f"ASSET CHECK FAILED ({len(errors)} problems)")
     for e in errors[:40]:
@@ -79,4 +114,5 @@ if errors:
 
 print(f"asset check passed: {len(glob.glob(f'{ROOT}/models/item/*.json'))} item models, "
       f"{len(glob.glob(f'{ROOT}/blockstates/*.json'))} blockstates, {len(lang)} lang keys, "
-      f"{len(glob.glob(f'{ENTITY_DIR}/*.png'))} entity skins")
+      f"{len(glob.glob(f'{ENTITY_DIR}/*.png'))} entity skins, "
+      f"{len(json.load(open(sounds_json))) if os.path.exists(sounds_json) else 0} sound events")

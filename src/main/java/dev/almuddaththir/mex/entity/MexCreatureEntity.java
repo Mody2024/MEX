@@ -199,27 +199,71 @@ public class MexCreatureEntity extends MonsterEntity {
         }
     }
 
+    /**
+     * Hurt sound by body family. Before this, every creature in the mod used the zombie hurt
+     * sound, so a mechanical husk and a void wraith sounded identical.
+     */
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        MobArchetype archetype = getArchetype();
-        if (archetype != null && "blob".equals(archetype.bodyShape)) {
-            return SoundEvents.ENTITY_SLIME_HURT;
+        switch (soundFamily()) {
+            case "blob": return SoundEvents.ENTITY_SLIME_HURT;
+            case "maw": return SoundEvents.ENTITY_SPIDER_HURT;
+            case "wraith": return SoundEvents.ENTITY_PHANTOM_HURT;
+            case "manta": return SoundEvents.ENTITY_PHANTOM_HURT;
+            case "quad": return SoundEvents.ENTITY_WOLF_HURT;
+            case "beast": return SoundEvents.ENTITY_HOGLIN_HURT;
+            case "brute": return SoundEvents.ENTITY_RAVAGER_HURT;
+            case "tall": return SoundEvents.ENTITY_ENDERMAN_HURT;
+            case "quadmech": return SoundEvents.ENTITY_IRON_GOLEM_HURT;
+            default: return SoundEvents.ENTITY_SKELETON_HURT;
         }
-        return SoundEvents.ENTITY_ZOMBIE_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        MobArchetype archetype = getArchetype();
-        if (archetype != null && "blob".equals(archetype.bodyShape)) {
-            return SoundEvents.ENTITY_SLIME_DEATH;
+        switch (soundFamily()) {
+            case "blob": return SoundEvents.ENTITY_SLIME_DEATH;
+            case "maw": return SoundEvents.ENTITY_SPIDER_DEATH;
+            case "wraith": return SoundEvents.ENTITY_PHANTOM_DEATH;
+            case "manta": return SoundEvents.ENTITY_PHANTOM_DEATH;
+            case "quad": return SoundEvents.ENTITY_WOLF_DEATH;
+            case "beast": return SoundEvents.ENTITY_HOGLIN_DEATH;
+            case "brute": return SoundEvents.ENTITY_RAVAGER_DEATH;
+            case "tall": return SoundEvents.ENTITY_ENDERMAN_DEATH;
+            default: return SoundEvents.ENTITY_SKELETON_DEATH;
         }
-        return SoundEvents.ENTITY_ZOMBIE_DEATH;
     }
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.ENTITY_ZOMBIE_AMBIENT;
+        switch (soundFamily()) {
+            case "wraith": return SoundEvents.ENTITY_PHANTOM_AMBIENT;
+            case "manta": return SoundEvents.ENTITY_PHANTOM_AMBIENT;
+            case "maw": return SoundEvents.ENTITY_SPIDER_AMBIENT;
+            case "quad": return SoundEvents.ENTITY_WOLF_AMBIENT;
+            case "beast": return SoundEvents.ENTITY_HOGLIN_AMBIENT;
+            case "brute": return SoundEvents.ENTITY_RAVAGER_AMBIENT;
+            case "tall": return SoundEvents.ENTITY_ENDERMAN_AMBIENT;
+            default: return SoundEvents.ENTITY_SKELETON_AMBIENT;
+        }
+    }
+
+    /**
+     * Mechanical archetypes borrow golem/iron sounds regardless of body shape, so the forge
+     * line does not sound like bone and cloth.
+     */
+    private String soundFamily() {
+        MobArchetype archetype = getArchetype();
+        if (archetype == null) {
+            return "humanoid";
+        }
+        String id = archetype.id;
+        if (id.contains("husk") || id.contains("sentinel") || id.contains("golem")
+                || id.contains("gear") || id.contains("clockwork") || id.contains("engine")
+                || "the_first_smith".equals(id) || "ironbound_warden".equals(id)) {
+            return "quadmech";
+        }
+        return archetype.bodyShape == null ? "humanoid" : archetype.bodyShape;
     }
 
     @Override
