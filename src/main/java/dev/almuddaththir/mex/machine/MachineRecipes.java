@@ -78,9 +78,9 @@ public final class MachineRecipes {
             new ItemStack(Items.LEATHER), ItemStack.EMPTY,
             new ItemStack(MexItems.WEAPON_GRIP.get()), 80, MachineHeat.COLD, 15, 70, 0.2F));
 
-        // Tempering: improves quality of a finished MEX weapon (handled specially).
-        TEMPERING_RECIPES.add(new MachineRecipeType("temper_any",
-            ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, 200, MachineHeat.OPTIMAL, 40, 100, 1.2F));
+        // Tempering has no table recipe: TileTempering owns a bespoke weapon+catalyst+fuel
+        // process (see WeaponUpgrade). The empty "temper_any" entry that used to sit here
+        // could never match an input and made the machine look functional while doing nothing.
 
         // Alloy smelter: combines metals.
         ALLOY_RECIPES.add(new MachineRecipeType("bronze",

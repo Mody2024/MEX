@@ -446,6 +446,7 @@ public class MexMeleeWeaponItem extends SwordItem {
         tooltip.add(statLine("tooltip.mex.reach", String.format("%.2f", baseStats.reach)));
         tooltip.add(statLine("tooltip.mex.weight", String.format("%.2f", baseStats.weight)));
         tooltip.add(statLine("tooltip.mex.armor_pen", String.format("%.0f%%", baseStats.armorPenetration * 100.0D)));
+        dev.almuddaththir.mex.weapon.WeaponUpgrade.describe(stack, tooltip);
         if (stack.hasTag() && stack.getTag().contains("MexQuality")) {
             int quality = stack.getTag().getInt("MexQuality");
             tooltip.add(new TranslationTextComponent("tooltip.mex.quality",

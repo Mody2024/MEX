@@ -4,6 +4,7 @@ import dev.almuddaththir.mex.machine.MachineHeat;
 import dev.almuddaththir.mex.material.MexMaterial;
 import dev.almuddaththir.mex.weapon.WeaponFamily;
 import dev.almuddaththir.mex.weapon.CombatMath;
+import dev.almuddaththir.mex.weapon.OverhaulRules;
 import dev.almuddaththir.mex.weapon.WeaponStats;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -24,6 +25,7 @@ public final class LogicChecks {
         checkMaterialProgressionIsMonotonic();
         checkWeaponStatsAreSane();
         checkReachAndCooldownCurves();
+        checkWeaponUpgradeRules();
         checkEnchantmentDamage();
         checkMomentumAndSituationalBonuses();
         checkElytraDive();
@@ -32,6 +34,35 @@ public final class LogicChecks {
         checkHeatBands();
         checkHeatQualityAndScrap();
         report();
+    }
+
+    // ---- weapon overhaul (tempering) -------------------------------------
+
+    /**
+     * The tempering furnace swaps a weapon's item instance. That is the only operation in the
+     * mod that can destroy a player's enchantments, so its rules are asserted here against the
+     * same {@code WeaponUpgrade} code the machine calls.
+     */
+    private static void checkWeaponUpgradeRules() {
+        int before = FAILURES.size();
+        expect("only upward tiers are upgrades",
+            OverhaulRules.isUpgrade(MexMaterial.IRON, MexMaterial.STEEL)
+                && !OverhaulRules.isUpgrade(MexMaterial.STEEL, MexMaterial.IRON));
+        expect("a tier is not an upgrade of itself",
+            !OverhaulRules.isUpgrade(MexMaterial.IRON, MexMaterial.IRON));
+        expect("wood can climb all the way to netherite in tier order",
+            OverhaulRules.rank(MexMaterial.WOOD) < OverhaulRules.rank(MexMaterial.NETHERITE));
+        expect("gold is above iron and below steel in the overhaul order",
+            OverhaulRules.rank(MexMaterial.GOLD) > OverhaulRules.rank(MexMaterial.IRON)
+                && OverhaulRules.rank(MexMaterial.GOLD) < OverhaulRules.rank(MexMaterial.STEEL));
+        expect("reforge level is capped", OverhaulRules.MAX_LEVEL == 3);
+        expect("level gate refuses a maxed weapon",
+            OverhaulRules.allowsLevel(0) && OverhaulRules.allowsLevel(OverhaulRules.MAX_LEVEL - 1)
+                && !OverhaulRules.allowsLevel(OverhaulRules.MAX_LEVEL));
+        expect("aether is outside the overhaul order",
+            OverhaulRules.rank(MexMaterial.AETHER) < 0
+                && !OverhaulRules.isUpgrade(MexMaterial.DIAMOND, MexMaterial.AETHER));
+        note("weapon overhaul tier rules", before);
     }
 
     // ---- combat maths (enchantments, momentum, elytra) -------------------
