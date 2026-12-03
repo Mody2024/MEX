@@ -30,15 +30,55 @@ damage, speed, weight and knockback profile.
   knockback scaled by weight, exhaustion cost and per-family attack cooldown. The material
   speed factor scales the swing cooldown monotonically (`0.75 + 0.25 × speed`, damped) instead
   of multiplying attack speed, which used to make steel halberds swing faster than daggers.
-- **Lunge I–III** enchantment — bounded forward propulsion with a speed cap, stronger on
-  successful hits, weaker on whiffs, plus exhaustion so it is not free movement.
-- **Durability / repair / upgrades / enchanting** — per-material durability, repair with
-  the matching ingot, enchantability scaling, dedicated enchantments.
+- **Vanilla enchantments genuinely apply.** MEX cancels the vanilla melee hit so it can own
+  armour penetration and family behaviour, which means it also has to re-apply vanilla combat
+  enchantments itself. Sharpness, Smite, Bane of Arthropods (correct per creature attribute),
+  Fire Aspect, Knockback and the crit/sweep feedback now resolve inside the single
+  server-side strike; Unbreaking and Mending were already generic
+  (`ItemStack.damageItem`, `ExperienceOrbEntity`). All arithmetic lives in `CombatMath`, which
+  CI executes, so an enchantment cannot silently become a no-op again.
+- **Six MEX enchantments**, all applied at the table, by anvil and from enchanted books, all
+  gated to MEX weapons, with mutual exclusions:
+  - **Lunge I–III** — bounded forward propulsion on a charged thrust, stronger on a hit,
+    weaker on a whiff, with exhaustion.
+  - **Piercing I–III** — +6 % armour ignored per level on thrusting families (spear, rapier,
+    war pick, javelin, dagger), on top of the weapon's own penetration.
+  - **Momentum I–II** — damage scales with real movement speed and full charge; nothing while
+    standing still. Excluded with Lunge.
+  - **Tidal I–III** — damage while wet (full in water, half in rain). Excluded with Sharpness so
+    it never double-dips.
+  - **Counter I–II** — bonus damage for striking within three seconds of taking a hit, decaying
+    with the age of the wound and strongest at full charge. `HurtTracker` records the hit
+    time because vanilla exposes no timestamp. Excluded with Momentum.
+  - **Skydive I–III** — more elytra dive damage (see below). Excluded with Lunge.
+- **Elytra combat** — a strike made while genuinely elytra-flying (`isElytraFlying`, not merely
+  airborne) scales off real flight speed and dive rate, up to 1.9× and +7 flat damage, with a
+  30-tick weapon cooldown, extra exhaustion and its own sound. A hover scores nothing; a ground
+  attack is untouched; nothing launches the player forward on its own.
+- **Weapon overhaul (Tempering Furnace)** — weapon + the target tier's metal + fuel, HOT band,
+  produces the same weapon one tier higher. Enchantments, name, lore, quality, family and the
+  absolute wear survive; the wear is carried as damage, so an upgrade never repairs for free.
+  Upward only, three times maximum, gold and aether excluded, legendaries refused.
+- **Held-out models for all 13 families** — four-part geometry (blade, head, guard, pommel)
+  generated per family by `tools/generate_weapon_models.py` over each weapon's existing
+  texture, with different grips for long weapons and short blades.
+- **Looting note** — MEX does not add its own looting stack. Vanilla `getLootingModifier`
+  reads the damage source MEX uses, so vanilla Looting applies to mob drops; boss rewards
+  additionally add the looting level to their per-player count.
 - **13 legendary weapons** (`LegendaryWeapon`, `LegendaryWeaponItem`, `LegendaryLoot`) —
   unique names, lore, EPIC rarity, one always-on ability each (chain lightning, ember edge,
   bloodrush, everlasting, first strike, quake, binding, voidstep). Awarded by bosses
   (guaranteed on first kill, 12% on repeat kills).
 - **Tags** — `mex:mex_weapons` plus `forge:ingots/*` and `forge:ores/*` for modded materials.
+
+## Bosses
+
+Eleven bosses, each with its own phase table and now its own **telegraph**: a 20–48 tick
+wind-up with a particle ring at the ability's real radius, a warning sound, then the effect.
+A boss announces itself when it spawns, credits the Codex of every nearby player, and its
+dormant altar refuses with a message (config off, no headroom) instead of failing silently.
+Rewards are per participant: every non-spectating, non-creative contributor gets their own
+stack, with vanilla Looting applied to the count.
 
 ## Machines (9, all functional with GUIs and persistence)
 

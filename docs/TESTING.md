@@ -3,19 +3,19 @@
 This file separates what was **executed and observed** from what was only **compiled or
 inspected**. Nothing here is a claim of gameplay QA that has not actually happened.
 
-Current verified build: commit `9359975` on branch `arena/da9fbe7f-mex`, PR #31.
+Current verified build: commit `a2a3a9c` on branch `arena/da9fbe7f-mex`, PR #31.
 
 | Field | Value |
 | --- | --- |
-| Workflow run | `47146792805` (push) — **success** |
+| Workflow run | `47159185153` (push) — **success** |
 | Build time | ~2 min including Gradle/MCP setup |
 | Artifact | `MEX-0.2.0.jar` |
-| Size | `968,603 bytes` |
+| Size | `1,057,590 bytes` |
 | Item models | 235 |
 | Entity skins | 42 |
 | Sound events | 6 (`vaultling.ambient`, `.hurt`, `.death`, `.reject`, `.deposit`, `.link`) |
-| Lang keys | 689 |
-| Content SHA-256 | `1ecad9535a59ae942a7540a1a89164f47251d93df47e0f3f174372b933890ee4` |
+| Lang keys | 734 |
+| Content SHA-256 | `17f2a71174acfcc54e5bbfc6aa86b33e1d2407958345c97658d0f5a24a41639f` |
 
 The JAR is not byte-reproducible (ForgeGradle reobfuscation rewrites zip entry timestamps and
 ordering after each build — proven by run `46977603968`). The **content digest** is the
@@ -26,7 +26,7 @@ commit.
 ## 1. Checks that actually run in CI, and pass
 
 These are executed by `.github/workflows/build.yml` on every push. All are green on
-`47146792805`.
+`47159185153`.
 
 ### 1.1 Asset validation — `python3 tools/asset_check.py`
 
@@ -49,12 +49,13 @@ Passed with the counts in the table above. It fails the build when:
 
 ### 1.2 Gameplay logic checks — `tools/logic_check`, `javac` + `java`
 
-This is a plain-JDK harness that compiles the **real production sources** for
-`MexMaterial`, `WeaponFamily`, `WeaponStats` and `MachineHeat` (no Minecraft imports in those
-files, enforced by the harness itself) and then executes assertions. It is a unit test, not a
-game test.
+This is a plain-JDK harness that compiles the **real production sources** for `MexMaterial`,
+`WeaponFamily`, `WeaponStats`, `CombatMath`, `OverhaulRules`, `MachineHeat`, `BossArchetypes`,
+`BossTelegraph` and `VaultMath` (no Minecraft imports in those files) and then executes
+assertions. It is a unit test, not a game test. Every assertion calls the production method the
+game calls; none restates a hardcoded expected table.
 
-Passing assertions on `47146792805`:
+Passing assertion groups on `47159185153`:
 
 - 11 materials: damage progression order, gold's damage-for-speed trade-off, positive
   durability/speed factors, id round-trip.
@@ -66,6 +67,25 @@ Passing assertions on `47146792805`:
 - Heat model: all five bands at their exact thresholds, clamping at 0 and max, quality deltas
   (optimal positive, overheated negative), scrap chance zero at optimal and positive when
   overheated, cold machines make no progress, every band has a `machine.mex.heat.*` key.
+- Vanilla enchantment damage (`CombatMath.enchantmentDamageBonus`): Sharpness I = +1.0 and V =
+  +3.0, Smite/Bane V = +12.5 but only against the right creature attribute, no bonus without
+  enchantments, and Fire Aspect II = 8 s while level 0 burns for nothing.
+- Combat padding: Momentum scales with real speed and charge and stays under +2 at level II,
+  Counter decays across its three-second window and expires, Tidal is water > rain > dry.
+- Elytra: a hover is not a dive, a dive is, the multiplier never exceeds 1.9×, the flat bonus
+  never exceeds 7, Skydive levels add value, a steeper dive beats a shallow one, and the dive
+  cooldown is at least 20 ticks.
+- Caps: sprint bonus is capped, reach never exceeds 6.5, armour penetration stays under 85 %,
+  charge ticks map to 0..1, and the tap cooldown stays in 4..20 ticks. Every family × material
+  cooldown lands in 4..60 ticks.
+- Re-forge: only upward tiers count, a tier is not its own upgrade, gold and aether are outside
+  the order, the level advances by exactly one and clamps at 3, and the level gate refuses a
+  maxed weapon.
+- Bosses: all eleven bosses are present, each has at least three phases, every phase has a
+  telegraph with a wind-up of at least 15 ticks, a cooldown longer than its wind-up and a
+  warning particle, and an unknown boss or overrun phase falls back instead of going silent.
+- Vault capacity: 9/18/27/36 slots by pod level, capacity grows monotonically, hostile save
+  values clamp, and loading an oversized old save never shrinks the vault.
 
 **Bugs this harness caught (and that were then fixed):**
 
@@ -73,6 +93,10 @@ Passing assertions on `47146792805`:
    which made steel and gold halberds *faster than daggers* while also out-damaging them.
 2. `MachineHeat.setMaxHeat` clamps to a 200 minimum, which my first test scale violated — the
    harness proved the clamp, then the test was corrected to the real scale.
+3. `OverhaulRules.nextLevel` returned 4 for a weapon already at the cap of 3 (the assertion
+   "advances by exactly one and clamps" failed and the method was fixed, not the test).
+4. Gold was initially inside the overhaul order, so a re-forge could move a steel weapon onto a
+   faster-but-fragile side-grade and call it an upgrade. The order was corrected.
 
 ### 1.3 Build, reobfuscation check, digest
 
@@ -81,6 +105,12 @@ digest/size/model count are published as a run annotation and in `SHA256SUMS.txt
 
 ## 2. Work that was verified by inspection or by generated output (not executed)
 
+- **Weapon held-out models**: all 130 weapons (13 families × 10 materials) now carry a
+  four-part model generated by `tools/generate_weapon_models.py`. Verified by `asset_check`
+  (texture references resolve, every entry has an element list), by re-running the generator
+  for determinism, and by rendering the thirteen silhouettes off the model JSON into a contact
+  image, which showed thirteen distinct shapes. **Not** verified: how they look in a real hand,
+  whether the grip sits naturally in first person, or UV alignment against the art.
 - **Creature models and animation** (`CreatureModel`): nine body-family rigs with jointed
   heads, jaws, arms, legs, wings, tails, spines, capes and halos; animation is state-driven
   (gait, head tracking, jaw, attack swing, hurt recoil, hover, death collapse). Verified by
@@ -96,10 +126,10 @@ digest/size/model count are published as a run annotation and in `SHA256SUMS.txt
   enough to be visible in play.
 - **Vaultling storage**: single-owner `IInventory` view, `IItemHandler` capability, per-slot
   filters, protected items, per-slot capacity, single drop path, Deposit Now / Collect Now,
-  Sort. Verified by reading the paths end to end and by compiling; the sort routine was
-  reasoned through case by case (filtered slots claim first, oversized automation stacks stay
-  whole, an impossible arrangement returns early and writes nothing). **Not** verified by a
-  play test, and the panel's pixel geometry has still never been rendered.
+  Sort, per-link routing filters and Lootr refusal. Verified by reading the paths end to end, by
+  compiling, and (for the capacity curve and the save-load rule) by executed assertions; the
+  sort routine was reasoned through case by case. **Not** verified by a play test, and the
+  panel's pixel geometry has still never been rendered.
 - **Sounds**: six synthesised WAVs, declared with subtitles, validated by `asset_check`.
   Verified as valid audio files and correct JSON. **Not** verified: that they sound good.
 - **Loot tables**: three pools per theme plus an `_elite` variant, all item ids checked against
@@ -130,6 +160,11 @@ javac -d build/logic-check \
   src/main/java/dev/almuddaththir/mex/material/MexMaterial.java \
   src/main/java/dev/almuddaththir/mex/weapon/WeaponFamily.java \
   src/main/java/dev/almuddaththir/mex/weapon/WeaponStats.java \
+  src/main/java/dev/almuddaththir/mex/weapon/CombatMath.java \
+  src/main/java/dev/almuddaththir/mex/weapon/OverhaulRules.java \
+  src/main/java/dev/almuddaththir/mex/entity/BossArchetypes.java \
+  src/main/java/dev/almuddaththir/mex/entity/BossTelegraph.java \
+  src/main/java/dev/almuddaththir/mex/entity/VaultMath.java \
   src/main/java/dev/almuddaththir/mex/machine/MachineHeat.java \
   tools/logic_check/dev/almuddaththir/mex/logic/LogicChecks.java
 java -cp build/logic-check dev.almuddaththir.mex.logic.LogicChecks
@@ -140,10 +175,10 @@ The logic checks need no Minecraft runtime and no network access.
 
 ## 5. What ships, and how to check it yourself
 
-| Field | Value at `9359975` |
+| Field | Value at `a2a3a9c` |
 | --- | --- |
-| JAR | `MEX-0.2.0.jar` (`build/libs/`), 968,603 bytes |
-| Content SHA-256 | `1ecad9535a59ae942a7540a1a89164f47251d93df47e0f3f174372b933890ee4` |
+| JAR | `MEX-0.2.0.jar` (`build/libs/`), 1,057,590 bytes |
+| Content SHA-256 | `17f2a71174acfcc54e5bbfc6aa86b33e1d2407958345c97658d0f5a24a41639f` |
 | Forge / MC | 1.16.5 · Forge 36.2.39 · Java 8 · MCP `20210309-1.16.5` |
 | CI artifacts | `MEX-jar` (the jar), `MEX-checksum` (`SHA256SUMS.txt`) |
 | Release | `gh release list` — `v0.2.0` is the previous shipped build; the current tip has not been tagged |
@@ -166,5 +201,12 @@ The plain `sha256sum MEX-0.2.0.jar` will **not** match between builds, and that 
 - **Executed and passing:** asset validation, weapon/heat logic assertions, full Forge 1.16.5
   build, reobfuscation check, content digest.
 - **Compiled and reviewed, not executed:** everything that needs a running game (models,
-  animation, dungeons, Vaultling UI, sounds, loot in chests).
+  animation, dungeons, Vaultling UI, sounds, loot in chests, boss fights in a real world).
+- **Attempted and impossible in this environment:** launching a Minecraft 1.16.5 client or
+  server. There is no Minecraft installation, and the sandbox's outbound access is limited to
+  `github.com`, `codeload.github.com`, `api.github.com`, `registry.npmjs.org`, `pypi.org` and
+  `files.pythonhosted.org`; Mojang's asset/version endpoints (`piston-meta.mojang.com`,
+  `libraries.minecraft.net`, `resources.download.minecraft.net`) and Forge's Maven are not
+  reachable, so no game jar, assets or Forge userdev can be fetched. A launcher therefore
+  cannot be assembled here, and no launch was attempted rather than simulated.
 - **Not attempted:** client play-test, dedicated-server test, worldgen soak, balance tuning.
