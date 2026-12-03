@@ -2,6 +2,7 @@ package dev.almuddaththir.mex.codex;
 
 import dev.almuddaththir.mex.material.MexMaterial;
 import dev.almuddaththir.mex.registry.MexItems;
+import dev.almuddaththir.mex.world.structure.DungeonTheme;
 import dev.almuddaththir.mex.weapon.WeaponFamily;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -107,6 +108,14 @@ public final class CodexRegistry {
         add(new CodexEntry("place_end", CodexCategory.PLACES,
             "codex.mex.place.end.title", "codex.mex.place.end.body",
             new ItemStack(Items.END_STONE), "codex.mex.hint.explore", 0));
+        // One discoverable entry per dungeon theme. These were referenced by DungeonTheme's
+        // getPlaceKey() but never registered, so the Codex had no way to record the places.
+        for (DungeonTheme theme : DungeonTheme.values()) {
+            add(new CodexEntry("place_" + theme.getId(), CodexCategory.PLACES,
+                "codex.mex.place." + theme.getId() + ".title",
+                "codex.mex.place." + theme.getId() + ".body",
+                new ItemStack(theme.accentState().getBlock()), "codex.mex.hint.find_dungeon", 0));
+        }
     }
 
     private static boolean isMetal(MexMaterial material) {

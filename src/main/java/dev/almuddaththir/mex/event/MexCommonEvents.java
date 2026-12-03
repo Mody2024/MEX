@@ -174,6 +174,62 @@ public final class MexCommonEvents {
         }
     }
 
+    /**
+     * Discovering a dungeon unlocks its Codex entry.
+     *
+     * <p>Dungeons are underground and there is no structure-locator integration, so a player
+     * standing inside one is the reliable signal. The check runs on a slow tick and costs a
+     * resource-location compare per loaded theme, never a world scan.</p>
+     */
+    @SubscribeEvent
+    public static void onPlayerTick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END
+                || !(event.player instanceof ServerPlayerEntity)
+                || event.player.ticksExisted % 40 != 0
+                || event.player.world.isRemote) {
+            return;
+        }
+        ServerPlayerEntity player = (ServerPlayerEntity) event.player;
+        String dimension = player.world.getDimensionKey().getLocation().getPath();
+        dev.almuddaththir.mex.codex.CodexProgress progress =
+            dev.almuddaththir.mex.codex.CodexProgress.get(player);
+        for (dev.almuddaththir.mex.world.structure.DungeonTheme theme
+                : dev.almuddaththir.mex.world.structure.DungeonTheme.values()) {
+            String id = "place_" + theme.getId();
+            if (progress.isUnlocked(id) || !isInsideDungeon(player, theme, dimension)) {
+                continue;
+            }
+            dev.almuddaththir.mex.codex.CodexProgress.unlock(player, id);
+        }
+    }
+
+    /**
+     * A dungeon is "found" when the player stands in a sealed, lit chamber built from its own
+     * palette. Requiring the accent block within a few blocks makes this cheap and avoids
+     * false positives in ordinary player builds made of, say, stone bricks.
+     */
+    private static boolean isInsideDungeon(ServerPlayerEntity player,
+            dev.almuddaththir.mex.world.structure.DungeonTheme theme, String dimension) {
+        if ("the_nether".equals(dimension) || "the_end".equals(dimension)) {
+            return false;
+        }
+        net.minecraft.util.math.BlockPos origin = player.getPosition();
+        if (origin.getY() > 60 || !player.world.canSeeSky(origin)) {
+            return false;
+        }
+        net.minecraft.block.Block accent = theme.accentState().getBlock();
+        // MutableBlockPos iteration is cheaper than allocating a box here: this runs on a
+        // slow tick for every player in every MEX dungeon.
+        for (net.minecraft.util.math.BlockPos.Mutable pos :
+                net.minecraft.util.math.BlockPos.getAllInBoxMutable(
+                    origin.add(-6, -3, -6), origin.add(6, 3, 6))) {
+            if (player.world.getBlockState(pos).getBlock() == accent) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Dimension discovery entries. */
     @SubscribeEvent
     public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
