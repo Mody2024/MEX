@@ -51,7 +51,8 @@ public final class OverhaulRules {
      * is what a save/load of the furnace output must reproduce, so it is modelled here.
      */
     public static int nextLevel(int level) {
-        return clampLevel(level) + 1;
+        int current = clampLevel(level);
+        return current >= MAX_LEVEL ? MAX_LEVEL : current + 1;
     }
 
     public static int clampLevel(int level) {
