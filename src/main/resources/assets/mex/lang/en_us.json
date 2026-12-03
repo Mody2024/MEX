@@ -679,5 +679,10 @@
   "codex.mex.place.masterwork.body": "The First Smith's own workshop, plated in blackstone and gold. Everything here is a prototype, and every prototype fights back.",
   "codex.mex.hint.find_dungeon": "Explore the deep caves: every MEX dungeon is carved underground, between y = 8 and y = 44.",
   "gui.mex.vaultling.sort": "Sort vault",
-  "message.mex.vaultling.sort_no_change": "Vault is already sorted"
+  "message.mex.vaultling.sort_no_change": "Vault is already sorted",
+  "tooltip.mex.traverse_rig_range": "Cable reach: %sm (upgrades %s/%s)",
+  "tooltip.mex.traverse_rig_cable": "Zipline cables: %s/%s",
+  "tooltip.mex.traverse_rig_zipline": "Zipline to %s, %s, %s - right click to ride",
+  "item.mex.rig_range_upgrade": "Rig Range Upgrade",
+  "item.mex.rig_cable_upgrade": "Rig Cable Upgrade"
 }

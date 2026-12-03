@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LSL",
+    "SRS",
+    "LSL"
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "S": {
+      "item": "minecraft:string"
+    },
+    "R": {
+      "item": "mex:bronze_ingot"
+    }
+  },
+  "result": {
+    "item": "mex:rig_cable_upgrade",
+    "count": 1
+  }
+}

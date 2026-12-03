@@ -66,6 +66,10 @@ public final class MexItems {
     public static final RegistryObject<Item> TRAVERSE_RIG = ITEMS.register("traverse_rig",
         () -> new dev.almuddaththir.mex.item.TraverseRigItem(
             new Item.Properties().group(ItemGroup.TOOLS).maxStackSize(1).maxDamage(640)));
+    public static final RegistryObject<Item> RIG_RANGE_UPGRADE = ITEMS.register("rig_range_upgrade",
+        () -> new Item(new Item.Properties().group(ItemGroup.MATERIALS).maxStackSize(16)));
+    public static final RegistryObject<Item> RIG_CABLE_UPGRADE = ITEMS.register("rig_cable_upgrade",
+        () -> new Item(new Item.Properties().group(ItemGroup.MATERIALS).maxStackSize(16)));
     public static final RegistryObject<Item> VAULT_CORE = material("vault_core");
     public static final RegistryObject<Item> VAULT_LINKER = ITEMS.register("vault_linker",
         () -> new dev.almuddaththir.mex.item.VaultLinkerItem(
