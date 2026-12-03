@@ -139,8 +139,11 @@ versus only inspected, see `docs/TESTING.md`; for the repair log of the current 
 
 ## Deliberately not fixed this pass
 
-- **A `MEX-jar` artifact and a content digest are published, but the artifact itself cannot be
-  downloaded inside the build sandbox** (the blob endpoint returns EOF). Verification therefore
-  goes through the run annotation and `SHA256SUMS.txt`, which are uploaded as `MEX-checksum`.
+- **The `MEX-jar` Actions artifact cannot be downloaded inside the authoring sandbox** (its
+  blob endpoint returns EOF even with a token). This is an environment limit, not a mod defect.
+  The build is therefore also published as a real GitHub release, `v0.3.0-rc2`, whose
+  `MEX-0.2.0.jar` and `SHA256SUMS.txt` assets are downloadable via
+  `gh release download v0.3.0-rc2`; the digest in `docs/TESTING.md` is the same value the CI
+  run annotated.
 - **Byte-identical JARs are impossible** with ForgeGradle reobfuscation; the content digest is
   the contract and is stable across rebuilds of the same commit.
