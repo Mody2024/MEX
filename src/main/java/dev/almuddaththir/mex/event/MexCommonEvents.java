@@ -218,11 +218,8 @@ public final class MexCommonEvents {
             return false;
         }
         net.minecraft.block.Block accent = theme.accentState().getBlock();
-        // MutableBlockPos iteration is cheaper than allocating a box here: this runs on a
-        // slow tick for every player in every MEX dungeon.
-        for (net.minecraft.util.math.BlockPos.Mutable pos :
-                net.minecraft.util.math.BlockPos.getAllInBoxMutable(
-                    origin.add(-6, -3, -6), origin.add(6, 3, 6))) {
+        for (net.minecraft.util.math.BlockPos pos : net.minecraft.util.math.BlockPos
+                .getAllInBoxMutable(origin.add(-6, -3, -6), origin.add(6, 3, 6))) {
             if (player.world.getBlockState(pos).getBlock() == accent) {
                 return true;
             }
