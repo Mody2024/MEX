@@ -93,7 +93,13 @@ public final class MexCommonEvents {
         if (event.getPlayer().world.isRemote) {
             return;
         }
-        CodexProgress.unlock(event.getPlayer(), "weapon_spear");
+        // Credit the family actually swung. This used to unlock "weapon_spear" for every
+        // attack with any item, including a pickaxe, which made the Codex meaningless.
+        ItemStack held = event.getPlayer().getHeldItemMainhand();
+        if (held.getItem() instanceof MexMeleeWeaponItem) {
+            String family = ((MexMeleeWeaponItem) held.getItem()).getFamily().getId();
+            CodexProgress.unlock(event.getPlayer(), "weapon_" + family);
+        }
     }
 
     /** Crafting anything MEX unlocks the matching Codex entry. */

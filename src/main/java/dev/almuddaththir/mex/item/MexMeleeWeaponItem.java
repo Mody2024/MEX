@@ -421,7 +421,10 @@ public class MexMeleeWeaponItem extends SwordItem {
 
     @Override
     public boolean hitEntity(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-        return true; // Damage and durability are handled by performStrike.
+        // The strike is resolved once, server-side, by performStrike; this method must not
+        // deal damage as well. Returning true only tells vanilla "the swing connected", which
+        // is what drives the hit sound and the client's arm animation.
+        return true;
     }
 
     @Override
