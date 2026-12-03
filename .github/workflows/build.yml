@@ -28,16 +28,20 @@ jobs:
         run: python3 tools/asset_check.py
       - name: Run gameplay logic checks
         shell: bash
+        # Pure-Java checks against real production sources; no Minecraft runtime needed.
+        # tee so a compiler or assertion failure is readable through the annotations API.
         run: |
-          # Pure-Java checks: real production sources, no Minecraft runtime needed.
+          set -o pipefail
           mkdir -p build/logic-check
-          javac -d build/logic-check \
-            src/main/java/dev/almuddaththir/mex/material/MexMaterial.java \
-            src/main/java/dev/almuddaththir/mex/weapon/WeaponFamily.java \
-            src/main/java/dev/almuddaththir/mex/weapon/WeaponStats.java \
-            src/main/java/dev/almuddaththir/mex/machine/MachineHeat.java \
-            tools/logic_check/dev/almuddaththir/mex/logic/LogicChecks.java
-          java -cp build/logic-check dev.almuddaththir.mex.logic.LogicChecks
+          {
+            javac -Xlint:all -d build/logic-check \
+              src/main/java/dev/almuddaththir/mex/material/MexMaterial.java \
+              src/main/java/dev/almuddaththir/mex/weapon/WeaponFamily.java \
+              src/main/java/dev/almuddaththir/mex/weapon/WeaponStats.java \
+              src/main/java/dev/almuddaththir/mex/machine/MachineHeat.java \
+              tools/logic_check/dev/almuddaththir/mex/logic/LogicChecks.java \
+            && java -cp build/logic-check dev.almuddaththir.mex.logic.LogicChecks
+          } 2>&1 | tee logic-check.txt
       - name: Build
         id: build
         shell: bash
@@ -58,7 +62,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -f build-log.txt ]; then grep -E -A6 "error:|error;" build-log.txt | head -200 > errors.txt || true; else echo 'Build log was not created; failure occurred before Gradle build.' > errors.txt; fi
+          if [ -f build-log.txt ]; then grep -E -A6 "error:|error;" build-log.txt | head -200 > errors.txt || true; fi
+          if [ ! -s errors.txt ] && [ -f logic-check.txt ]; then cp logic-check.txt errors.txt; fi
+          if [ ! -s errors.txt ]; then echo 'No compiler output captured; failure occurred before the build.' > errors.txt; fi
           # Emit annotations (visible through the API without downloadable logs)
           while IFS= read -r line; do
             line="${line//'%'/'%25'}"
