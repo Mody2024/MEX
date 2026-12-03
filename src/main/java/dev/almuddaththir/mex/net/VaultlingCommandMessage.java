@@ -29,6 +29,8 @@ public final class VaultlingCommandMessage {
     public static final int CLEAR_FILTER = 7;
     /** Unprotects the selected item type. */
     public static final int UNPROTECT_SLOT = 8;
+    /** Merges and sorts the whole vault. */
+    public static final int SORT = 9;
 
     private static final double MAX_DISTANCE_SQ = 64.0D;
 
@@ -115,6 +117,12 @@ public final class VaultlingCommandMessage {
                     break;
                 }
                 case CLEAR_FILTER: vaultling.setFilter(message.slot, ""); break;
+                case SORT:
+                    if (!vaultling.sortVault()) {
+                        player.sendStatusMessage(new TranslationTextComponent(
+                            "message.mex.vaultling.sort_no_change"), true);
+                    }
+                    break;
                 default: break;
             }
             vaultling.onVaultContentsChanged();

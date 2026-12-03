@@ -22,50 +22,57 @@ import net.minecraft.util.text.TranslationTextComponent;
  * filter/protect controls that act on the last hovered slot.</p>
  */
 public class VaultlingScreen extends ContainerScreen<VaultlingContainer> {
-    private static final int PANEL_WIDTH = 300;
-    private static final int PANEL_HEIGHT = 200;
+    private static final int PANEL_WIDTH = 302;
+    private static final int PANEL_HEIGHT = 236;
     private static final int PANEL_X = 184;
+    /** Top of the panel's command buttons, under the four stat lines. */
+    private static final int COMMANDS_Y = 76;
     private int hoveredVaultSlot = -1;
 
     public VaultlingScreen(VaultlingContainer container, PlayerInventory inventory, ITextComponent title) {
         super(container, inventory, new TranslationTextComponent("container.mex.vaultling"));
         this.xSize = PANEL_WIDTH;
         this.ySize = PANEL_HEIGHT;
-        this.playerInventoryTitleY = this.ySize - 94;
+        // The player inventory sits at y=112 in the container, so the title goes above it
+        // rather than 2 px into its first row (which is what the old height maths did).
+        this.playerInventoryTitleY = 100;
     }
 
     @Override
     protected void init() {
         super.init();
         int x = this.guiLeft + PANEL_X;
-        int y = this.guiTop + 40;
-        this.addButton(new Button(x, y, 50, 18,
+        int commands = this.guiTop + COMMANDS_Y;
+        this.addButton(new Button(x, commands, 50, 18,
             new TranslationTextComponent("gui.mex.vaultling.follow"),
             b -> send(VaultlingCommandMessage.FOLLOW)));
-        this.addButton(new Button(x, y + 22, 50, 18,
-            new TranslationTextComponent("gui.mex.vaultling.stay"),
-            b -> send(VaultlingCommandMessage.STAY)));
-        this.addButton(new Button(x + 54, y, 50, 18,
+        this.addButton(new Button(x + 54, commands, 50, 18,
             new TranslationTextComponent("gui.mex.vaultling.home"),
             b -> send(VaultlingCommandMessage.HOME)));
-        this.addButton(new Button(x + 54, y + 22, 50, 18,
+        this.addButton(new Button(x, commands + 22, 50, 18,
+            new TranslationTextComponent("gui.mex.vaultling.stay"),
+            b -> send(VaultlingCommandMessage.STAY)));
+        this.addButton(new Button(x + 54, commands + 22, 50, 18,
             new TranslationTextComponent("gui.mex.vaultling.collect"),
             b -> send(VaultlingCommandMessage.COLLECT_NOW)));
-        this.addButton(new Button(x, y + 46, 104, 18,
+        this.addButton(new Button(x, commands + 44, 104, 18,
             new TranslationTextComponent("gui.mex.vaultling.deposit_now"),
             b -> send(VaultlingCommandMessage.DEPOSIT_NOW)));
+        this.addButton(new Button(x, commands + 66, 104, 18,
+            new TranslationTextComponent("gui.mex.vaultling.sort"),
+            b -> send(VaultlingCommandMessage.SORT)));
 
-        int toolY = y + 72;
-        this.addButton(new Button(x, toolY, 50, 18,
+        // Per-slot rules act on the slot the mouse is over.
+        this.addButton(new Button(x, commands + 92, 50, 18,
             new TranslationTextComponent("gui.mex.vaultling.protect"),
             b -> sendSlot(VaultlingCommandMessage.PROTECT_SLOT)));
-        this.addButton(new Button(x + 54, toolY, 50, 18,
+        this.addButton(new Button(x + 54, commands + 92, 50, 18,
             new TranslationTextComponent("gui.mex.vaultling.filter"),
             b -> sendSlot(VaultlingCommandMessage.FILTER_SLOT)));
-        this.addButton(new Button(x, toolY + 22, 50, 18,
+        this.addButton(new Button(x, commands + 114, 50, 18,
             new TranslationTextComponent("gui.mex.vaultling.unprotect"),
             b -> sendSlot(VaultlingCommandMessage.UNPROTECT_SLOT)));
-        this.addButton(new Button(x + 54, toolY + 22, 50, 18,
+        this.addButton(new Button(x + 54, commands + 114, 50, 18,
             new TranslationTextComponent("gui.mex.vaultling.clear_filter"),
             b -> sendSlot(VaultlingCommandMessage.CLEAR_FILTER)));
     }
@@ -100,14 +107,18 @@ public class VaultlingScreen extends ContainerScreen<VaultlingContainer> {
             int x = left + slot.xPos;
             int y = top + slot.yPos;
             boolean vaultSlot = slot.slotNumber < VaultlingContainer.PAGE_SIZE;
+            // Slots beyond the current pod size exist but are sealed: drawn dark and inert,
+            // so an un-upgraded vault does not look like it has 27 free slots.
+            boolean sealed = vaultSlot && !slot.isEnabled();
             fill(matrices, x - 1, y - 1, x + 17, y + 17, 0xFF0B141B);
             fill(matrices, x, y, x + 16, y + 16,
-                vaultSlot ? 0xFF22394A : 0xFF1A2733);
-            if (vaultSlot && mouseX >= x && mouseX < x + 16 && mouseY >= y && mouseY < y + 16) {
+                sealed ? 0xFF10181E : vaultSlot ? 0xFF22394A : 0xFF1A2733);
+            if (vaultSlot && !sealed && mouseX >= x && mouseX < x + 16
+                    && mouseY >= y && mouseY < y + 16) {
                 // Track the hovered vault slot so the filter/protect buttons know the target.
                 hoveredVaultSlot = slot.getSlotIndex();
             }
-            if (vaultSlot && slot.getHasStack() && slot.getSlotIndex() < 64) {
+            if (vaultSlot && !sealed && slot.getHasStack()) {
                 String itemId = dev.almuddaththir.mex.entity.VaultlingEntity
                     .idOf(slot.getStack());
                 if (ClientVaultlingState.isProtected(itemId)) {
@@ -150,7 +161,7 @@ public class VaultlingScreen extends ContainerScreen<VaultlingContainer> {
 
         java.util.Set<String> protectedIds = ClientVaultlingState.getProtectedItems();
         if (!protectedIds.isEmpty()) {
-            int listY = 176;
+            int listY = 214;
             this.font.drawString(matrices, new TranslationTextComponent(
                 "gui.mex.vaultling.protected_list").getString(), x, listY, 0xFFE0A030);
             int line = 0;
@@ -176,13 +187,15 @@ public class VaultlingScreen extends ContainerScreen<VaultlingContainer> {
         this.renderBackground(matrices);
         super.render(matrices, mouseX, mouseY, partialTicks);
 
-        if (hoveredVaultSlot >= 0) {
+        if (hoveredVaultSlot >= 0 && hoveredVaultSlot < this.container
+                .getVaultInventory().getSizeInventory()) {
             String filter = ClientVaultlingState.getFilter(hoveredVaultSlot);
             if (!filter.isEmpty()) {
                 this.renderTooltip(matrices, new TranslationTextComponent(
                     "gui.mex.vaultling.filter_active", shortId(filter))
                         .mergeStyle(TextFormatting.AQUA), mouseX, mouseY);
             }
+            // Vault slot numbers are their inventory indices, so this is a direct lookup.
             Slot hovered = hoveredVaultSlot < this.container.inventorySlots.size()
                 ? this.container.inventorySlots.get(hoveredVaultSlot) : null;
             if (hovered != null && ClientVaultlingState.isProtected(

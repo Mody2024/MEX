@@ -14,30 +14,34 @@ import net.minecraft.item.ItemStack;
 /**
  * Server/client container for the Vaultling companion.
  *
- * <p>On the server the slots are backed by a live view over the entity's own inventory, so
- * pickups, station deposits and automation are visible in the GUI immediately and cannot be
- * overwritten when the screen closes. The client gets a detached inventory of the announced
- * size, which is normal container syncing.</p>
+ * <p>On the server the slots are a live view over the entity's own inventory, so pickups,
+ * station deposits and automation are visible in the GUI immediately and cannot be
+ * overwritten when the screen closes; the client gets a detached inventory of the announced
+ * size, which is normal container syncing. The grid is always four rows of nine, and slots
+ * past the vault's current size are disabled, so both sides always have the same slot count
+ * (a mismatch desynchronises vanilla's container sync).</p>
  */
 public class VaultlingContainer extends Container {
-    /** Rows shown at once; the screen pages through larger vaults. */
+    /** The grid is always four rows of nine; the largest vault is exactly one grid. */
     public static final int ROWS = 4;
     public static final int COLUMNS = 9;
     public static final int PAGE_SIZE = ROWS * COLUMNS;
-    private static final int PLAYER_Y = 18 + ROWS * 18 + 14;
+    private static final int PLAYER_Y = 112;
 
     private final IInventory vaultInventory;
     private final int vaultlingEntityId;
     @Nullable
     private final VaultlingEntity vaultling;
-    private int page;
 
     /** Server-side constructor. */
     public VaultlingContainer(int id, PlayerInventory playerInventory, VaultlingEntity vaultling) {
         this(id, playerInventory, vaultling.getInventoryView(), vaultling, vaultling.getEntityId());
     }
 
-    /** Client-side constructor. */
+    /**
+     * Client-side constructor. The client gets a plain inventory of the announced size; the
+     * number of slot objects is always the full grid, so both sides agree on the slot count.
+     */
     public VaultlingContainer(int id, PlayerInventory playerInventory, int size, int entityId) {
         this(id, playerInventory, new Inventory(Math.max(PAGE_SIZE, size)), null, entityId);
     }
@@ -52,31 +56,8 @@ public class VaultlingContainer extends Container {
 
         for (int row = 0; row < ROWS; row++) {
             for (int column = 0; column < COLUMNS; column++) {
-                final int index = row * COLUMNS + column;
-                this.addSlot(new Slot(inventory, index, 8 + column * 18, 18 + row * 18) {
-                    @Override
-                    public boolean isEnabled() {
-                        return this.slotNumber < vaultInventory.getSizeInventory();
-                    }
-
-                    @Override
-                    public boolean isItemValid(ItemStack stack) {
-                        if (vaultling == null) {
-                            return true;
-                        }
-                        return vaultling.acceptsInSlot(index, stack);
-                    }
-
-                    @Override
-                    public boolean canTakeStack(PlayerEntity player) {
-                        if (vaultling == null) {
-                            return true;
-                        }
-                        ItemStack current = getStack();
-                        // Protected items stay put even through shift-click.
-                        return current.isEmpty() || !vaultling.isProtected(current);
-                    }
-                });
+                this.addSlot(new VaultSlot(inventory, row * COLUMNS + column,
+                    8 + column * 18, 18 + row * 18, vaultling));
             }
         }
 
@@ -89,18 +70,6 @@ public class VaultlingContainer extends Container {
         for (int column = 0; column < COLUMNS; column++) {
             this.addSlot(new Slot(playerInventory, column, 8 + column * 18, PLAYER_Y + 58));
         }
-    }
-
-    public int getPage() {
-        return page;
-    }
-
-    public int getPageCount() {
-        return Math.max(1, (vaultInventory.getSizeInventory() + PAGE_SIZE - 1) / PAGE_SIZE);
-    }
-
-    public void setPage(int page) {
-        this.page = Math.max(0, Math.min(getPageCount() - 1, page));
     }
 
     @Override
@@ -149,9 +118,9 @@ public class VaultlingContainer extends Container {
         if (slot != null && slot.getHasStack() && slot.canTakeStack(player)) {
             ItemStack stack = slot.getStack();
             copy = stack.copy();
-            int vaultSlots = vaultInventory.getSizeInventory();
+            int vaultSlots = Math.min(PAGE_SIZE, vaultInventory.getSizeInventory());
             if (index < vaultSlots) {
-                if (!this.mergeItemStack(stack, vaultSlots, this.inventorySlots.size(), true)) {
+                if (!this.mergeItemStack(stack, PAGE_SIZE, this.inventorySlots.size(), true)) {
                     return ItemStack.EMPTY;
                 }
             } else if (!this.mergeItemStack(stack, 0, vaultSlots, false)) {

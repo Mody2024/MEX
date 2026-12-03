@@ -51,13 +51,17 @@ import net.minecraftforge.items.IItemHandler;
  *       the station deposit path. Nothing keeps a second copy.</li>
  *   <li>Per-slot filters accept only the matching registry id; a filtered slot may stay
  *       empty rather than taking a mismatched stack.</li>
- *   <li>Per-slot capacity grows with the pod level, so a slot can hold more than 64.</li>
+ *   <li>Per-slot capacity grows with the pod level (9 at level 0, 36 at level 3).</li>
  *   <li>Protected items can never be inserted by a hopper/pipe, and can never be
  *       shift-clicked out of the vault by mistake.</li>
  *   <li>The vault is dropped exactly once on death (vanilla's {@code dropInventory} hook).</li>
  * </ul>
  */
 public class VaultlingEntity extends TameableEntity {
+    /**
+     * The pod adds nine storage slots per level up to three levels, so the largest vault
+     * (36 slots) is exactly the 4x9 grid the panel shows. Nothing is paged or hidden.
+     */
     private static final int BASE_SLOTS = 9, MAX_SLOTS = 36, BASE_CAPACITY = 9;
     private static final DataParameter<Integer> POD_LEVEL =
         EntityDataManager.createKey(VaultlingEntity.class, DataSerializers.VARINT);
@@ -404,6 +408,111 @@ public class VaultlingEntity extends TameableEntity {
             }
         }
         return moved;
+    }
+
+    /**
+     * Compacts and sorts the vault: identical stacks are merged up to the per-slot capacity,
+     * then contents are ordered by item id, damage and count so a full vault is scannable.
+     *
+     * <p>Filters are honoured. A filtered slot may only receive a stack matching its filter,
+     * and an unfiltered slot accepts anything left. Nothing is ever destroyed for ordering
+     * reasons: if the arrangement cannot be produced, the vault is left exactly as it was.</p>
+     *
+     * @return true if anything actually moved
+     */
+    public boolean sortVault() {
+        NonNullList<ItemStack> items = getInventory();
+        int capacity = Math.max(1, getCapacityPerSlot());
+        List<ItemStack> merged = new ArrayList<>();
+        for (ItemStack stack : items) {
+            if (!stack.isEmpty()) {
+                mergeInto(merged, stack.copy(), capacity);
+            }
+        }
+        merged.sort((a, b) -> {
+            int byId = idOf(a).compareTo(idOf(b));
+            if (byId != 0) {
+                return byId;
+            }
+            int byDamage = Integer.compare(a.getDamage(), b.getDamage());
+            return byDamage != 0 ? byDamage : Integer.compare(b.getCount(), a.getCount());
+        });
+
+        ItemStack[] arranged = new ItemStack[items.size()];
+        boolean[] placed = new boolean[merged.size()];
+        // Pass 1: each filtered slot claims the first matching stack, so filters survive a sort.
+        for (int slot = 0; slot < arranged.length; slot++) {
+            String filter = getFilter(slot);
+            if (filter.isEmpty()) {
+                continue;
+            }
+            for (int i = 0; i < merged.size(); i++) {
+                if (!placed[i] && filter.equals(idOf(merged.get(i)))) {
+                    arranged[slot] = merged.get(i);
+                    placed[i] = true;
+                    break;
+                }
+            }
+        }
+        // Pass 2: everything else in sorted order into the remaining slots.
+        int cursor = 0;
+        for (int i = 0; i < merged.size(); i++) {
+            if (placed[i]) {
+                continue;
+            }
+            while (cursor < arranged.length && arranged[cursor] != null) {
+                cursor++;
+            }
+            if (cursor >= arranged.length) {
+                return false;
+            }
+            arranged[cursor] = merged.get(i);
+        }
+
+        boolean changed = false;
+        for (int slot = 0; slot < arranged.length; slot++) {
+            ItemStack next = arranged[slot] == null ? ItemStack.EMPTY : arranged[slot];
+            ItemStack current = items.get(slot);
+            boolean same = current.getCount() == next.getCount()
+                && ItemStack.areItemsEqual(current, next)
+                && ItemStack.areItemStackTagsEqual(current, next);
+            if (!same) {
+                changed = true;
+            }
+            items.set(slot, next);
+        }
+        if (changed) {
+            onVaultContentsChanged();
+        }
+        return changed;
+    }
+
+    /**
+     * Merges {@code stack} into identical entries of {@code target}.
+     *
+     * <p>A stack is never split: automation can legally put more items in one slot than the
+     * vanilla max-stack-size allows, and splitting those would need more slots than the vault
+     * has. Sorting must never change the total count, so oversized stacks stay whole.</p>
+     */
+    private static void mergeInto(List<ItemStack> target, ItemStack stack, int capacity) {
+        int limit = Math.max(1, Math.min(capacity, stack.getMaxStackSize()));
+        for (ItemStack existing : target) {
+            if (stack.isEmpty()) {
+                return;
+            }
+            if (ItemStack.areItemsEqual(existing, stack)
+                    && ItemStack.areItemStackTagsEqual(existing, stack)) {
+                int room = limit - existing.getCount();
+                if (room > 0) {
+                    int move = Math.min(room, stack.getCount());
+                    existing.grow(move);
+                    stack.shrink(move);
+                }
+            }
+        }
+        if (!stack.isEmpty()) {
+            target.add(stack);
+        }
     }
 
     /** Cheap check: would any slot accept this stack at all? */

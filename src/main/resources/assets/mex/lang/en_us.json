@@ -677,5 +677,7 @@
   "codex.mex.place.astral.body": "Polished diorite and sea lanterns power a machine that should not run. The Astral Engine fires in sweeping beams.",
   "codex.mex.place.masterwork.title": "The Masterwork Vault",
   "codex.mex.place.masterwork.body": "The First Smith's own workshop, plated in blackstone and gold. Everything here is a prototype, and every prototype fights back.",
-  "codex.mex.hint.find_dungeon": "Explore the deep caves: every MEX dungeon is carved underground, between y = 8 and y = 44."
+  "codex.mex.hint.find_dungeon": "Explore the deep caves: every MEX dungeon is carved underground, between y = 8 and y = 44.",
+  "gui.mex.vaultling.sort": "Sort vault",
+  "message.mex.vaultling.sort_no_change": "Vault is already sorted"
 }

@@ -1,50 +1,72 @@
 # Known issues and open items
 
-This file is deliberately blunt. MEX compiles into a valid Forge 1.16.5 JAR and every
-system listed in `docs/FEATURES.md` is implemented, but the following are real gaps.
+This file is deliberately blunt. MEX compiles into a valid Forge 1.16.5 JAR, and every system
+in `docs/FEATURES.md` is implemented, but the following are real gaps. For what was executed
+versus only inspected, see `docs/TESTING.md`; for the repair log of the current pass see
+`docs/AUDIT_2026-12-02.md`.
 
-## Verification gaps
+## Verification gaps (the big ones)
 
-- **See `docs/AUDIT_2026-12-02.md`** for the repair log of this pass: what was broken, the
-  root cause, and what is still open.
-
-- **No manual client play-test has been recorded.** Everything has been verified by
-  compilation, static content checks (`tools/asset_check.py`) and code review. Balance,
-  feel, GUI layout and animation timing are untested by a human in-game.
-- **No dedicated-server smoke test has been run** in a real server process. All gameplay
-  logic is server-authoritative by construction and client code is confined to
-  `client/**`, but an actual two-player test is still outstanding.
-- **No automated gameplay tests.** There is no headless world harness, so entity ticking,
-  machine processing and quest completion are validated by inspection only.
+- **No client play-test has ever been run.** No human has launched the game with this build,
+  opened a GUI, watched an animation, fought a boss or opened a dungeon chest. Model shapes,
+  animation timing, GUI spacing and sound mix are all unverified by eye and ear.
+- **No dedicated-server run.** Gameplay is server-authoritative and client code is confined to
+  `client/**`, but a real server process and a two-player session have not been exercised.
+- **No world-generation soak test.** Dungeon generation is validated in code (full-footprint
+  pre-check, refuses below y = 0) but has never been observed generating in a real world.
+  Whether it generates often enough to be discoverable, how it interacts with caves and
+  structures, and its chunk-generation cost are all unmeasured.
+- **No automated gameplay tests.** The only executable checks are the pure-Java logic checks
+  in `tools/logic_check` (weapon stats, material progression, heat model). Entity ticking,
+  machine processing, loot rolls, quest completion and the Vaultling have no harness.
+- **No save-compatibility test.** New NBT keys are additive and the Vaultling loader accepts
+  old data by inspection, but an existing world from an earlier build has not been loaded.
+- **No mod-compatibility run.** Lootr is the one mod integration this pass cared about (chests
+  go through vanilla's static loot hook); JEI, Curios and others were not installed.
 
 ## Known limitations by system
 
-- **Creature rendering** uses one shared procedural low-poly model with shape/size/colour
-  variations and archetype-specific silhouette details rather than 40 unique baked models or
-  hand-authored textured rigs. Each of the 40 archetypes now receives its own generated 64x64
-  palette/pattern texture, but the textures are procedural rather than hand-painted. The model
-  geometry remains shared cuboid-based art.
-- **Creature animations** now include procedural gait parts for humanoid, brute, tall,
-  quadruped/beast, manta, wraith, blob and maw body families, plus bob/lean/stagger motion.
-  These are lightweight cuboid animations, not skeletal rigs or bespoke animation sets.
-- **Legendary abilities** use vanilla effects and simple radius queries. Chain lightning
-  and quake are functional but visually plain (no custom particle arcs yet).
-- **Boomerang / javelin / throwing knife** return behaviour is handled by the family profile
-  and projectile damage, not a bespoke flight arc renderer.
-- **Dungeons** now generate a central vault with two or three connected side chambers and
-  short corridors, plus a themed chest and spawner. They are single-level structures; multi-floor
-  layouts, an in-world structure map, and manual world-generation validation remain outstanding.
-- **Structure map markers**: the Codex shows discovered places, but there is no in-world
-  explorer's map item showing dungeon markers yet.
-- **Machine upgrades**: five modules exist (speed, heat, precision, efficiency, output),
-  but there is no multi-module slot rack — a machine holds exactly one module.
-- **Vaultling unload-at-home** uses a home position bound on first deploy; automated
-  round-trip scheduling is coarse (no per-chest deposit routing UI yet).
-- **Sounds** are vanilla sound events; MEX ships no custom audio assets.
+- **Creature models** are nine hand-built procedural rigs (humanoid, quad, beast, brute,
+  wraith, blob, maw, manta, tall), animated per family. They are genuinely distinct skeletons
+  with jointed heads/jaws/limbs/wings/tails, but they are still low-poly box art built in code
+  rather than forty sculpted, textured models with bespoke animation sets. Several archetypes
+  share a family rig and differ by palette, skin and signature parts.
+- **Entity skins** are 41 procedurally generated 64×64 sheets (plus a fallback). They are
+  distinct per archetype and hand-designed per detail style, but they are generated art, not
+  hand-painted textures.
+- **Animation** covers gait, head tracking, jaw opening, attack swings, hurt recoil, hover and
+  a death collapse. There are no per-boss attack animations, no ragdolls and no non-uniform
+  "special move" timelines.
+- **Dungeons** are now three-stage (antechamber → great hall with two wings → boss arena) with
+  carved doorways, arches, pillars, lighting and tiered chests, all at one Y level. Multi-floor
+  layouts, vertical shafts, locked gates, and a structure-map item do not exist.
+- **Vaultling**: storage, filters, protected items, capacity upgrades, Deposit Now / Collect
+  Now, a capability for automation and a two-pane management UI exist. Missing: per-chest
+  deposit routing (the station pushes into every linked inventory in link order), a real
+  search box (the slot filter is set from the hovered slot, not typed), and sorting buttons.
+  The `Page`/`getPage` plumbing in the container is present but the screen does not expose
+  paging controls yet, so a 36-slot vault shows its first 36 slots only.
+- **Machine upgrades**: five modules exist (speed, heat, precision, efficiency, output) but a
+  machine holds exactly one, with no multi-module rack.
+- **Balance is unmeasured.** Weapon damage/speed curves, boss health (220–420) and damage
+  (13–20), spawn weights and loot weights are design values. The weapon curve was repaired
+  this pass (heavier families no longer out-swing lighter ones), but nothing was play-tested.
+- **Legendary abilities** use vanilla effects and radius queries. Chain lightning and quake are
+  functional but visually plain; there is no custom particle arc or beam renderer.
+- **Boomerang / javelin / throwing knife** return behaviour is a family profile plus projectile
+  damage, not a bespoke flight-arc renderer.
+- **Sounds** are now six MEX-owned, synthesised events for the Vaultling and station. Creatures
+  still borrow vanilla family sounds (skeleton/wolf/ravager/phantom and so on) rather than
+  having their own audio.
+- **The Codex** has entries for materials, weapons, creatures, bosses, machines, companions,
+  quests and eleven dungeon places. Dungeon entries unlock from standing inside a themed
+  chamber; there is no structure locator, so discovery depends on the player finding one.
+- **No in-world map markers** for dungeons or altar ruins.
 
-## Balance notes
+## Deliberately not fixed this pass
 
-- Boss difficulty numbers (health 220–420, damage 13–20) are initial values and expect
-  tuning after real fights.
-- Spawn weights were chosen to keep vanilla spawn balance intact; they may need adjustment
-  once measured in a populated world.
+- **A `MEX-jar` artifact and a content digest are published, but the artifact itself cannot be
+  downloaded inside the build sandbox** (the blob endpoint returns EOF). Verification therefore
+  goes through the run annotation and `SHA256SUMS.txt`, which are uploaded as `MEX-checksum`.
+- **Byte-identical JARs are impossible** with ForgeGradle reobfuscation; the content digest is
+  the contract and is stable across rebuilds of the same commit.
