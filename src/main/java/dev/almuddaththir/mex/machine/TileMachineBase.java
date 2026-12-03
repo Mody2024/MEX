@@ -426,7 +426,7 @@ public abstract class TileMachineBase extends TileEntity
         compound.putInt("Fuel", fuel);
         compound.putInt("MaxFuel", maxFuel);
         compound.putString("Upgrade", upgradeId);
-        heat.write(compound);
+        saveHeat(compound);
         return compound;
     }
 
@@ -444,7 +444,7 @@ public abstract class TileMachineBase extends TileEntity
         fuel = compound.getInt("Fuel");
         maxFuel = compound.getInt("MaxFuel");
         upgradeId = compound.getString("Upgrade");
-        heat.read(compound);
+        loadHeat(compound);
     }
 
     @Override
@@ -489,5 +489,22 @@ public abstract class TileMachineBase extends TileEntity
     protected BlockState machineState() {
         return world == null ? Blocks.AIR.getDefaultState()
             : world.getBlockState(pos);
+    }
+
+    /**
+     * Heat persistence lives here rather than in {@link MachineHeat} so the heat model stays
+     * free of Minecraft classes and can be exercised by the standalone logic checks.
+     */
+    private void saveHeat(CompoundNBT compound) {
+        compound.putInt("Heat", heat.getHeat());
+        compound.putInt("MaxHeat", heat.getMaxHeat());
+    }
+
+    private void loadHeat(CompoundNBT compound) {
+        heat.setMaxHeat(Math.max(1, compound.getInt("MaxHeat")));
+        heat.addHeat(compound.getInt("Heat") - heat.getHeat());
+        if (heat.getHeat() < 0) {
+            heat.addHeat(-heat.getHeat());
+        }
     }
 }

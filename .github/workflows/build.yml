@@ -26,6 +26,18 @@ jobs:
       - uses: gradle/wrapper-validation-action@v2
       - name: Validate assets
         run: python3 tools/asset_check.py
+      - name: Run gameplay logic checks
+        shell: bash
+        run: |
+          # Pure-Java checks: real production sources, no Minecraft runtime needed.
+          mkdir -p build/logic-check
+          javac -d build/logic-check \
+            src/main/java/dev/almuddaththir/mex/material/MexMaterial.java \
+            src/main/java/dev/almuddaththir/mex/weapon/WeaponFamily.java \
+            src/main/java/dev/almuddaththir/mex/weapon/WeaponStats.java \
+            src/main/java/dev/almuddaththir/mex/machine/MachineHeat.java \
+            tools/logic_check/dev/almuddaththir/mex/logic/LogicChecks.java
+          java -cp build/logic-check dev.almuddaththir.mex.logic.LogicChecks
       - name: Build
         id: build
         shell: bash
