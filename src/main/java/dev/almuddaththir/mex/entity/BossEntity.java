@@ -207,6 +207,10 @@ public class BossEntity extends MexCreatureEntity {
         if (archetype == null) {
             return;
         }
+        if (!isAlive() || this.getHealth() <= 0.0F) {
+            // A boss killed during its own wind-up must not land its ability from the grave.
+            return;
+        }
         LivingEntity target = this.getAttackTarget();
         if (target == null) {
             return;
