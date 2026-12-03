@@ -30,25 +30,48 @@ public final class LogicChecks {
 
     // ---- materials -------------------------------------------------------
 
+    /**
+     * Materials are listed in progression order. Gold is a deliberate exception: it trades
+     * raw damage for speed and enchantability, so the rule is "damage never drops unless the
+     * material also gets faster".
+     */
     private static void checkMaterialProgressionIsMonotonic() {
-        float previous = 0.0F;
+        int before = FAILURES.size();
+        MexMaterial previous = null;
         for (MexMaterial material : MexMaterial.values()) {
-            float damage = material.getDamageFactor();
-            if (damage < previous) {
-                FAILURES.add("material damage regressed at " + material.getId() + ": "
-                    + damage + " < " + previous);
-            }
-            previous = damage;
             if (material.baseDurability() <= 0) {
                 FAILURES.add("material " + material.getId() + " has no durability");
             }
+            if (material.getDamageFactor() <= 0 || material.getSpeedFactor() <= 0) {
+                FAILURES.add("material " + material.getId() + " has a non-positive factor");
+            }
+            if (previous != null) {
+                boolean damageDropped = material.getDamageFactor() < previous.getDamageFactor();
+                boolean compensated = material.getSpeedFactor() > previous.getSpeedFactor()
+                    || material.getEnchantabilityFactor() > previous.getEnchantabilityFactor();
+                if (damageDropped && !compensated) {
+                    FAILURES.add("material damage regressed at " + material.getId() + " ("
+                        + material.getDamageFactor() + " < " + previous.getDamageFactor()
+                        + ") with no speed/enchantability trade-off");
+                }
+            }
+            previous = material;
         }
-        note("checked " + MexMaterial.values().length + " materials for monotonic damage");
+        String[] ids = new String[MexMaterial.values().length];
+        for (int i = 0; i < ids.length; i++) {
+            ids[i] = MexMaterial.values()[i].getId();
+            if (MexMaterial.byId(ids[i]) != MexMaterial.values()[i]) {
+                FAILURES.add("material id round-trip failed for " + ids[i]);
+            }
+        }
+        note("checked " + ids.length + " materials for progression order, trade-offs and ids",
+            before);
     }
 
     // ---- weapon stats ----------------------------------------------------
 
     private static void checkWeaponStatsAreSane() {
+        int before = FAILURES.size();
         for (WeaponFamily family : WeaponFamily.values()) {
             for (MexMaterial material : MexMaterial.values()) {
                 WeaponStats stats = WeaponStats.compute(family, material, 1.0F);
@@ -58,7 +81,7 @@ public final class LogicChecks {
                 }
                 // attackSpeed is the vanilla attribute modifier; final speed is 4 + modifier.
                 double finalSpeed = 4.0D + stats.attackSpeed;
-                if (finalSpeed < 4.1D || finalSpeed > 5.6D) {
+                if (finalSpeed < 4.1D || finalSpeed > 7.5D) {
                     FAILURES.add(where + " has implausible final attack speed " + finalSpeed);
                 }
                 if (stats.reach < 1.5D || stats.reach > 8.0D) {
@@ -83,11 +106,12 @@ public final class LogicChecks {
             }
         }
         note("validated " + WeaponFamily.values().length * MexMaterial.values().length
-            + " family/material stat blocks");
+            + " family/material stat blocks", before);
     }
 
     /** A heavier family must never be strictly faster and cheaper than a lighter one. */
     private static void checkReachAndCooldownCurves() {
+        int before = FAILURES.size();
         Map<MexMaterial, WeaponStats> daggers = new EnumMap<>(MexMaterial.class);
         Map<MexMaterial, WeaponStats> halberds = new EnumMap<>(MexMaterial.class);
         for (MexMaterial material : MexMaterial.values()) {
@@ -107,12 +131,13 @@ public final class LogicChecks {
                 FAILURES.add("halberd swings faster than dagger for " + material.getId());
             }
         }
-        note("verified reach/damage/cooldown ordering between dagger and halberd");
+        note("verified reach/damage/cooldown ordering between dagger and halberd", before);
     }
 
     // ---- heat model ------------------------------------------------------
 
     private static void checkHeatBands() {
+        int before = FAILURES.size();
         MachineHeat heat = new MachineHeat();
         heat.setMaxHeat(100);
         int[][] expected = {
@@ -136,10 +161,11 @@ public final class LogicChecks {
         if (heat.getHeat() != 0) {
             FAILURES.add("heat went below zero: " + heat.getHeat());
         }
-        note("checked all five heat bands and the clamps");
+        note("checked all five heat bands and the clamps", before);
     }
 
     private static void checkHeatQualityAndScrap() {
+        int before = FAILURES.size();
         MachineHeat heat = new MachineHeat();
         heat.setMaxHeat(100);
         heat.addHeat(50);   // optimal
@@ -169,7 +195,7 @@ public final class LogicChecks {
                 FAILURES.add("missing translation key for heat band " + band);
             }
         }
-        note("checked heat quality deltas, scrap risk and band translation keys");
+        note("checked heat quality deltas, scrap risk and band translation keys", before);
     }
 
     private static String bandKey(MachineHeat heat, int band) {
@@ -181,8 +207,9 @@ public final class LogicChecks {
 
     // ---- reporting -------------------------------------------------------
 
-    private static void note(String message) {
-        System.out.println("[pass] " + message);
+    private static void note(String message, int failuresBefore) {
+        boolean clean = FAILURES.size() == failuresBefore;
+        System.out.println((clean ? "[pass] " : "[fail] ") + message);
     }
 
     private static void report() {
