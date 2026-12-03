@@ -214,7 +214,9 @@ public final class LogicChecks {
     }
 
     private static String bandKey(MachineHeat heat, int band) {
-        int target = band * 200 + 100;
+        // One representative heat value per band on the 0..1000 test scale.
+        int[] targets = {100, 300, 500, 850, 960};
+        int target = targets[Math.max(0, Math.min(targets.length - 1, band))];
         heat.addHeat(target - heat.getHeat());
         String key = heat.bandTranslationKey();
         return heat.band() == band ? key : null;
