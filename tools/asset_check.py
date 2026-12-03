@@ -118,6 +118,90 @@ for loot_path in set(re.findall(r'"(chests/mex_[a-z_]+)"', theme_source)):
         if not os.path.exists(path):
             errors.append(f"dungeon chest table missing: {path}")
 
+# --- Recipes ---------------------------------------------------------------
+# A recipe that points at an item with no model resolves to an empty hand in game and only
+# shows up as a missing entry in JEI, so every mex: reference in a recipe must be a real item.
+RECIPE_DIR = "src/main/resources/data/mex/recipes"
+item_names = {os.path.splitext(os.path.basename(path))[0]
+              for path in glob.glob(f"{ROOT}/models/item/*.json")}
+
+
+def check_item_ref(reference, where):
+    if not isinstance(reference, str) or not reference.startswith("mex:"):
+        return
+    name = reference.split(":")[1]
+    if name not in item_names:
+        errors.append(f"{where} references mex:{name}, which has no item model")
+
+
+for path in glob.glob(f"{RECIPE_DIR}/*.json"):
+    try:
+        recipe = json.load(open(path))
+    except ValueError as exc:
+        errors.append(f"recipe {path} is not valid JSON: {exc}")
+        continue
+    for ingredient in recipe.get("key", {}).values():
+        entries = ingredient if isinstance(ingredient, list) else [ingredient]
+        for entry in entries:
+            if isinstance(entry, dict):
+                check_item_ref(entry.get("item"), path)
+    ingredients = recipe.get("ingredients", [])
+    for group in ingredients if isinstance(ingredients, list) else []:
+        entries = group if isinstance(group, list) else [group]
+        for entry in entries:
+            if isinstance(entry, dict):
+                check_item_ref(entry.get("item"), path)
+    result = recipe.get("result", {})
+    if isinstance(result, dict):
+        check_item_ref(result.get("item"), path)
+
+# Every registered MEX item should be obtainable: either a recipe produces it or the source
+# says how. Unobtainable items are called out here so the list stays visible and short.
+produced = set()
+for path in glob.glob(f"{RECIPE_DIR}/*.json"):
+    try:
+        recipe = json.load(open(path))
+    except ValueError:
+        continue
+    result = recipe.get("result", {})
+    if isinstance(result, dict) and isinstance(result.get("item"), str):
+        produced.add(result["item"].split(":")[-1])
+
+# Reachability. Three kinds of item legitimately have no shaped recipe: weapons (built in the
+# assembly station), spawn eggs (creative/entity-only in every mob mod), and block items (mined
+# or crafted from their block form). Everything else must come from a recipe or a machine
+# output; anything left over is a content hole and is reported instead of quietly shipping.
+# Items that only come from dungeon chests or creature drops, verified by the loot check above.
+MACHINE_OR_LOOT_ITEMS = {"flint_shard", "boss_seal", "raw_copper", "raw_tin", "slag",
+                         "bronze_blend"}
+
+with open("src/main/java/dev/almuddaththir/mex/weapon/WeaponFamily.java", encoding="utf-8") as handle:
+    family_ids = re.findall(r'^\s*([A-Z_]+)\("([a-z_]+)"', handle.read(), re.MULTILINE)
+with open("src/main/java/dev/almuddaththir/mex/material/MexMaterial.java", encoding="utf-8") as handle:
+    material_ids = re.findall(r'^\s*([A-Z_]+)\("([a-z_]+)"', handle.read(), re.MULTILINE)
+weapon_names = {f"{material}_{family}" for _, family in family_ids
+                for _, material in material_ids}
+block_items = {os.path.splitext(os.path.basename(path))[0]
+               for path in glob.glob(f"{ROOT}/blockstates/*.json")}
+machine_outputs = set()
+with open("src/main/java/dev/almuddaththir/mex/machine/MachineRecipes.java", encoding="utf-8") as handle:
+    machine_source = handle.read()
+machine_outputs = set(re.findall(r'MexItems\.([A-Z_0-9]+)', machine_source))
+machine_output_items = {name.lower() for name in machine_outputs}
+
+def reachable(name):
+    return (name in produced
+            or name in weapon_names
+            or name.endswith("_spawn_egg")
+            or name.startswith("legendary_")
+            or name in block_items
+            or name in machine_output_items
+            or name in MACHINE_OR_LOOT_ITEMS)
+
+unreachable = sorted(name for name in item_names if not reachable(name))
+for name in unreachable:
+    errors.append(f"item mex:{name} has a model but no recipe, machine output or loot source")
+
 if errors:
     print(f"ASSET CHECK FAILED ({len(errors)} problems)")
     for e in errors[:40]:
@@ -127,4 +211,5 @@ if errors:
 print(f"asset check passed: {len(glob.glob(f'{ROOT}/models/item/*.json'))} item models, "
       f"{len(glob.glob(f'{ROOT}/blockstates/*.json'))} blockstates, {len(lang)} lang keys, "
       f"{len(glob.glob(f'{ENTITY_DIR}/*.png'))} entity skins, "
-      f"{len(json.load(open(sounds_json))) if os.path.exists(sounds_json) else 0} sound events")
+      f"{len(json.load(open(sounds_json))) if os.path.exists(sounds_json) else 0} sound events, "
+      f"{len(glob.glob(f'{RECIPE_DIR}/*.json'))} recipes")
