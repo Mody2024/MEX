@@ -38,6 +38,7 @@ jobs:
               src/main/java/dev/almuddaththir/mex/material/MexMaterial.java \
               src/main/java/dev/almuddaththir/mex/weapon/WeaponFamily.java \
               src/main/java/dev/almuddaththir/mex/weapon/WeaponStats.java \
+              src/main/java/dev/almuddaththir/mex/weapon/CombatMath.java \
               src/main/java/dev/almuddaththir/mex/machine/MachineHeat.java \
               tools/logic_check/dev/almuddaththir/mex/logic/LogicChecks.java \
             && java -cp build/logic-check dev.almuddaththir.mex.logic.LogicChecks

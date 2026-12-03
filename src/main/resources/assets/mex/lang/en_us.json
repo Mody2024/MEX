@@ -687,5 +687,15 @@
   "item.mex.rig_cable_upgrade": "Rig Cable Upgrade",
   "message.mex.traverse_rig.range_installed": "Cable reach upgraded",
   "message.mex.traverse_rig.cable_installed": "Zipline cable fitted",
-  "message.mex.traverse_rig.upgrade_maxed": "That upgrade is already at maximum"
+  "message.mex.traverse_rig.upgrade_maxed": "That upgrade is already at maximum",
+  "enchantment.mex.piercing": "Piercing",
+  "enchantment.mex.piercing.desc": "Thrusts ignore 6% of the target's armour per level, on top of the weapon's own penetration.",
+  "enchantment.mex.momentum": "Momentum",
+  "enchantment.mex.momentum.desc": "A strike thrown while moving hits harder; a fully charged running strike hits hardest.",
+  "enchantment.mex.tidal": "Tidal",
+  "enchantment.mex.tidal.desc": "Adds damage while you stand in water, half of it in rain.",
+  "enchantment.mex.counter": "Counter",
+  "enchantment.mex.counter.desc": "Striking within three seconds of taking damage adds damage, most at full charge.",
+  "enchantment.mex.skydive": "Skydive",
+  "enchantment.mex.skydive.desc": "An elytra dive becomes a thrust: more multiplier and flat damage per level."
 }

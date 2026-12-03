@@ -3,6 +3,7 @@ package dev.almuddaththir.mex.logic;
 import dev.almuddaththir.mex.machine.MachineHeat;
 import dev.almuddaththir.mex.material.MexMaterial;
 import dev.almuddaththir.mex.weapon.WeaponFamily;
+import dev.almuddaththir.mex.weapon.CombatMath;
 import dev.almuddaththir.mex.weapon.WeaponStats;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -23,9 +24,119 @@ public final class LogicChecks {
         checkMaterialProgressionIsMonotonic();
         checkWeaponStatsAreSane();
         checkReachAndCooldownCurves();
+        checkEnchantmentDamage();
+        checkMomentumAndSituationalBonuses();
+        checkElytraDive();
+        checkSprintAndReachCaps();
+        checkCooldowns();
         checkHeatBands();
         checkHeatQualityAndScrap();
         report();
+    }
+
+    // ---- combat maths (enchantments, momentum, elytra) -------------------
+
+    /**
+     * Vanilla enchantment values, checked against the real {@code CombatMath} rather than
+     * restating them: if a later edit drops Sharpness or applies both Smite and Bane to the
+     * same target, these assertions fail.
+     */
+    private static void checkEnchantmentDamage() {
+        int before = FAILURES.size();
+        expect("no enchantments gives no bonus",
+            CombatMath.enchantmentDamageBonus(0, 0, 0, true, true) == 0.0F);
+        expect("sharpness I gives +1.0", near(CombatMath.enchantmentDamageBonus(1, 0, 0, false, false), 1.0F));
+        expect("sharpness V gives +3.0", near(CombatMath.enchantmentDamageBonus(5, 0, 0, false, false), 3.0F));
+        expect("smite V gives +12.5 on undead",
+            near(CombatMath.enchantmentDamageBonus(0, 5, 0, true, false), 12.5F));
+        expect("smite V gives nothing on a plain mob",
+            near(CombatMath.enchantmentDamageBonus(0, 5, 0, false, false), 0.0F));
+        expect("bane V gives +12.5 on arthropods",
+            near(CombatMath.enchantmentDamageBonus(0, 0, 5, false, true), 12.5F));
+        expect("bane V gives nothing on undead",
+            near(CombatMath.enchantmentDamageBonus(0, 0, 5, true, false), 0.0F));
+        expect("sharpness + smite both apply when both are present (the anvil prevents this)",
+            near(CombatMath.enchantmentDamageBonus(3, 4, 0, true, false), 2.0F + 10.0F));
+        expect("fire aspect II burns for 8 seconds", CombatMath.fireAspectSeconds(2) == 8);
+        expect("fire aspect 0 does not burn", CombatMath.fireAspectSeconds(0) == 0);
+        expect("knockback II pushes for 1.0", near(CombatMath.knockbackFromLevel(2), 1.0F));
+        note("enchantment damage, fire aspect and knockback values", before);
+    }
+
+    private static void checkMomentumAndSituationalBonuses() {
+        int before = FAILURES.size();
+        expect("momentum does nothing at rest",
+            CombatMath.momentumBonus(0.0D, 3, 1.0F) == 0.0D);
+        expect("momentum scales with speed",
+            CombatMath.momentumBonus(0.30D, 2, 1.0F) > CombatMath.momentumBonus(0.10D, 2, 1.0F));
+        expect("momentum pays more at full charge",
+            CombatMath.momentumBonus(0.30D, 2, 1.0F) > CombatMath.momentumBonus(0.30D, 2, 0.2F));
+        expect("momentum II at full speed is under +2 damage",
+            CombatMath.momentumBonus(0.30D, 2, 1.0F) < 2.0D);
+        expect("counter pays nothing without a fresh wound",
+            CombatMath.counterBonus(Integer.MAX_VALUE, 2, 1.0F) == 0.0D);
+        expect("counter decays with the age of the wound",
+            CombatMath.counterBonus(5, 2, 1.0F) > CombatMath.counterBonus(40, 2, 1.0F));
+        expect("counter expires after three seconds",
+            CombatMath.counterBonus(61, 2, 1.0F) == 0.0D);
+        expect("tidal is strongest in water, half in rain, nothing dry",
+            CombatMath.tidalBonus(3, true, false) > CombatMath.tidalBonus(3, false, true)
+                && CombatMath.tidalBonus(3, false, true) > 0.0D
+                && CombatMath.tidalBonus(3, false, false) == 0.0D);
+        note("momentum, counter and tidal bonuses", before);
+    }
+
+    private static void checkElytraDive() {
+        int before = FAILURES.size();
+        expect("elytra hovering is not a dive",
+            !CombatMath.isElytraWorthBonus(0.05D, 0.0D) && CombatMath.elytraMultiplier(0.05D, 0.0D, 3, 1.0F) == 1.0D);
+        expect("elytra dive counts", CombatMath.isElytraWorthBonus(0.45D, 0.5D));
+        expect("elytra multiplier is capped at 1.9",
+            CombatMath.elytraMultiplier(3.0D, 3.0D, 3, 1.0F) <= 1.9D);
+        expect("elytra flat bonus is capped at 7",
+            CombatMath.elytraFlatBonus(3.0D, 3.0D, 3, 1.0F) <= CombatMath.ELYTRA_MAX_BONUS);
+        expect("skydive levels add value",
+            CombatMath.elytraMultiplier(0.8D, 0.6D, 3, 1.0F) > CombatMath.elytraMultiplier(0.8D, 0.6D, 0, 1.0F));
+        expect("a steeper dive hits harder than a shallow one",
+            CombatMath.elytraFlatBonus(0.9D, 1.1D, 1, 1.0F) > CombatMath.elytraFlatBonus(0.9D, 0.1D, 1, 1.0F));
+        expect("elytra cooldown is longer than a normal cooldown",
+            CombatMath.ELYTRA_COOLDOWN_TICKS >= 20);
+        note("elytra dive multipliers, caps and cooldown", before);
+    }
+
+    private static void checkSprintAndReachCaps() {
+        int before = FAILURES.size();
+        expect("sprint bonus is capped", CombatMath.sprintBonus(5.0D) <= 0.42D * 11.0D + 0.0001D);
+        expect("reach never exceeds 6.5", CombatMath.reachFor(4.0D, 1.0F) <= 6.5D);
+        expect("reach grows with charge",
+            CombatMath.reachFor(3.0D, 1.0F) > CombatMath.reachFor(3.0D, 0.0F));
+        expect("charge factor rises monotonically",
+            CombatMath.chargeFactor(0.2F) < CombatMath.chargeFactor(0.6F)
+                && CombatMath.chargeFactor(0.6F) < CombatMath.chargeFactor(1.0F));
+        expect("charge ticks map to 0..1",
+            CombatMath.chargeFromTicks(0) == 0.0F && CombatMath.chargeFromTicks(100) == 1.0F);
+        expect("armour penetration stays under 85%",
+            CombatMath.armorPenetration(0.9D, 10) <= 0.85D);
+        expect("piercing levels add penetration",
+            CombatMath.armorPenetration(0.2D, 3) > CombatMath.armorPenetration(0.2D, 0));
+        note("sprint, reach, charge and penetration caps", before);
+    }
+
+    private static void checkCooldowns() {
+        int before = FAILURES.size();
+        for (WeaponFamily family : WeaponFamily.values()) {
+            for (MexMaterial material : MexMaterial.values()) {
+                int ticks = CombatMath.cooldownTicks(family.getCooldownTicks(),
+                    material.getSpeedFactor());
+                if (ticks < 4 || ticks > 60) {
+                    FAILURES.add("cooldown out of range for " + family.getId() + "/"
+                        + material.getId() + ": " + ticks);
+                }
+            }
+        }
+        expect("a tap cooldown is short but never free",
+            CombatMath.hitCooldownFor(30) >= 4 && CombatMath.hitCooldownFor(30) <= 20);
+        note("cooldown ranges for all families and materials", before);
     }
 
     // ---- materials -------------------------------------------------------

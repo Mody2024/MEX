@@ -30,7 +30,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvents;
 import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.MathHelper;
+import dev.almuddaththir.mex.weapon.CombatMath;
 import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.StringTextComponent;
@@ -52,8 +52,6 @@ import net.minecraft.world.World;
 public class MexMeleeWeaponItem extends SwordItem {
     private static final UUID REACH_MODIFIER_UUID =
         UUID.fromString("a4f3f1b0-6a1c-4f2e-9a6d-1e0b0f0d7c11");
-    private static final int MIN_CHARGE_TICKS = 5;
-    private static final int MAX_CHARGE_TICKS = 22;
 
     private final WeaponFamily family;
     private final WeaponStats baseStats;
@@ -131,12 +129,11 @@ public class MexMeleeWeaponItem extends SwordItem {
         if (player.getCooldownTracker().hasCooldown(this)) {
             return;
         }
-        int charged = Math.min(MAX_CHARGE_TICKS, getUseDuration(stack) - timeLeft);
-        if (charged < MIN_CHARGE_TICKS) {
+        int charged = Math.min(CombatMath.MAX_CHARGE_TICKS, getUseDuration(stack) - timeLeft);
+        if (charged < CombatMath.MIN_CHARGE_TICKS) {
             return;
         }
-        float charge = MathHelper.clamp((charged - MIN_CHARGE_TICKS)
-            / (float) (MAX_CHARGE_TICKS - MIN_CHARGE_TICKS), 0.0F, 1.0F);
+        float charge = CombatMath.chargeFromTicks(charged);
         StrikeOutcome outcome = performStrike(player, world, stack, charge, false);
         player.getCooldownTracker().setCooldown(this, outcome.cooldown);
         if (outcome.damagedItem) {
@@ -147,98 +144,241 @@ public class MexMeleeWeaponItem extends SwordItem {
     /**
      * Resolves a full strike on the logical server.
      *
+     * <p>This is the single place MEX melee damage is decided. MEX cancels the vanilla hit so
+     * it can apply armour penetration and family behaviour, which means <em>every</em> vanilla
+     * combat enchantment has to be applied here explicitly. The arithmetic lives in
+     * {@link CombatMath}, which CI executes, so an enchantment cannot quietly become a no-op
+     * again.</p>
+     *
      * @param charge 0..1 charged power from the use animation
      * @param swingAttack true when this comes from a vanilla melee swing
      */
     public StrikeOutcome performStrike(PlayerEntity player, World world, ItemStack stack,
                                        float charge, boolean swingAttack) {
         WeaponStats stats = getStats(stack);
-        float swingMomentum = 1.0F;
-        if (player.isSprinting()) {
-            swingMomentum += 0.22F;
-            player.addExhaustion(0.10F);
-        }
-        if (!player.isOnGround() && player.getMotion().y < -0.08D) {
-            swingMomentum += 0.10F; // falling strike
-        }
         if (swingAttack) {
             charge = Math.max(charge, 0.35F);
         }
-
-        float cooldownScalar = player.getCooledAttackStrength(0.5F);
-        if (cooldownScalar < 0.55F) {
-            return new StrikeOutcome(false, Math.max(4, stats.cooldownTicks / 2), false);
+        if (player.getCooledAttackStrength(0.5F) < 0.55F) {
+            // Swinging before the weapon recovers is a weak tap, never a free extra hit.
+            return new StrikeOutcome(false, CombatMath.hitCooldownFor(stats.cooldownTicks), false);
         }
 
-        double reach = stats.reach + (charge * 0.55D);
-        float arcCos = (float) Math.cos(Math.toRadians(28.0D + family.getKnockback() * 18.0D));
+        double horizontalSpeed = Math.sqrt(player.getMotion().x * player.getMotion().x
+            + player.getMotion().z * player.getMotion().z);
+        boolean elytraFlight = player.isElytraFlying();
+        StrikeContext context = new StrikeContext(
+            stack, player, charge,
+            player.isInWater(),
+            !player.isInWater() && player.isWet(),
+            player.isSprinting(),
+            !player.isOnGround() && player.getMotion().y < -0.08D,
+            elytraFlight,
+            horizontalSpeed,
+            elytraFlight ? Math.max(0.0D, -player.getMotion().y) : 0.0D);
+
+        double reach = CombatMath.reachFor(stats.reach, charge);
+        float arcCos = (float) Math.cos(Math.toRadians(
+            CombatMath.arcDegrees(family.getKnockback())));
         List<LivingEntity> targets = WeaponUtil.collectTargetsInCone(player, reach, arcCos);
+
         boolean hitAny = false;
+        boolean elytraHit = false;
+        LivingEntity firstHit = null;
         for (LivingEntity target : targets) {
-            applyStrikeToTarget(player, target, stats, charge, swingMomentum);
-            hitAny = true;
+            StrikeResult result = applyStrikeToTarget(player, target, stats, context);
+            if (result.hit) {
+                hitAny = true;
+                elytraHit |= result.elytra;
+                if (firstHit == null) {
+                    firstHit = target;
+                }
+            }
         }
 
-        float baseDamage = (float) stats.attackDamage * (0.72F + 0.48F * charge) * swingMomentum;
-        float damage = baseDamage * (hitAny ? 1.0F : 0.0F);
-        double exhaustion = stats.exhaustion * (0.55D + 0.45D * charge) + (hitAny ? 0.0D : 0.05D);
+        double exhaustion = stats.exhaustion * (0.55D + 0.45D * charge)
+            + (hitAny ? 0.0D : 0.05D)
+            + (context.sprinting ? 0.10D : 0.0D)
+            + (context.elytra ? 0.25D : 0.0D);
         player.addExhaustion((float) exhaustion);
 
         int lungeLevel = EnchantmentHelper.getEnchantmentLevel(MexEnchantments.LUNGE.get(), stack);
         if (lungeLevel > 0 && (hitAny || family.isPolearm())) {
             applyLunge(player, lungeLevel, charge, hitAny);
-        } else if (hitAny && family.isPolearm()) {
+        } else if (hitAny && family.isPolearm() && !elytraFlight) {
+            // A spear always nudges you along its own thrust; the lunge enchantment is the
+            // *upgraded* version of that, not the requirement for it.
             applySmallDash(player, 0.12D + 0.08D * charge);
         }
 
         if (hitAny) {
             world.playSound(null, player.getPosition(), SoundEvents.ENTITY_PLAYER_ATTACK_STRONG,
                 SoundCategory.PLAYERS, 0.9F, family.isPolearm() ? 0.85F : 1.0F);
+            if (context.elytra) {
+                world.playSound(null, player.getPosition(),
+                    SoundEvents.ITEM_TRIDENT_RIPTIDE_3, SoundCategory.PLAYERS, 0.8F, 1.2F);
+            }
+            if (player instanceof net.minecraft.entity.player.ServerPlayerEntity && firstHit != null) {
+                ((net.minecraft.entity.player.ServerPlayerEntity) player).onCriticalHit(firstHit);
+            }
         } else {
             world.playSound(null, player.getPosition(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP,
                 SoundCategory.PLAYERS, 0.45F, 1.3F);
         }
-        return new StrikeOutcome(hitAny, stats.cooldownTicks, hitAny);
+
+        // The vanilla cooldown tracker also has to know, or the client's attack indicator
+        // lies about when the next swing is ready.
+        player.resetCooldown();
+        int cooldown = stats.cooldownTicks;
+        if (elytraHit) {
+            cooldown = Math.max(cooldown, CombatMath.ELYTRA_COOLDOWN_TICKS);
+        }
+        return new StrikeOutcome(hitAny, cooldown, hitAny);
     }
 
-    private void applyStrikeToTarget(PlayerEntity player, LivingEntity target, WeaponStats stats,
-                                     float charge, float momentum) {
+    /**
+     * Per-strike state that every target shares: enchantment levels, movement context and the
+     * player's position at the moment of the hit.
+     */
+    private static final class StrikeContext {
+        final ItemStack stack;
+        final PlayerEntity player;
+        final float charge;
+        final boolean inWater;
+        final boolean inRain;
+        final boolean sprinting;
+        final boolean falling;
+        final boolean elytra;
+        final double horizontalSpeed;
+        final double diveRate;
+        final int sharpness;
+        final int smite;
+        final int bane;
+        final int fireAspect;
+        final int knockbackLevel;
+        final int piercing;
+        final int momentum;
+        final int tidal;
+        final int counter;
+        final int skydive;
+        final int ticksSinceHurt;
+
+        StrikeContext(ItemStack stack, PlayerEntity player, float charge, boolean inWater,
+                      boolean inRain, boolean sprinting, boolean falling, boolean elytra,
+                      double horizontalSpeed, double diveRate) {
+            this.stack = stack;
+            this.player = player;
+            this.charge = charge;
+            this.inWater = inWater;
+            this.inRain = inRain;
+            this.sprinting = sprinting;
+            this.falling = falling;
+            this.elytra = elytra;
+            this.horizontalSpeed = horizontalSpeed;
+            this.diveRate = diveRate;
+            this.sharpness = level(stack, net.minecraft.enchantment.Enchantments.SHARPNESS);
+            this.smite = level(stack, net.minecraft.enchantment.Enchantments.SMITE);
+            this.bane = level(stack, net.minecraft.enchantment.Enchantments.BANE_OF_ARTHROPODS);
+            this.fireAspect = level(stack, net.minecraft.enchantment.Enchantments.FIRE_ASPECT);
+            this.knockbackLevel = level(stack, net.minecraft.enchantment.Enchantments.KNOCKBACK);
+            this.piercing = level(stack, MexEnchantments.PIERCING.get());
+            this.momentum = level(stack, MexEnchantments.MOMENTUM.get());
+            this.tidal = level(stack, MexEnchantments.TIDAL.get());
+            this.counter = level(stack, MexEnchantments.COUNTER.get());
+            this.skydive = level(stack, MexEnchantments.SKYDIVE.get());
+            this.ticksSinceHurt = dev.almuddaththir.mex.util.HurtTracker.ageTicks(player,
+                player.world.getGameTime());
+        }
+
+        private static int level(ItemStack stack, net.minecraft.enchantment.Enchantment enchantment) {
+            return enchantment == null ? 0 : EnchantmentHelper.getEnchantmentLevel(enchantment, stack);
+        }
+    }
+
+    /** Outcome of one target's hit, including whether the elytra dive bonus applied. */
+    private static final class StrikeResult {
+        final boolean hit;
+        final boolean elytra;
+
+        StrikeResult(boolean hit, boolean elytra) {
+            this.hit = hit;
+            this.elytra = elytra;
+        }
+    }
+
+    private StrikeResult applyStrikeToTarget(PlayerEntity player, LivingEntity target,
+                                             WeaponStats stats, StrikeContext context) {
+        Vector3d look = player.getLookVec();
         double dx = target.getPosX() - player.getPosX();
         double dz = target.getPosZ() - player.getPosZ();
-        Vector3d look = player.getLookVec();
-        double dot = (dx * look.x + dz * look.z) / Math.max(0.001D, Math.sqrt(dx * dx + dz * dz));
+        double flat = Math.max(0.001D, Math.sqrt(dx * dx + dz * dz));
+        double dot = (dx * look.x + dz * look.z) / flat;
 
-        boolean precision = dot > 0.94D && charge > 0.75F;
+        boolean precision = dot > 0.94D && context.charge > 0.75F;
         boolean crit = precision || player.world.rand.nextFloat() < stats.critChance;
 
-        float damage = (float) (stats.attackDamage * (0.72F + 0.48F * charge) * momentum
-            * dev.almuddaththir.mex.MexConfig.COMMON.weaponDamageScale.get());
-        if (crit) {
-            damage *= 1.45F;
+        double damage = stats.attackDamage * CombatMath.chargeFactor(context.charge);
+        // Sprint momentum is a real bonus, soft-capped so a sprint-jump cannot multiply it.
+        damage += CombatMath.sprintBonus(context.horizontalSpeed) * (context.sprinting ? 1.0D : 0.0D);
+        if (context.falling && !context.elytra) {
+            damage *= 1.10D;
         }
-        damage += applyMomentumBonus(player, target);
+        if (crit) {
+            damage *= 1.45D;
+        }
+
+        boolean undead = target.getCreatureAttribute() == net.minecraft.entity.CreatureAttribute.UNDEAD;
+        boolean arthropod = target.getCreatureAttribute()
+            == net.minecraft.entity.CreatureAttribute.ARTHROPOD;
+        damage += CombatMath.enchantmentDamageBonus(context.sharpness, context.smite,
+            context.bane, undead, arthropod);
+        damage += CombatMath.momentumBonus(context.horizontalSpeed, context.momentum,
+            context.charge);
+        damage += CombatMath.tidalBonus(context.tidal, context.inWater, context.inRain);
+        damage += CombatMath.counterBonus(context.ticksSinceHurt, context.counter, context.charge);
+
+        boolean elytra = context.elytra
+            && CombatMath.isElytraWorthBonus(context.horizontalSpeed, context.diveRate);
+        if (elytra) {
+            damage *= CombatMath.elytraMultiplier(context.horizontalSpeed, context.diveRate,
+                context.skydive, context.charge);
+            damage += CombatMath.elytraFlatBonus(context.horizontalSpeed, context.diveRate,
+                context.skydive, context.charge);
+        }
+
+        damage *= dev.almuddaththir.mex.MexConfig.COMMON.weaponDamageScale.get();
+
+        double armorPen = CombatMath.armorPenetration(stats.armorPenetration, context.piercing);
+        float knockback = family.getKnockback() * 0.4F
+            + CombatMath.knockbackFromLevel(context.knockbackLevel) * 0.5F;
 
         WeaponUtil.StrikeResult result = WeaponUtil.applyWeaponDamage(
-            player, target, damage, stats.armorPenetration, stats.stagger,
-            (float) stats.attackDamage, family.getKnockback(), player.world.rand);
+            player, target, (float) damage, armorPen, stats.stagger,
+            (float) stats.attackDamage, knockback, player.world.rand);
+        if (!result.applied) {
+            return new StrikeResult(false, false);
+        }
 
-        if (result.applied && result.finalDamage > 0.0F) {
+        if (context.fireAspect > 1 && !target.isBurning()) {
+            // Vanilla lights the target on the swing tick and then for four seconds per
+            // level once the hit resolves; MEX does the whole burn here.
+            target.setFire(CombatMath.fireAspectSeconds(context.fireAspect));
+        }
+        if (undead && context.smite > 0) {
+            // Vanilla Smite also staggers undead visually via the damage tick; the extra
+            // impulse here keeps the fantasy readable without adding damage.
+            target.setMotion(target.getMotion().add(0.0D, 0.06D, 0.0D));
+        }
+        if (result.finalDamage > 0.0F) {
+            // Windup lives in the impulse, extra push in the velocity: applying both the same
+            // way double-counted the knockback on every hit.
+            double push = (0.10D + 0.18D * context.charge) * stats.weight;
             target.setMotion(target.getMotion().add(
-                look.x * (0.10D + 0.18D * charge) * stats.weight,
-                0.05D + 0.04D * charge,
-                look.z * (0.10D + 0.18D * charge) * stats.weight));
+                look.x * push, 0.05D + 0.04D * context.charge, look.z * push));
             target.velocityChanged = true;
         }
-        applyStrikeModifiers(player.getHeldItemMainhand(), player);
-    }
-
-    private float applyMomentumBonus(PlayerEntity player, LivingEntity target) {
-        if (!player.isSprinting()) {
-            return 0.0F;
-        }
-        Vector3d motion = player.getMotion();
-        double speed = Math.sqrt(motion.x * motion.x + motion.z * motion.z);
-        return (float) (MathHelper.clamp(speed, 0.0D, 0.42D) * 11.0D);
+        applyStrikeModifiers(context.stack, player);
+        return new StrikeResult(true, elytra);
     }
 
     private void applyLunge(PlayerEntity player, int level, float charge, boolean hitAny) {

@@ -77,6 +77,17 @@ public final class MexCommonEvents {
         event.setCanceled(true);
     }
 
+    /** Records player damage times for the Counter enchantment. */
+    @SubscribeEvent
+    public static void onPlayerHurt(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+        if (event.getEntityLiving() instanceof ServerPlayerEntity
+                && !event.getEntityLiving().world.isRemote) {
+            dev.almuddaththir.mex.util.HurtTracker.record(
+                (ServerPlayerEntity) event.getEntityLiving(),
+                event.getEntityLiving().world.getGameTime());
+        }
+    }
+
     @SubscribeEvent
     public static void onAttack(AttackEntityEvent event) {
         if (event.getPlayer().world.isRemote) {
