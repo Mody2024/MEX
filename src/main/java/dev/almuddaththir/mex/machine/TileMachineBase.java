@@ -315,7 +315,7 @@ public abstract class TileMachineBase extends TileEntity
         boolean scrap = world.rand.nextFloat() < heat.scrapChance();
         ItemStack output = scrap
             ? new ItemStack(dev.almuddaththir.mex.registry.MexItems.SLAG.get())
-            : recipe.createOutput(newQuality);
+            : recipe.createOutput(newQuality, inputMaterialId());
         this.quality = newQuality;
         addOrDropOutput(output);
         consumeInputs(recipe);
@@ -338,6 +338,21 @@ public abstract class TileMachineBase extends TileEntity
                 dev.almuddaththir.mex.quest.Quest.ObjectiveType.MACHINE_USE, getQuestMachineId(), 1);
             dev.almuddaththir.mex.codex.CodexProgress.unlock(player, "machine_" + getMachineId());
         }
+    }
+
+    /**
+     * Material stamped onto the grinder's second input (the head's own metal). The grinder
+     * recipe is one generic "head + flint" entry, so without this every head came out with
+     * no material and the Assembly Station silently used its preview material instead.
+     */
+    protected String inputMaterialId() {
+        net.minecraft.item.ItemStack inputB = items.size() > 1 ? items.get(1) : ItemStack.EMPTY;
+        if (inputB.isEmpty()) {
+            return null;
+        }
+        net.minecraft.util.ResourceLocation id = net.minecraftforge.registries.ForgeRegistries
+            .ITEMS.getKey(inputB.getItem());
+        return id == null ? null : id.toString();
     }
 
     /** Registry-style id used by quest objectives (defaults to the recipe id). */

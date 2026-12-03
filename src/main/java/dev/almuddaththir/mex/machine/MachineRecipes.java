@@ -56,12 +56,21 @@ public final class MachineRecipes {
             100, MachineHeat.WARMING, 10, 60, 0.2F));
 
         // Grinder: rough weapons/blocks into parts and dust.
-        GRINDER_RECIPES.add(new MachineRecipeType("weapon_head_iron",
-            new ItemStack(Items.IRON_INGOT), new ItemStack(Items.FLINT),
-            new ItemStack(MexItems.WEAPON_HEAD.get()), 200, MachineHeat.COLD, 20, 75, 0.5F));
-        GRINDER_RECIPES.add(new MachineRecipeType("weapon_head_steel",
-            steel.copy(), new ItemStack(Items.FLINT),
-            new ItemStack(MexItems.WEAPON_HEAD.get()), 260, MachineHeat.COLD, 35, 90, 0.8F));
+        // One head recipe per craftable metal, so every weapon material on the roster can
+        // actually be produced. Before this only iron and steel heads existed, which silently
+        // capped the whole 11-material weapon matrix at two metals.
+        for (MexMaterial material : MexItems.CRAFTABLE_MATERIALS) {
+            ItemStack headMetal = metalFor(material);
+            if (headMetal.isEmpty()) {
+                continue;
+            }
+            int ticks = 120 + Math.round(40.0F * material.getDurabilityFactor());
+            int quality = 18 + Math.round(6.0F * material.getDamageFactor());
+            GRINDER_RECIPES.add(new MachineRecipeType("weapon_head_" + material.getId(),
+                headMetal, new ItemStack(Items.FLINT),
+                new ItemStack(MexItems.WEAPON_HEAD.get()), ticks, MachineHeat.COLD,
+                quality, Math.min(95, quality + 55), 0.4F + 0.03F * material.ordinal()));
+        }
         GRINDER_RECIPES.add(new MachineRecipeType("weapon_shaft_wood",
             new ItemStack(Items.OAK_PLANKS, 2), ItemStack.EMPTY,
             new ItemStack(MexItems.WEAPON_SHAFT.get()), 100, MachineHeat.COLD, 15, 65, 0.2F));
@@ -137,6 +146,24 @@ public final class MachineRecipes {
     }
 
     /** Quality contributed by the material of an assembled weapon head. */
+    /** The ingot (or substitute) a weapon head of this material is ground from. */
+    private static ItemStack metalFor(MexMaterial material) {
+        switch (material) {
+            case WOOD: return new ItemStack(Items.OAK_PLANKS, 2);
+            case FLINT: return new ItemStack(Items.FLINT, 2);
+            case STONE: return new ItemStack(Items.COBBLESTONE, 3);
+            case COPPER: return new ItemStack(MexItems.COPPER_INGOT.get(), 2);
+            case BRONZE: return new ItemStack(MexItems.BRONZE_INGOT.get(), 2);
+            case IRON: return new ItemStack(Items.IRON_INGOT, 2);
+            case GOLD: return new ItemStack(Items.GOLD_INGOT, 2);
+            case STEEL: return new ItemStack(MexItems.STEEL_INGOT.get(), 2);
+            case DIAMOND: return new ItemStack(Items.DIAMOND, 2);
+            case NETHERITE: return new ItemStack(Items.NETHERITE_INGOT);
+            case AETHER: return ItemStack.EMPTY;
+            default: return ItemStack.EMPTY;
+        }
+    }
+
     public static int materialQuality(MexMaterial material) {
         switch (material) {
             case WOOD: return 20;

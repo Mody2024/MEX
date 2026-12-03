@@ -217,9 +217,40 @@ public final class TileAssembler extends TileMachineBase {
     public MexMaterial resolveMaterial() {
         ItemStack head = items.get(SLOT_HEAD);
         if (!head.isEmpty() && head.hasTag() && head.getTag().contains("MexMaterial")) {
-            return MexMaterial.byId(head.getTag().getString("MexMaterial"));
+            // Grinder heads stamp the finished item's registry id (e.g. "minecraft:gold_ingot");
+            // older heads may carry the bare material id. Accept both.
+            String stamped = head.getTag().getString("MexMaterial");
+            int colon = stamped.indexOf(':');
+            String path = colon >= 0 ? stamped.substring(colon + 1) : stamped;
+            if (path.endsWith("_ingot")) {
+                path = path.substring(0, path.length() - "_ingot".length());
+            }
+            MexMaterial fromStamp = materialFromPath(path);
+            if (fromStamp != null) {
+                return fromStamp;
+            }
         }
         return MexMaterial.byId(previewMaterial);
+    }
+
+    /**
+     * Maps a stamped registry path to a weapon material. Handles the raw item names used as
+     * grinder head inputs (oak_planks, cobblestone, flint, diamonds) as well as ingots.
+     */
+    private static MexMaterial materialFromPath(String path) {
+        MexMaterial direct = MexMaterial.byIdOrNull(path);
+        if (direct != null) {
+            return direct;
+        }
+        switch (path) {
+            case "oak_planks":
+            case "planks": return MexMaterial.WOOD;
+            case "cobblestone":
+            case "stone": return MexMaterial.STONE;
+            case "diamond": return MexMaterial.DIAMOND;
+            case "netherite_ingot": return MexMaterial.NETHERITE;
+            default: return MexMaterial.byIdOrNull(path.replace("minecraft:", ""));
+        }
     }
 
     /** Live quality preview used by the GUI and by finishAssembly. */
