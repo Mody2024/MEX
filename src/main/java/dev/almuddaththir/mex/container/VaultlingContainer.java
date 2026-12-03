@@ -14,12 +14,20 @@ import net.minecraft.item.ItemStack;
 /**
  * Server/client container for the Vaultling companion.
  *
- * <p>Slots are backed by a copy-filter view over the entity inventory so the
- * client never mutates authoritative state directly: every change is mirrored
- * back through the entity on container close and on slot change.</p>
+ * <p>On the server the slots are a live view over the entity's own inventory, so pickups,
+ * station deposits and automation are visible in the GUI immediately and cannot be
+ * overwritten when the screen closes; the client gets a detached inventory of the announced
+ * size, which is normal container syncing. The grid is always four rows of nine, and slots
+ * past the vault's current size are disabled, so both sides always have the same slot count
+ * (a mismatch desynchronises vanilla's container sync).</p>
  */
 public class VaultlingContainer extends Container {
-    private static final int ROWS = 4;
+    /** The grid is always four rows of nine; the largest vault is exactly one grid. */
+    public static final int ROWS = 4;
+    public static final int COLUMNS = 9;
+    public static final int PAGE_SIZE = ROWS * COLUMNS;
+    private static final int PLAYER_Y = 112;
+
     private final IInventory vaultInventory;
     private final int vaultlingEntityId;
     @Nullable
@@ -27,15 +35,15 @@ public class VaultlingContainer extends Container {
 
     /** Server-side constructor. */
     public VaultlingContainer(int id, PlayerInventory playerInventory, VaultlingEntity vaultling) {
-        this(id, playerInventory, new Inventory(vaultling.getSlotCount()), vaultling, vaultling.getEntityId());
-        for (int i = 0; i < Math.min(vaultling.getSlotCount(), vaultInventory.getSizeInventory()); i++) {
-            vaultInventory.setInventorySlotContents(i, vaultling.getInventory().get(i));
-        }
+        this(id, playerInventory, vaultling.getInventoryView(), vaultling, vaultling.getEntityId());
     }
 
-    /** Client-side constructor. */
+    /**
+     * Client-side constructor. The client gets a plain inventory of the announced size; the
+     * number of slot objects is always the full grid, so both sides agree on the slot count.
+     */
     public VaultlingContainer(int id, PlayerInventory playerInventory, int size, int entityId) {
-        this(id, playerInventory, new Inventory(Math.max(9, size)), null, entityId);
+        this(id, playerInventory, new Inventory(Math.max(PAGE_SIZE, size)), null, entityId);
     }
 
     private VaultlingContainer(int id, PlayerInventory playerInventory, IInventory inventory,
@@ -46,67 +54,73 @@ public class VaultlingContainer extends Container {
         this.vaultling = vaultling;
         inventory.openInventory(playerInventory.player);
 
-        int slots = inventory.getSizeInventory();
-        int columns = 9;
-        int startY = 18;
         for (int row = 0; row < ROWS; row++) {
-            for (int column = 0; column < columns; column++) {
-                int index = row * columns + column;
-                if (index >= slots) {
-                    break;
-                }
-                this.addSlot(new Slot(inventory, index, 8 + column * 18, startY + row * 18) {
-                    @Override
-                    public boolean isItemValid(ItemStack stack) {
-                        return vaultling == null || !vaultling.isProtected(stack);
-                    }
-                });
+            for (int column = 0; column < COLUMNS; column++) {
+                this.addSlot(new VaultSlot(inventory, row * COLUMNS + column,
+                    8 + column * 18, 18 + row * 18, vaultling));
             }
         }
 
-        int playerY = startY + ROWS * 18 + 14;
         for (int row = 0; row < 3; row++) {
-            for (int column = 0; column < 9; column++) {
+            for (int column = 0; column < COLUMNS; column++) {
                 this.addSlot(new Slot(playerInventory, column + row * 9 + 9,
-                    8 + column * 18, playerY + row * 18));
+                    8 + column * 18, PLAYER_Y + row * 18));
             }
         }
-        for (int column = 0; column < 9; column++) {
-            this.addSlot(new Slot(playerInventory, column, 8 + column * 18, playerY + 58));
+        for (int column = 0; column < COLUMNS; column++) {
+            this.addSlot(new Slot(playerInventory, column, 8 + column * 18, PLAYER_Y + 58));
         }
     }
 
     @Override
     public boolean canInteractWith(PlayerEntity player) {
-        return vaultling == null || (vaultling.isAlive() && vaultling.isOwner(player));
+        return vaultling == null
+            ? player.world.isRemote
+            : vaultling.isAlive() && vaultling.isOwner(player)
+                && player.getDistanceSq(vaultling.getPosX(), vaultling.getPosY(),
+                    vaultling.getPosZ()) <= 64.0D;
     }
 
     @Override
     public void onContainerClosed(PlayerEntity player) {
         super.onContainerClosed(player);
-        if (vaultling != null && !player.world.isRemote) {
-            for (int i = 0; i < vaultInventory.getSizeInventory(); i++) {
-                ItemStack stack = vaultInventory.getStackInSlot(i);
-                if (i < vaultling.getInventory().size()) {
-                    vaultling.getInventory().set(i, stack);
-                } else if (!stack.isEmpty()) {
-                    vaultling.insert(stack);
-                }
-            }
-            this.vaultInventory.closeInventory(player);
+        // No push-back needed: the slots already are the entity inventory. Anything the
+        // client left behind is dropped through the entity so items can never vanish.
+        if (player.world.isRemote) {
+            vaultInventory.closeInventory(player);
+            return;
         }
+        for (int i = 0; i < vaultInventory.getSizeInventory(); i++) {
+            ItemStack stack = vaultInventory.getStackInSlot(i);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            if (vaultling == null) {
+                net.minecraft.inventory.InventoryHelper.spawnItemStack(player.world,
+                    player.getPosX(), player.getPosY(), player.getPosZ(), stack);
+            } else if (i >= vaultling.getSlotCount()) {
+                // Slot count shrank under the open GUI: keep the items rather than voiding.
+                ItemStack remainder = vaultling.insert(stack);
+                if (!remainder.isEmpty()) {
+                    net.minecraft.inventory.InventoryHelper.spawnItemStack(player.world,
+                        player.getPosX(), player.getPosY(), player.getPosZ(), remainder);
+                }
+                vaultInventory.setInventorySlotContents(i, ItemStack.EMPTY);
+            }
+        }
+        vaultInventory.closeInventory(player);
     }
 
     @Override
     public ItemStack transferStackInSlot(PlayerEntity player, int index) {
         ItemStack copy = ItemStack.EMPTY;
         Slot slot = this.inventorySlots.get(index);
-        if (slot != null && slot.getHasStack()) {
+        if (slot != null && slot.getHasStack() && slot.canTakeStack(player)) {
             ItemStack stack = slot.getStack();
             copy = stack.copy();
-            int vaultSlots = this.vaultInventory.getSizeInventory();
+            int vaultSlots = Math.min(PAGE_SIZE, vaultInventory.getSizeInventory());
             if (index < vaultSlots) {
-                if (!this.mergeItemStack(stack, vaultSlots, this.inventorySlots.size(), true)) {
+                if (!this.mergeItemStack(stack, PAGE_SIZE, this.inventorySlots.size(), true)) {
                     return ItemStack.EMPTY;
                 }
             } else if (!this.mergeItemStack(stack, 0, vaultSlots, false)) {
@@ -121,9 +135,16 @@ public class VaultlingContainer extends Container {
         return copy;
     }
 
-    public int getVaultlingEntityId() { return vaultlingEntityId; }
+    public int getVaultlingEntityId() {
+        return vaultlingEntityId;
+    }
 
     public IInventory getVaultInventory() {
         return vaultInventory;
+    }
+
+    @Nullable
+    public VaultlingEntity getVaultling() {
+        return vaultling;
     }
 }

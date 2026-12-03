@@ -61,14 +61,16 @@ public final class MexWorldGen {
         register("dormant_boss_ruins", bossRuins);
         for (dev.almuddaththir.mex.world.structure.DungeonTheme theme
                 : dev.almuddaththir.mex.world.structure.DungeonTheme.values()) {
+            // Dungeons are rooms inside rock, so they use the depth-average placement rather
+            // than "on top of the height map" — the latter put them on the surface, where the
+            // ceiling (and therefore the Codex discovery signal) made no sense.
             ConfiguredFeature<?, ?> dungeon = new dev.almuddaththir.mex.world.structure.MexDungeonFeature(
                 net.minecraft.world.gen.feature.NoFeatureConfig.CODEC, theme)
                 .withConfiguration(net.minecraft.world.gen.feature.NoFeatureConfig.INSTANCE)
-                .withPlacement(Placement.RANGE.configure(
-                    new net.minecraft.world.gen.placement.TopSolidRangeConfig(8, 0, 44)))
+                .withPlacement(Placement.DEPTH_AVERAGE.configure(
+                    new net.minecraft.world.gen.placement.DepthAverageConfig(12, 20)))
                 .withPlacement(Placement.SQUARE.configure(NoPlacementConfig.INSTANCE))
-                .withPlacement(Placement.COUNT.configure(new FeatureSpreadConfig(1)))
-;
+                .withPlacement(Placement.COUNT.configure(new FeatureSpreadConfig(1)));
             DUNGEONS.put(theme.getId(), dungeon);
             register("dungeon_" + theme.getId(), dungeon);
         }
@@ -94,6 +96,11 @@ public final class MexWorldGen {
         boolean generateDungeons = dev.almuddaththir.mex.MexConfig.COMMON.generateDungeons.get();
 
         if (event.getCategory() == Biome.Category.THEEND) {
+            // The rift dungeon is the only way to reach rift_monarch, so it has to exist in
+            // the End; unrelated overworld features stay out.
+            if (generateDungeons) {
+                add(generation, DUNGEONS.get("rift"));
+            }
             return;
         }
         if (event.getCategory() == Biome.Category.NETHER) {
@@ -103,6 +110,7 @@ public final class MexWorldGen {
             }
             if (generateDungeons) {
                 add(generation, DUNGEONS.get("ashforge"));
+                add(generation, DUNGEONS.get("hive"));
             }
             return;
         }
@@ -117,11 +125,20 @@ public final class MexWorldGen {
             add(generation, deepCopperOre);
         }
         if (generateDungeons) {
-            String[] overworld = { "crypt", "forge", "hive", "rootway", "crystal", "masterwork" };
-            int index = Math.floorMod(event.getName() == null ? 0 : event.getName().hashCode(),
-                overworld.length);
-            add(generation, DUNGEONS.get(overworld[index]));
-            add(generation, DUNGEONS.get(overworld[(index + 3) % overworld.length]));
+            // Ocean biomes get the drowned ruin so drowned_sovereign and its themed ruin
+            // are reachable; every other overworld biome draws from the land themes.
+            String theme = "crypt";
+            if (event.getCategory() == Biome.Category.OCEAN
+                    || event.getCategory() == Biome.Category.BEACH) {
+                theme = "drowned";
+            } else {
+                String[] overworld = { "crypt", "forge", "rootway", "crystal", "masterwork",
+                    "rift_cavern", "astral" };
+                int index = Math.floorMod(event.getName() == null ? 0 : event.getName().hashCode(),
+                    overworld.length);
+                theme = overworld[index];
+            }
+            add(generation, DUNGEONS.get(theme));
         }
     }
 

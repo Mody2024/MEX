@@ -1,1 +1,32 @@
-{}
+{
+  "vaultling.ambient": {
+    "category": "neutral",
+    "subtitle": "subtitles.mex.vaultling.ambient",
+    "sounds": [{ "name": "mex:vaultling_ambient", "stream": false, "attenuation_distance": 12 }]
+  },
+  "vaultling.hurt": {
+    "category": "neutral",
+    "subtitle": "subtitles.mex.vaultling.hurt",
+    "sounds": [{ "name": "mex:vaultling_hurt" }]
+  },
+  "vaultling.death": {
+    "category": "neutral",
+    "subtitle": "subtitles.mex.vaultling.death",
+    "sounds": [{ "name": "mex:vaultling_death" }]
+  },
+  "vaultling.reject": {
+    "category": "player",
+    "subtitle": "subtitles.mex.vaultling.reject",
+    "sounds": [{ "name": "mex:vaultling_reject" }]
+  },
+  "vaultling.deposit": {
+    "category": "block",
+    "subtitle": "subtitles.mex.vaultling.deposit",
+    "sounds": [{ "name": "mex:vaultling_deposit" }]
+  },
+  "vaultling.link": {
+    "category": "block",
+    "subtitle": "subtitles.mex.vaultling.link",
+    "sounds": [{ "name": "mex:vaultling_link" }]
+  }
+}

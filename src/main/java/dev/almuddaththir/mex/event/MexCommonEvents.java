@@ -60,8 +60,13 @@ public final class MexCommonEvents {
         MexMeleeWeaponItem weapon = (MexMeleeWeaponItem) stack.getItem();
         RESOLVING_MEX_STRIKE.set(Boolean.TRUE);
         try {
+            // A vanilla swing carries no charge; MEX derives charge from how long the weapon
+            // has been ready, so a patient player gets a real thrust instead of a fixed 55 %
+            // and a spammer gets a weak tap. performStrike applies its own cooldown guard.
+            float swingCharge = (float) Math.max(0.0D, Math.min(1.0D,
+                (player.getCooledAttackStrength(0.5F) - 0.55D) / 0.45D));
             MexMeleeWeaponItem.StrikeOutcome outcome = weapon.performStrike(player, player.world,
-                stack, 0.55F, true);
+                stack, swingCharge, true);
             if (outcome.hit) {
                 player.getCooldownTracker().setCooldown(weapon, outcome.cooldown);
                 if (outcome.damagedItem) {
@@ -77,12 +82,29 @@ public final class MexCommonEvents {
         event.setCanceled(true);
     }
 
+    /** Records player damage times for the Counter enchantment. */
+    @SubscribeEvent
+    public static void onPlayerHurt(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+        if (event.getEntityLiving() instanceof ServerPlayerEntity
+                && !event.getEntityLiving().world.isRemote) {
+            dev.almuddaththir.mex.util.HurtTracker.record(
+                (ServerPlayerEntity) event.getEntityLiving(),
+                event.getEntityLiving().world.getGameTime());
+        }
+    }
+
     @SubscribeEvent
     public static void onAttack(AttackEntityEvent event) {
         if (event.getPlayer().world.isRemote) {
             return;
         }
-        CodexProgress.unlock(event.getPlayer(), "weapon_spear");
+        // Credit the family actually swung. This used to unlock "weapon_spear" for every
+        // attack with any item, including a pickaxe, which made the Codex meaningless.
+        ItemStack held = event.getPlayer().getHeldItemMainhand();
+        if (held.getItem() instanceof MexMeleeWeaponItem) {
+            String family = ((MexMeleeWeaponItem) held.getItem()).getFamily().getId();
+            CodexProgress.unlock(event.getPlayer(), "weapon_" + family);
+        }
     }
 
     /** Crafting anything MEX unlocks the matching Codex entry. */
@@ -174,6 +196,72 @@ public final class MexCommonEvents {
         }
     }
 
+    /**
+     * Discovering a dungeon unlocks its Codex entry.
+     *
+     * <p>Dungeons are underground and there is no structure-locator integration, so a player
+     * standing inside one is the reliable signal. The check runs on a slow tick and costs a
+     * resource-location compare per loaded theme, never a world scan.</p>
+     */
+    @SubscribeEvent
+    public static void onPlayerTick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END
+                || !(event.player instanceof ServerPlayerEntity)
+                || event.player.ticksExisted % 40 != 0
+                || event.player.world.isRemote) {
+            return;
+        }
+        ServerPlayerEntity player = (ServerPlayerEntity) event.player;
+        String dimension = player.world.getDimensionKey().getLocation().getPath();
+        dev.almuddaththir.mex.codex.CodexProgress progress =
+            dev.almuddaththir.mex.codex.CodexProgress.get(player);
+        for (dev.almuddaththir.mex.world.structure.DungeonTheme theme
+                : dev.almuddaththir.mex.world.structure.DungeonTheme.values()) {
+            String id = "place_" + theme.getId();
+            if (progress.isUnlocked(id) || !isInsideDungeon(player, theme, dimension)) {
+                continue;
+            }
+            dev.almuddaththir.mex.codex.CodexProgress.unlock(player, id);
+        }
+    }
+
+    /**
+     * A dungeon is "found" when the player stands under that theme's own ceiling block.
+     *
+     * <p>Every room and corridor is roofed with the theme's {@code ceilingState()}, so the
+     * block directly overhead is a precise signal that costs three block lookups instead of a
+     * world scan — and it cannot be confused with the wall or accent material, which the
+     * player can also build with. The dimension and depth checks keep the same block from
+     * matching a player's own build in the open.</p>
+     */
+    private static boolean isInsideDungeon(ServerPlayerEntity player,
+            dev.almuddaththir.mex.world.structure.DungeonTheme theme, String dimension) {
+        if (!theme.getDimension().equals(dimension)) {
+            return false;
+        }
+        net.minecraft.util.math.BlockPos origin = player.getPosition();
+        // Dungeons are generated between y = 0 and 44 inside solid rock, so a player who can
+        // see the sky is not in one. (This test used to be inverted, which made the entry
+        // unlock only when standing in the open — the one place a dungeon never is.)
+        if (origin.getY() > 60 || player.world.canSeeSky(origin)) {
+            return false;
+        }
+        net.minecraft.block.Block ceiling = theme.ceilingState().getBlock();
+        // Walk up through the air above the player to the first solid block: a dungeon ceiling
+        // is 5-8 blocks up depending on the room, and the first solid block above a player in a
+        // corridor is always that corridor's roof.
+        for (int up = 1; up <= 8; up++) {
+            net.minecraft.block.BlockState state = player.world.getBlockState(origin.up(up));
+            if (state.getBlock() == ceiling) {
+                return true;
+            }
+            if (state.getMaterial() != net.minecraft.block.material.Material.AIR) {
+                return false;
+            }
+        }
+        return false;
+    }
+
     /** Dimension discovery entries. */
     @SubscribeEvent
     public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
@@ -256,6 +344,8 @@ public final class MexCommonEvents {
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getPlayer() instanceof ServerPlayerEntity) {
+            // Seed the client Codex cache; persistent NBT never crosses to the client.
+            dev.almuddaththir.mex.net.MexNetwork.sendCodexSync((ServerPlayerEntity) event.getPlayer());
             CodexProgress.unlock(event.getPlayer(), "place_overworld");
             BlockPos spawn = event.getPlayer().getPosition();
             CodexProgress.unlock(event.getPlayer(), "material_iron");

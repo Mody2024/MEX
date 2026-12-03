@@ -41,8 +41,63 @@ public final class TileAssembler extends TileMachineBase {
     public static final int SLOT_OUTPUT = 6;
     private static final int ASSEMBLY_TICKS = 120;
 
+    /** Resolved output items per family/material; null values are cached misses. */
+    private static final java.util.Map<WeaponFamily, java.util.Map<MexMaterial, Item>> RESULT_CACHE =
+        new java.util.EnumMap<>(WeaponFamily.class);
+
     private String previewFamily = "spear";
     private String previewMaterial = "iron";
+
+    /**
+     * Preview family/material as synced values so the GUI can show the same preview the
+     * server will assemble. The client never holds a tile reference, so this is the only
+     * way the buttons and the rotating preview can reflect the real selection.
+     */
+    private final net.minecraft.util.IIntArray previewFields = new net.minecraft.util.IIntArray() {
+        @Override
+        public int get(int index) {
+            switch (index) {
+                case 0: return resolveFamily().ordinal();
+                case 1: return materialIndex(resolveMaterial());
+                default: return 0;
+            }
+        }
+
+        @Override
+        public void set(int index, int value) {
+            // Read-only on the server; the client writes into its own mirror.
+        }
+
+        @Override
+        public int size() {
+            return 2;
+        }
+    };
+
+    @Override
+    public net.minecraft.util.IIntArray getExtraFields() {
+        return previewFields;
+    }
+
+    public static int materialIndex(MexMaterial material) {
+        MexMaterial[] materials = MexItems.CRAFTABLE_MATERIALS;
+        for (int i = 0; i < materials.length; i++) {
+            if (materials[i] == material) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    public static WeaponFamily familyAt(int ordinal) {
+        WeaponFamily[] families = WeaponFamily.values();
+        return ordinal >= 0 && ordinal < families.length ? families[ordinal] : WeaponFamily.SPEAR;
+    }
+
+    public static MexMaterial materialAt(int index) {
+        MexMaterial[] materials = MexItems.CRAFTABLE_MATERIALS;
+        return index >= 0 && index < materials.length ? materials[index] : MexMaterial.IRON;
+    }
 
     public TileAssembler() {
         super(MexTiles.ASSEMBLER.get(), 7);
@@ -125,15 +180,30 @@ public final class TileAssembler extends TileMachineBase {
     }
 
     public boolean canAssemble() {
-        ItemStack head = items.get(SLOT_HEAD);
-        if (head.isEmpty() || head.getItem() != MexItems.WEAPON_HEAD.get()) {
+        // Hot path: called every tick, so it must not allocate.
+        for (int slot = 0; slot <= SLOT_ATTACHMENT; slot++) {
+            // Binding and attachment are catalysts, but they must still be present.
+            if (items.get(slot).isEmpty()) {
+                return false;
+            }
+        }
+        ItemStack result = buildResult();
+        if (result.isEmpty()) {
             return false;
         }
         ItemStack output = items.get(SLOT_OUTPUT);
-        if (!output.isEmpty() && output.getCount() >= output.getMaxStackSize()) {
-            return false;
+        return output.isEmpty() || canMergeOutput(output, result);
+    }
+
+    /** Slots that still need a component before assembly can start (GUI/debug helper). */
+    public java.util.List<Integer> missingParts() {
+        java.util.List<Integer> missing = new java.util.ArrayList<>();
+        for (int slot = 0; slot <= SLOT_ATTACHMENT; slot++) {
+            if (items.get(slot).isEmpty()) {
+                missing.add(slot);
+            }
         }
-        return true;
+        return missing;
     }
 
     public WeaponFamily resolveFamily() {
@@ -147,9 +217,40 @@ public final class TileAssembler extends TileMachineBase {
     public MexMaterial resolveMaterial() {
         ItemStack head = items.get(SLOT_HEAD);
         if (!head.isEmpty() && head.hasTag() && head.getTag().contains("MexMaterial")) {
-            return MexMaterial.byId(head.getTag().getString("MexMaterial"));
+            // Grinder heads stamp the finished item's registry id (e.g. "minecraft:gold_ingot");
+            // older heads may carry the bare material id. Accept both.
+            String stamped = head.getTag().getString("MexMaterial");
+            int colon = stamped.indexOf(':');
+            String path = colon >= 0 ? stamped.substring(colon + 1) : stamped;
+            if (path.endsWith("_ingot")) {
+                path = path.substring(0, path.length() - "_ingot".length());
+            }
+            MexMaterial fromStamp = materialFromPath(path);
+            if (fromStamp != null) {
+                return fromStamp;
+            }
         }
         return MexMaterial.byId(previewMaterial);
+    }
+
+    /**
+     * Maps a stamped registry path to a weapon material. Handles the raw item names used as
+     * grinder head inputs (oak_planks, cobblestone, flint, diamonds) as well as ingots.
+     */
+    private static MexMaterial materialFromPath(String path) {
+        MexMaterial direct = MexMaterial.byIdOrNull(path);
+        if (direct != null) {
+            return direct;
+        }
+        switch (path) {
+            case "oak_planks":
+            case "planks": return MexMaterial.WOOD;
+            case "cobblestone":
+            case "stone": return MexMaterial.STONE;
+            case "diamond": return MexMaterial.DIAMOND;
+            case "netherite_ingot": return MexMaterial.NETHERITE;
+            default: return MexMaterial.byIdOrNull(path.replace("minecraft:", ""));
+        }
     }
 
     /** Live quality preview used by the GUI and by finishAssembly. */
@@ -170,20 +271,47 @@ public final class TileAssembler extends TileMachineBase {
         return Math.max(1, Math.min(100, base + heat.qualityDelta(0)));
     }
 
+    /**
+     * Result this station would produce right now. Returns {@link ItemStack#EMPTY} when the
+     * family/material combination is not a registered weapon, so a missing item can never
+     * silently become an unrelated one.
+     */
+    public ItemStack buildResult() {
+        Item item = resolveResultItem(resolveFamily(), resolveMaterial());
+        return item == null ? ItemStack.EMPTY : new ItemStack(item);
+    }
+
+    /**
+     * Registry lookup for one family/material pair. Cached because {@link #canAssemble()}
+     * runs every tick and the combination only changes when a part is swapped.
+     */
+    private static Item resolveResultItem(WeaponFamily family, MexMaterial material) {
+        java.util.Map<MexMaterial, Item> byMaterial = RESULT_CACHE.get(family);
+        if (byMaterial == null) {
+            byMaterial = new java.util.EnumMap<>(MexMaterial.class);
+            RESULT_CACHE.put(family, byMaterial);
+        }
+        if (byMaterial.containsKey(material)) {
+            return byMaterial.get(material);
+        }
+        Item item = ForgeRegistries.ITEMS.getValue(
+            new net.minecraft.util.ResourceLocation("mex", material.getId() + "_" + family.getId()));
+        byMaterial.put(material, item);
+        return item;
+    }
+
     private void finishAssembly() {
         WeaponFamily family = resolveFamily();
         MexMaterial material = resolveMaterial();
+        ItemStack result = buildResult();
+        if (result.isEmpty()) {
+            // Nothing valid to make: stop instead of emitting a mismatched weapon.
+            progress = 0;
+            return;
+        }
         int quality = computeQuality();
         float partQuality = 0.6F + 0.4F * (quality / 100.0F);
         WeaponStats stats = WeaponStats.compute(family, material, partQuality);
-        Item item = ForgeRegistries.ITEMS.getValue(
-            new net.minecraft.util.ResourceLocation("mex", material.getId() + "_" + family.getId()));
-        ItemStack result;
-        if (item == null) {
-            result = new ItemStack(MexItems.weapon(WeaponFamily.SPEAR, MexMaterial.IRON).get());
-        } else {
-            result = new ItemStack(item);
-        }
         CompoundNBT tag = result.getOrCreateTag();
         tag.putInt("MexQuality", quality);
         tag.putString("MexFamily", family.getId());
@@ -194,7 +322,8 @@ public final class TileAssembler extends TileMachineBase {
             result.setDamage(Math.max(0, (int) (result.getMaxDamage() * (1.0F - partQuality) * 0.35F)));
         }
         addOrDropOutput(result);
-        for (int slot : new int[] { SLOT_HEAD, SLOT_SHAFT, SLOT_GRIP, SLOT_BINDING, SLOT_WEIGHT }) {
+        // Binding is a reusable catalyst; every other component slot is spent.
+        for (int slot : new int[] { SLOT_HEAD, SLOT_SHAFT, SLOT_GRIP, SLOT_WEIGHT, SLOT_ATTACHMENT }) {
             ItemStack part = items.get(slot);
             if (!part.isEmpty()) {
                 part.shrink(1);

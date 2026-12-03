@@ -38,12 +38,19 @@ public final class Mex {
         MexContainers.CONTAINERS.register(bus);
         MexEntities.ENTITIES.register(bus);
         MexEnchantments.register(bus);
+        dev.almuddaththir.mex.registry.MexSounds.SOUNDS.register(bus);
         bus.addListener(this::setup);
         bus.addListener(MexEntities::attributes);
         bus.addListener(dev.almuddaththir.mex.client.MexClientSetup::clientSetup);
         bus.addListener(dev.almuddaththir.mex.client.MexClientSetup::registerScreens);
         bus.addListener(dev.almuddaththir.mex.client.MexClientSetup::registerRenderers);
         MinecraftForge.EVENT_BUS.register(MexCommonEvents.class);
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) {
+            // Client-only world rendering (the Traverse Rig cable). Registered from common
+            // setup behind a dist check so a dedicated server never touches it.
+            MinecraftForge.EVENT_BUS.register(
+                dev.almuddaththir.mex.client.render.TraverseRigRenderer.class);
+        }
         net.minecraftforge.fml.ModLoadingContext.get().registerConfig(
             net.minecraftforge.fml.config.ModConfig.Type.COMMON, MexConfig.COMMON_SPEC, "mex-common.toml");
         net.minecraftforge.fml.ModLoadingContext.get().registerConfig(

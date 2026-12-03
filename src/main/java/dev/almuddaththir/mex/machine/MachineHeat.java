@@ -103,13 +103,5 @@ public final class MachineHeat {
         }
     }
 
-    public void write(net.minecraft.nbt.CompoundNBT tag) {
-        tag.putInt("Heat", heat);
-        tag.putInt("MaxHeat", maxHeat);
-    }
 
-    public void read(net.minecraft.nbt.CompoundNBT tag) {
-        heat = tag.getInt("Heat");
-        maxHeat = Math.max(200, tag.getInt("MaxHeat"));
-    }
 }

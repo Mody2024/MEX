@@ -87,10 +87,42 @@ public abstract class TileMachineBase extends TileEntity
         }
     };
 
+    /** Tracked values after the seven common machine fields (see {@link #getExtraFields()}). */
+    public static final int EXTRA_FIELD_OFFSET = 7;
+    /** Extra values every machine container reserves for subclasses. */
+    public static final int EXTRA_FIELD_COUNT = 2;
+
+    private static final IIntArray NO_EXTRA_FIELDS = new IIntArray() {
+        @Override
+        public int get(int index) {
+            return 0;
+        }
+
+        @Override
+        public void set(int index, int value) {
+        }
+
+        @Override
+        public int size() {
+            return 0;
+        }
+    };
+
+    /**
+     * Machine-specific values synced to the GUI after {@link #fields} (for example the
+     * Assembly Station's preview family/material). Empty by default.
+     */
+    public IIntArray getExtraFields() {
+        return NO_EXTRA_FIELDS;
+    }
+
     protected TileMachineBase(TileEntityType<?> type, int slotCount) {
         super(type);
         this.items = NonNullList.withSize(slotCount, ItemStack.EMPTY);
-        this.capabilityHandler = new ItemStackHandler(slotCount) {
+        // The GUI, item capability and processing loop must share one authoritative
+        // inventory. Backing the handler with a separate list made hopper/pipe writes
+        // invisible to processing and caused item duplication/desync.
+        this.capabilityHandler = new ItemStackHandler(this.items) {
             @Override
             protected void onContentsChanged(int slot) {
                 TileMachineBase.this.markDirty();
@@ -98,7 +130,17 @@ public abstract class TileMachineBase extends TileEntity
 
             @Override
             public boolean isItemValid(int slot, ItemStack stack) {
+                // Automation must never fill the output slot; that is where results go and
+                // an insertable output lets pipes void or duplicate finished items.
+                if (slot < 0 || slot >= this.getSlots() || slot == TileMachineBase.this.getOutputSlot()) {
+                    return false;
+                }
                 return TileMachineBase.this.isItemValid(slot, stack);
+            }
+
+            @Override
+            public int getSlotLimit(int slot) {
+                return Math.min(64, super.getSlotLimit(slot));
             }
         };
         this.capability = LazyOptional.of(() -> capabilityHandler);
@@ -114,6 +156,12 @@ public abstract class TileMachineBase extends TileEntity
 
     protected boolean isItemValid(int slot, ItemStack stack) {
         return true;
+    }
+
+    /** Container-facing validation: same rules the item capability enforces. */
+    public boolean canInsertIntoSlot(int slot, ItemStack stack) {
+        return slot >= 0 && slot < items.size() && slot != getOutputSlot()
+            && isItemValid(slot, stack);
     }
 
     public NonNullList<ItemStack> getItems() {
@@ -145,7 +193,6 @@ public abstract class TileMachineBase extends TileEntity
         if (world == null || world.isRemote) {
             return;
         }
-        syncCapability();
         tickHeat();
         if (canProcess()) {
             tickProcessing();
@@ -154,19 +201,41 @@ public abstract class TileMachineBase extends TileEntity
         }
         if (world.getGameTime() % 20L == 0L) {
             markDirty();
+            spawnWorkingParticles();
         }
     }
 
-    protected void syncCapability() {
-        for (int i = 0; i < items.size() && i < capabilityHandler.getSlots(); i++) {
-            ItemStack handlerStack = capabilityHandler.getStackInSlot(i);
-            ItemStack machineStack = items.get(i);
-            boolean same = handlerStack.getCount() == machineStack.getCount()
-                && handlerStack.getItem() == machineStack.getItem();
-            if (!same) {
-                capabilityHandler.setStackInSlot(i, machineStack.copy());
-            }
+    /**
+     * Small, cheap work indicator: hot machines throw a spark and coal-fired ones smoke, so a
+     * running line is readable across a workshop floor without opening every GUI. Server-side
+     * only; the client just sees normal vanilla particles, so there is nothing to sync and the
+     * client-side {@code particles} toggle is irrelevant here.
+     */
+    protected void spawnWorkingParticles() {
+        if (world == null || heat.getHeat() <= 0) {
+            return;
         }
+        boolean working = canProcess();
+        if (!working && progress <= 0) {
+            return;
+        }
+        double x = pos.getX() + 0.5D;
+        double y = pos.getY() + 1.0D;
+        double z = pos.getZ() + 0.5D;
+        if (heat.getHeat() > heat.getMaxHeat() * 3 / 4) {
+            // Near overheating: sparks and smoke warn before the machine starts losing quality.
+            world.addParticle(net.minecraft.particles.ParticleTypes.LAVA,
+                x, y, z, 0.0D, 0.0D, 0.0D);
+            world.addParticle(net.minecraft.particles.ParticleTypes.SMOKE,
+                x, y, z, 0.0D, 0.01D, 0.0D);
+        } else {
+            world.addParticle(net.minecraft.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE,
+                x, y, z, 0.0D, 0.01D, 0.0D);
+        }
+    }
+
+    /** Retained for source compatibility; the handler and machine now share storage. */
+    protected void syncCapability() {
     }
 
     protected void tickHeat() {
@@ -239,8 +308,14 @@ public abstract class TileMachineBase extends TileEntity
 
     protected boolean hasOutputSpace(MachineRecipeType recipe) {
         ItemStack out = items.get(getOutputSlot());
-        return out.isEmpty() || (out.getItem() == recipe.output.getItem()
-            && out.getCount() + recipe.output.getCount() <= out.getMaxStackSize());
+        return out.isEmpty() || canMergeOutput(out, recipe.output);
+    }
+
+    /** Output stacks must match in NBT as well as item/count before they may merge. */
+    protected boolean canMergeOutput(ItemStack existing, ItemStack output) {
+        return existing.getItem() == output.getItem()
+            && ItemStack.areItemStackTagsEqual(existing, output)
+            && existing.getCount() + output.getCount() <= existing.getMaxStackSize();
     }
 
     protected void tickProcessing() {
@@ -270,7 +345,7 @@ public abstract class TileMachineBase extends TileEntity
         boolean scrap = world.rand.nextFloat() < heat.scrapChance();
         ItemStack output = scrap
             ? new ItemStack(dev.almuddaththir.mex.registry.MexItems.SLAG.get())
-            : recipe.createOutput(newQuality);
+            : recipe.createOutput(newQuality, inputMaterialId());
         this.quality = newQuality;
         addOrDropOutput(output);
         consumeInputs(recipe);
@@ -295,6 +370,21 @@ public abstract class TileMachineBase extends TileEntity
         }
     }
 
+    /**
+     * Material stamped onto the grinder's second input (the head's own metal). The grinder
+     * recipe is one generic "head + flint" entry, so without this every head came out with
+     * no material and the Assembly Station silently used its preview material instead.
+     */
+    protected String inputMaterialId() {
+        net.minecraft.item.ItemStack inputB = items.size() > 1 ? items.get(1) : ItemStack.EMPTY;
+        if (inputB.isEmpty()) {
+            return null;
+        }
+        net.minecraft.util.ResourceLocation id = net.minecraftforge.registries.ForgeRegistries
+            .ITEMS.getKey(inputB.getItem());
+        return id == null ? null : id.toString();
+    }
+
     /** Registry-style id used by quest objectives (defaults to the recipe id). */
     public String getQuestMachineId() {
         return getMachineId();
@@ -309,11 +399,10 @@ public abstract class TileMachineBase extends TileEntity
         ItemStack existing = items.get(slot);
         if (existing.isEmpty()) {
             items.set(slot, output);
-            capabilityHandler.setStackInSlot(slot, output.copy());
-        } else if (existing.getItem() == output.getItem()
-            && existing.getCount() + output.getCount() <= existing.getMaxStackSize()) {
+            capabilityHandler.setStackInSlot(slot, output);
+        } else if (canMergeOutput(existing, output)) {
             existing.grow(output.getCount());
-            capabilityHandler.setStackInSlot(slot, existing.copy());
+            capabilityHandler.setStackInSlot(slot, existing);
         } else {
             net.minecraft.inventory.InventoryHelper.spawnItemStack(world,
                 pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, output);
@@ -323,13 +412,22 @@ public abstract class TileMachineBase extends TileEntity
     protected void consumeInputs(MachineRecipeType recipe) {
         for (int i = 0; i < getInputSlotCount(); i++) {
             ItemStack stack = items.get(i);
-            if (!stack.isEmpty()) {
-                stack.shrink(isCatalystSlot(i) ? 1 : Math.max(1, stack.getCount()));
-                if (stack.getCount() <= 0) {
-                    items.set(i, ItemStack.EMPTY);
-                }
-                capabilityHandler.setStackInSlot(i, items.get(i).copy());
+            if (stack.isEmpty()) {
+                continue;
             }
+            int required;
+            if (i == 0) {
+                required = recipe.inputA.getCount();
+            } else if (i == 1 && !recipe.inputB.isEmpty()) {
+                required = recipe.inputB.getCount();
+            } else {
+                continue;
+            }
+            stack.shrink(isCatalystSlot(i) ? 1 : Math.max(1, required));
+            if (stack.getCount() <= 0) {
+                items.set(i, ItemStack.EMPTY);
+            }
+            capabilityHandler.setStackInSlot(i, items.get(i));
         }
     }
 
@@ -373,7 +471,7 @@ public abstract class TileMachineBase extends TileEntity
         compound.putInt("Fuel", fuel);
         compound.putInt("MaxFuel", maxFuel);
         compound.putString("Upgrade", upgradeId);
-        heat.write(compound);
+        saveHeat(compound);
         return compound;
     }
 
@@ -391,7 +489,7 @@ public abstract class TileMachineBase extends TileEntity
         fuel = compound.getInt("Fuel");
         maxFuel = compound.getInt("MaxFuel");
         upgradeId = compound.getString("Upgrade");
-        heat.read(compound);
+        loadHeat(compound);
     }
 
     @Override
@@ -436,5 +534,22 @@ public abstract class TileMachineBase extends TileEntity
     protected BlockState machineState() {
         return world == null ? Blocks.AIR.getDefaultState()
             : world.getBlockState(pos);
+    }
+
+    /**
+     * Heat persistence lives here rather than in {@link MachineHeat} so the heat model stays
+     * free of Minecraft classes and can be exercised by the standalone logic checks.
+     */
+    private void saveHeat(CompoundNBT compound) {
+        compound.putInt("Heat", heat.getHeat());
+        compound.putInt("MaxHeat", heat.getMaxHeat());
+    }
+
+    private void loadHeat(CompoundNBT compound) {
+        heat.setMaxHeat(Math.max(1, compound.getInt("MaxHeat")));
+        heat.addHeat(compound.getInt("Heat") - heat.getHeat());
+        if (heat.getHeat() < 0) {
+            heat.addHeat(-heat.getHeat());
+        }
     }
 }

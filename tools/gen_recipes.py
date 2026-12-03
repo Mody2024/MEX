@@ -122,7 +122,7 @@ def starter(name, mat_a, mat_b, head="mex:weapon_head", shaft="mex:weapon_shaft"
         "key": {"H": {"item": head} if isinstance(head, str) else head,
                 "S": {"item": shaft},
                 "G": {"item": mat_a} if isinstance(mat_a, str) else mat_a},
-        "result": {"item": name}
+        "result": {"item": name if ":" in name else "mex:" + name}
     })
 for fam in ["spear", "dagger", "rapier", "glaive", "halberd", "war_pick", "battleaxe",
             "greatsword", "flail", "mace", "boomerang", "javelin", "throwing_knife"]:

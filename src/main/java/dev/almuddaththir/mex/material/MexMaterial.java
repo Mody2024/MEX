@@ -58,6 +58,22 @@ public enum MexMaterial {
         return 220.0F * durability;
     }
 
+    /**
+     * Strict lookup: returns {@code null} for unknown ids. {@link #byId(String)} keeps its
+     * legacy wood default for call sites that need a usable value.
+     */
+    public static MexMaterial byIdOrNull(String id) {
+        if (id == null) {
+            return null;
+        }
+        for (MexMaterial material : values()) {
+            if (material.id.equals(id)) {
+                return material;
+            }
+        }
+        return null;
+    }
+
     public static MexMaterial byId(String id) {
         for (MexMaterial material : values()) {
             if (material.id.equals(id)) {

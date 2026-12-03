@@ -25,13 +25,19 @@ public class BossEntity extends MexCreatureEntity {
         new ServerBossInfo(new StringTextComponent("MEX Boss"), BossInfo.Color.RED, BossInfo.Overlay.PROGRESS);
     private int phaseIndex;
     private int mechanicCooldown;
+    /** Ticks left on the current ability's wind-up; 0 when nothing is winding up. */
+    private int telegraphTicks;
+    /** Phase index that will resolve when the wind-up ends. */
+    private int pendingPhase = -1;
+    /** True once the boss has woken, so it can signal the arena. */
+    private boolean awakened;
     private final java.util.Set<java.util.UUID> contributors = new java.util.LinkedHashSet<>();
 
     public BossEntity(EntityType<? extends MexCreatureEntity> type, World world, String archetypeId) {
         super(type, world, archetypeId);
         this.setCustomName(getBossName());
         this.setCustomNameVisible(true);
-        this.bossInfo.setVisible(true);
+        this.bossInfo.setVisible(dev.almuddaththir.mex.MexConfig.CLIENT.bossBars.get());
         this.experienceValue = getArchetype() == null ? 200 : getArchetype().experience;
     }
 
@@ -47,11 +53,122 @@ public class BossEntity extends MexCreatureEntity {
         if (this.world.isRemote) {
             return;
         }
-        this.bossInfo.setPercent(this.getHealth() / this.getMaxHealth());
+        if (!awakened) {
+            awaken();
+        }
+        if (dev.almuddaththir.mex.MexConfig.CLIENT.bossBars.get()) {
+            this.bossInfo.setPercent(this.getHealth() / this.getMaxHealth());
+        }
         if (mechanicCooldown > 0) {
             mechanicCooldown--;
         }
+        if (telegraphTicks > 0) {
+            telegraphTicks--;
+            if (telegraphTicks % 5 == 0) {
+                showTelegraph();
+            }
+            if (telegraphTicks == 0 && pendingPhase >= 0) {
+                int phase = pendingPhase;
+                pendingPhase = -1;
+                resolveMechanic(phase);
+            }
+            return;
+        }
         updatePhase();
+    }
+
+    /**
+     * First tick: announce the fight so players are not ambushed by a silent boss that had
+     * already been ticking in a loaded chunk.
+     */
+    private void awaken() {
+        awakened = true;
+        MobArchetype archetype = getArchetype();
+        if (archetype == null) {
+            return;
+        }
+        this.playSound(SoundEvents.ENTITY_WITHER_SPAWN, 1.4F, 0.6F);
+        if (this.world instanceof net.minecraft.world.server.ServerWorld) {
+            ((net.minecraft.world.server.ServerWorld) this.world).spawnParticle(
+                net.minecraft.particles.ParticleTypes.SOUL_FIRE_FLAME,
+                this.getPosX(), this.getPosY() + 1.0D, this.getPosZ(), 40, 1.2D, 1.2D, 1.2D, 0.02D);
+        }
+        // Seeing a boss for the first time is what records it in the Codex; the unlock is
+        // per player, and CodexProgress sends the sync packet itself.
+        for (PlayerEntity nearby : this.world.getEntitiesWithinAABB(PlayerEntity.class,
+                this.getBoundingBox().grow(24.0D))) {
+            dev.almuddaththir.mex.codex.CodexProgress.unlock(nearby, "boss_" + archetype.id);
+        }
+    }
+
+    /**
+     * Warms the ability up instead of firing it instantly.
+     *
+     * <p>The wind-up is the readable part of the fight: the boss stops and shows where the
+     * attack will land, then the effect resolves. A hit that lands during the wind-up still
+     * counts; it does not cancel the ability, which keeps bosses threatening without making
+     * them unstoppable.</p>
+     */
+    private void beginTelegraph(int phase) {
+        BossTelegraph.Profile profile = BossTelegraph.profile(
+            getArchetype() == null ? "" : getArchetype().id, phase);
+        this.telegraphTicks = profile.windupTicks;
+        this.pendingPhase = phase;
+        this.mechanicCooldown = profile.cooldownTicks;
+        net.minecraft.util.SoundEvent sound = net.minecraftforge.registries.ForgeRegistries
+            .SOUND_EVENTS.getValue(new net.minecraft.util.ResourceLocation(profile.sound));
+        if (sound != null) {
+            this.playSound(sound, 1.1F, 0.8F);
+        }
+        showTelegraph();
+    }
+
+    /** Visible warning: a particle ring at the ability's real radius. */
+    private void showTelegraph() {
+        if (!(this.world instanceof net.minecraft.world.server.ServerWorld)) {
+            return;
+        }
+        BossTelegraph.Profile profile = BossTelegraph.profile(
+            getArchetype() == null ? "" : getArchetype().id, Math.max(0, pendingPhase));
+        net.minecraft.particles.IParticleData data = particleFor(profile.particle);
+        if (data == null) {
+            return;
+        }
+        net.minecraft.world.server.ServerWorld server =
+            (net.minecraft.world.server.ServerWorld) this.world;
+        // A ring on the ground plus a column at the centre reads at a glance and costs 40
+        // particles, which is negligible next to a single vanilla explosion.
+        for (int i = 0; i < 24; i++) {
+            double angle = (Math.PI * 2.0D * i) / 24.0D;
+            double x = this.getPosX() + Math.cos(angle) * profile.radius;
+            double z = this.getPosZ() + Math.sin(angle) * profile.radius;
+            server.spawnParticle(data, x, this.getPosY() + 0.15D, z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        }
+        for (int i = 0; i < 16; i++) {
+            server.spawnParticle(data, this.getPosX(), this.getPosY() + 0.2D + i * 0.25D,
+                this.getPosZ(), 1, 0.05D, 0.0D, 0.05D, 0.0D);
+        }
+    }
+
+    private static net.minecraft.particles.IParticleData particleFor(String name) {
+        switch (name) {
+            // BLOCK is a ParticleType, not IParticleData: it needs a BlockState argument, so
+            // a smoke puff stands in for it rather than special-casing every caller.
+            case "block": return net.minecraft.particles.ParticleTypes.LARGE_SMOKE;
+            case "explosion": return net.minecraft.particles.ParticleTypes.EXPLOSION;
+            case "smoke": return net.minecraft.particles.ParticleTypes.LARGE_SMOKE;
+            case "end_rod": return net.minecraft.particles.ParticleTypes.END_ROD;
+            case "composter": return net.minecraft.particles.ParticleTypes.COMPOSTER;
+            case "heart": return net.minecraft.particles.ParticleTypes.HEART;
+            case "flame": return net.minecraft.particles.ParticleTypes.FLAME;
+            case "crit": return net.minecraft.particles.ParticleTypes.CRIT;
+            case "bubble": return net.minecraft.particles.ParticleTypes.BUBBLE;
+            case "portal": return net.minecraft.particles.ParticleTypes.PORTAL;
+            case "reverse_portal": return net.minecraft.particles.ParticleTypes.REVERSE_PORTAL;
+            case "lava": return net.minecraft.particles.ParticleTypes.LAVA;
+            case "soul_fire_flame": return net.minecraft.particles.ParticleTypes.SOUL_FIRE_FLAME;
+            default: return null;
+        }
     }
 
     private void updatePhase() {
@@ -77,10 +194,28 @@ public class BossEntity extends MexCreatureEntity {
             }
             mechanicCooldown = 20;
         }
-        if (mechanicCooldown == 0 && this.ticksExisted % 60 == 0) {
-            runMechanic(archetype.id, phaseIndex);
-            mechanicCooldown = 40;
+        // Phase 0 opens with a slam after a full wind-up, so a player who walks in always
+        // has one readable beat before the boss does anything.
+        if (mechanicCooldown == 0 && this.getAttackTarget() != null) {
+            beginTelegraph(phaseIndex);
         }
+    }
+
+    /** Resolves a wound-up ability. Called once the telegraph finishes. */
+    private void resolveMechanic(int phase) {
+        MobArchetype archetype = getArchetype();
+        if (archetype == null) {
+            return;
+        }
+        if (!isAlive() || this.getHealth() <= 0.0F) {
+            // A boss killed during its own wind-up must not land its ability from the grave.
+            return;
+        }
+        LivingEntity target = this.getAttackTarget();
+        if (target == null) {
+            return;
+        }
+        runMechanic(archetype.id, phase);
     }
 
     private void runMechanic(String id, int phase) {

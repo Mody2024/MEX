@@ -4,6 +4,9 @@ import com.mojang.blaze3d.matrix.MatrixStack;
 import dev.almuddaththir.mex.client.render.WeaponPreviewRenderer;
 import dev.almuddaththir.mex.container.AssemblerContainer;
 import dev.almuddaththir.mex.machine.TileAssembler;
+import dev.almuddaththir.mex.machine.TileMachineBase;
+import dev.almuddaththir.mex.material.MexMaterial;
+import dev.almuddaththir.mex.weapon.WeaponFamily;
 import dev.almuddaththir.mex.weapon.WeaponStats;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.util.text.ITextComponent;
@@ -16,6 +19,10 @@ import net.minecraft.util.text.TranslationTextComponent;
  * <p>Renders a genuine rotating 3D weapon built from the current component setup,
  * live stats (damage, speed, reach, weight, armour pen, quality), the assembly
  * progress bar, and buttons to cycle the preview family and material.</p>
+ *
+ * <p>The client never receives the tile, so the preview selection comes from the
+ * synced extra fields and the buttons always ask the server to change it. Clicking
+ * used to mutate a null machine reference, which made both buttons do nothing.</p>
  */
 public class AssemblerScreen extends MachineScreenBase<AssemblerContainer> {
     private float rotation = 0.0F;
@@ -28,26 +35,36 @@ public class AssemblerScreen extends MachineScreenBase<AssemblerContainer> {
         this.playerInventoryTitleY = this.ySize - 94;
     }
 
+    /** Preview family currently selected on the server. */
+    private WeaponFamily syncedFamily() {
+        return TileAssembler.familyAt(
+            this.container.getExtraFields().get(TileMachineBase.EXTRA_FIELD_OFFSET));
+    }
+
+    private MexMaterial syncedMaterial() {
+        return TileAssembler.materialAt(
+            this.container.getExtraFields().get(TileMachineBase.EXTRA_FIELD_OFFSET + 1));
+    }
+
     @Override
     protected void drawGuiContainerForegroundLayer(MatrixStack matrices, int mouseX, int mouseY) {
         this.font.drawString(matrices, this.title.getString(), 8, 6, 0x404040);
-        TileAssembler machine = (TileAssembler) this.container.getMachine();
-        if (machine == null) {
-            return;
-        }
-        WeaponStats stats = machine.previewStats();
+        WeaponFamily family = syncedFamily();
+        MexMaterial material = syncedMaterial();
+        int quality = progress(4);
+        WeaponStats stats = WeaponStats.compute(family, material,
+            0.6F + 0.4F * (Math.max(1, Math.min(100, quality == 0 ? 20 : quality)) / 100.0F));
         int x = 116;
         int y = 30;
-        this.font.drawString(matrices, machine.resolveFamily().getId().replace('_', ' ').toUpperCase(),
+        this.font.drawString(matrices, family.getId().replace('_', ' ').toUpperCase(),
             x, y, 0x2B3A50);
-        this.font.drawString(matrices, machine.resolveMaterial().getId(),
+        this.font.drawString(matrices, material.getId(),
             x, y + 10, 0x5A6A80);
         this.font.drawString(matrices, "DMG " + String.format("%.1f", stats.attackDamage), x, y + 24, 0x304050);
         this.font.drawString(matrices, "SPD " + String.format("%.2f", stats.attackSpeed), x, y + 34, 0x304050);
         this.font.drawString(matrices, "RCH " + String.format("%.2f", stats.reach), x, y + 44, 0x304050);
         this.font.drawString(matrices, "WGT " + String.format("%.2f", stats.weight), x, y + 54, 0x304050);
         this.font.drawString(matrices, "AP  " + String.format("%.0f%%", stats.armorPenetration * 100), x, y + 64, 0x304050);
-        int quality = machine.computeQuality();
         TextFormatting color = quality >= 90 ? TextFormatting.AQUA
             : quality >= 70 ? TextFormatting.GREEN : TextFormatting.YELLOW;
         this.font.drawString(matrices, "QLT " + quality, x, y + 74,
@@ -59,22 +76,12 @@ public class AssemblerScreen extends MachineScreenBase<AssemblerContainer> {
         super.init();
         int left = (this.width - this.xSize) / 2;
         int top = (this.height - this.ySize) / 2;
-        TileAssembler machine = this.container.getMachine() instanceof TileAssembler
-            ? (TileAssembler) this.container.getMachine() : null;
         this.addButton(new net.minecraft.client.gui.widget.button.Button(left + 116, top + 118, 40, 16,
-            new TranslationTextComponent("gui.mex.family"), b -> {
-                if (machine != null) {
-                    machine.cycleFamily(1);
-                    dev.almuddaththir.mex.net.MexClientActions.cycleFamily(machine.getPos(), 1);
-                }
-            }));
+            new TranslationTextComponent("gui.mex.family"), b ->
+                dev.almuddaththir.mex.net.MexClientActions.cycleFamily(this.container.getMachinePos(), 1)));
         this.addButton(new net.minecraft.client.gui.widget.button.Button(left + 158, top + 118, 40, 16,
-            new TranslationTextComponent("gui.mex.material"), b -> {
-                if (machine != null) {
-                    machine.cycleMaterial(1);
-                    dev.almuddaththir.mex.net.MexClientActions.cycleMaterial(machine.getPos(), 1);
-                }
-            }));
+            new TranslationTextComponent("gui.mex.material"), b ->
+                dev.almuddaththir.mex.net.MexClientActions.cycleMaterial(this.container.getMachinePos(), 1)));
     }
 
     @Override
@@ -96,15 +103,10 @@ public class AssemblerScreen extends MachineScreenBase<AssemblerContainer> {
 
         int left = (this.width - this.xSize) / 2;
         int top = (this.height - this.ySize) / 2;
-        TileAssembler machine = this.container.getMachine() instanceof TileAssembler
-            ? (TileAssembler) this.container.getMachine() : null;
-        if (machine == null) {
-            return;
-        }
         // Real 3D rotating weapon preview in the stand's window.
         net.minecraft.client.gui.AbstractGui.fill(matrices, left + 46, top + 118, left + 110, top + 176, 0xFF202830);
         WeaponPreviewRenderer.drawRotatingItem(this, WeaponPreviewRenderer.resolveIcon(
-                machine.resolveFamily(), machine.resolveMaterial()),
+                syncedFamily(), syncedMaterial()),
             left + 78, top + 146, 48.0F, rotation, 24.0F, partialTicks);
     }
 }

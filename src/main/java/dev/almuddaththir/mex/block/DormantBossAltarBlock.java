@@ -55,18 +55,52 @@ public class DormantBossAltarBlock extends Block {
         if (!world.isRemote) {
             int theme = state.get(THEME);
             String bossId = BOSSES[Math.max(0, Math.min(BOSSES.length - 1, theme))];
-            if (!dev.almuddaththir.mex.MexConfig.COMMON.bossesEnabled.get()
-                    || MexCreatures.spawn(bossId, world, pos.up()) == null) {
+            if (!dev.almuddaththir.mex.MexConfig.COMMON.bossesEnabled.get()) {
+                // Say why nothing happened instead of failing silently.
+                player.sendMessage(new TranslationTextComponent(
+                    "message.mex.boss_altar.disabled"), player.getUniqueID());
                 return ActionResultType.FAIL;
             }
+            // A solid block above the altar leaves no room for the boss: report it rather than
+            // silently refusing and losing the seal.
+            BlockPos spawnPos = findSpawnPos(world, pos);
+            if (spawnPos == null) {
+                player.sendMessage(new TranslationTextComponent(
+                    "message.mex.boss_altar.blocked"), player.getUniqueID());
+                return ActionResultType.FAIL;
+            }
+            net.minecraft.entity.Entity boss = MexCreatures.spawn(bossId, world, spawnPos);
+            if (boss == null) {
+                player.sendMessage(new TranslationTextComponent(
+                    "message.mex.boss_altar.blocked"), player.getUniqueID());
+                return ActionResultType.FAIL;
+            }
+            // Only now is the altar spent: the seal is used only for a boss that exists.
             world.setBlockState(pos, state.with(AWAKENED, true), 3);
             if (!player.isCreative()) {
                 held.shrink(1);
             }
             world.playSound(null, pos, SoundEvents.BLOCK_BEACON_ACTIVATE, SoundCategory.BLOCKS, 1.2F, 0.65F);
-            player.sendMessage(new TranslationTextComponent("message.mex.boss_altar.awaken"),
-                player.getUniqueID());
+            player.sendMessage(new TranslationTextComponent("message.mex.boss_altar.awaken",
+                boss.getDisplayName()), player.getUniqueID());
         }
         return ActionResultType.SUCCESS;
+    }
+
+    /**
+     * First open space directly above the altar, or null when it is buried. Checked so the
+     * boss cannot be summoned inside stone and die to suffocation before the fight starts.
+     */
+    private static BlockPos findSpawnPos(World world, BlockPos pos) {
+        for (int dy = 1; dy <= 3; dy++) {
+            BlockPos candidate = pos.up(dy);
+            net.minecraft.block.BlockState below = world.getBlockState(candidate.down());
+            if (!world.getBlockState(candidate).getMaterial().blocksMovement()
+                    && !world.getBlockState(candidate.up()).getMaterial().blocksMovement()
+                    && below.getMaterial().blocksMovement()) {
+                return candidate;
+            }
+        }
+        return null;
     }
 }

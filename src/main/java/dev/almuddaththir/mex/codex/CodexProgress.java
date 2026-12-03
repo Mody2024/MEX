@@ -99,8 +99,24 @@ public final class CodexProgress {
         boolean changed = progress.unlock(entryId);
         if (changed) {
             save(player, progress);
+            // The client keeps only a render cache, so it must be told about the change.
+            if (player instanceof net.minecraft.entity.player.ServerPlayerEntity) {
+                dev.almuddaththir.mex.net.MexNetwork.sendCodexSync(
+                    (net.minecraft.entity.player.ServerPlayerEntity) player);
+            }
         }
         return changed;
+    }
+
+    /**
+     * Full progress snapshot for a player. Safe on both sides: the server reads its own
+     * persistent data, the client reads the mirror it was last sent.
+     */
+    public static Set<String> syncedUnlocked(PlayerEntity player) {
+        if (player.world.isRemote) {
+            return dev.almuddaththir.mex.client.codex.CodexClientStateAccess.snapshot();
+        }
+        return get(player).getUnlocked();
     }
 
     public static void advanceQuest(PlayerEntity player, int stage) {

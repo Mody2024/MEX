@@ -127,9 +127,11 @@ public class LegendaryWeaponItem extends MexMeleeWeaponItem {
         if (world.isRemote) {
             return;
         }
+        // Auras and self-buffs are part of the swing itself, so they fire before (and even
+        // without) a target. They used to be skipped entirely when no mob was in front.
+        triggerPassiveAura(world, player);
         LivingEntity target = findStruckTarget(player);
         if (target == null) {
-            // Not in a target context: nothing to resolve this swing.
             return;
         }
         switch (legendary.ability) {

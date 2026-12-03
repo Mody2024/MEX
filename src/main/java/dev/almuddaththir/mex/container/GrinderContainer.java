@@ -12,21 +12,21 @@ public class GrinderContainer extends MachineContainerBase {
     /** Server side. */
     public GrinderContainer(int windowId, PlayerInventory playerInventory, TileGrinder machine) {
         super(MexContainers.GRINDER.get(), windowId, playerInventory, machine.getItems().size() > 0
-            ? new MachineInventoryWrapper(machine) : new Inventory(machine.getItems().size()), machine);
+            ? new MachineInventoryWrapper(machine) : new Inventory(machine.getItems().size()), machine,
+            machine.getItems().size(), machine.getPos());
         layoutSlots(playerInventory);
     }
 
-    /** Client side (no tile reference). */
-    public GrinderContainer(int windowId, PlayerInventory playerInventory) {
-        super(MexContainers.GRINDER.get(), windowId, playerInventory, new Inventory(5), null);
+    /** Client side: the server tells us the real slot count through the open-GUI buffer. */
+    public GrinderContainer(int windowId, PlayerInventory playerInventory,
+                          net.minecraft.util.math.BlockPos machinePos, int machineSlots) {
+        super(MexContainers.GRINDER.get(), windowId, playerInventory,
+            new Inventory(Math.max(1, machineSlots)), null, Math.max(1, machineSlots), machinePos);
         layoutSlots(playerInventory);
     }
 
     private void layoutSlots(PlayerInventory playerInventory) {
-        int[] xs = {44, 68, 116, 140, 92, 20, 164};
-        for (int i = 0; i < Math.min(5, this.machineInventory.getSizeInventory()); i++) {
-            addMachineSlot(i, xs[Math.min(i, xs.length - 1)], 20 + (i >= 5 ? 20 : 0));
-        }
+        layoutMachineSlots(this.machineInventory.getSizeInventory());
         addPlayerSlots(playerInventory, 84);
     }
 }
