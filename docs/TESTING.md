@@ -138,7 +138,30 @@ java -cp build/logic-check dev.almuddaththir.mex.logic.LogicChecks
 
 The logic checks need no Minecraft runtime and no network access.
 
-## 5. Honest summary
+## 5. What ships, and how to check it yourself
+
+| Field | Value at `9359975` |
+| --- | --- |
+| JAR | `MEX-0.2.0.jar` (`build/libs/`), 968,603 bytes |
+| Content SHA-256 | `1ecad9535a59ae942a7540a1a89164f47251d93df47e0f3f174372b933890ee4` |
+| Forge / MC | 1.16.5 · Forge 36.2.39 · Java 8 · MCP `20210309-1.16.5` |
+| CI artifacts | `MEX-jar` (the jar), `MEX-checksum` (`SHA256SUMS.txt`) |
+| Release | `gh release list` — `v0.2.0` is the previous shipped build; the current tip has not been tagged |
+
+To verify a downloaded jar against this table:
+
+```bash
+tmp=$(mktemp -d) && unzip -q MEX-0.2.0.jar -d "$tmp"
+(cd "$tmp" && find . -type f -print0 | sort -z | xargs -0 sha256sum) \
+  | sed 's| \./| |' > "$tmp/manifest"
+sha256sum "$tmp/manifest"
+```
+
+The second line is the content digest: it must equal the value above for the same commit.
+The plain `sha256sum MEX-0.2.0.jar` will **not** match between builds, and that is expected
+(see the note at the top of this file).
+
+## 6. Honest summary
 
 - **Executed and passing:** asset validation, weapon/heat logic assertions, full Forge 1.16.5
   build, reobfuscation check, content digest.
