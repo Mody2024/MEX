@@ -150,12 +150,16 @@ public final class LogicChecks {
     private static void checkHeatBands() {
         int before = FAILURES.size();
         MachineHeat heat = new MachineHeat();
-        heat.setMaxHeat(100);
+        // Machines clamp max heat to a sane floor (200); use that as the test scale.
+        heat.setMaxHeat(1000);
+        if (heat.getMaxHeat() != 1000) {
+            FAILURES.add("max heat was not accepted: " + heat.getMaxHeat());
+        }
         int[][] expected = {
-            {0, MachineHeat.COLD}, {24, MachineHeat.COLD}, {25, MachineHeat.WARMING},
-            {44, MachineHeat.WARMING}, {45, MachineHeat.OPTIMAL}, {78, MachineHeat.OPTIMAL},
-            {79, MachineHeat.HOT}, {92, MachineHeat.HOT}, {93, MachineHeat.OVERHEATED},
-            {100, MachineHeat.OVERHEATED},
+            {0, MachineHeat.COLD}, {249, MachineHeat.COLD}, {250, MachineHeat.WARMING},
+            {449, MachineHeat.WARMING}, {450, MachineHeat.OPTIMAL}, {780, MachineHeat.OPTIMAL},
+            {781, MachineHeat.HOT}, {920, MachineHeat.HOT}, {921, MachineHeat.OVERHEATED},
+            {1000, MachineHeat.OVERHEATED},
         };
         for (int[] pair : expected) {
             heat.addHeat(pair[0] - heat.getHeat());
@@ -165,7 +169,7 @@ public final class LogicChecks {
             }
         }
         heat.addHeat(500);
-        if (heat.getHeat() != 100) {
+        if (heat.getHeat() != 1000) {
             FAILURES.add("heat exceeded its maximum: " + heat.getHeat());
         }
         heat.cool(1000);
@@ -178,8 +182,8 @@ public final class LogicChecks {
     private static void checkHeatQualityAndScrap() {
         int before = FAILURES.size();
         MachineHeat heat = new MachineHeat();
-        heat.setMaxHeat(100);
-        heat.addHeat(50);   // optimal
+        heat.setMaxHeat(1000);
+        heat.addHeat(500);  // optimal
         if (heat.qualityDelta(0) <= 0) {
             FAILURES.add("optimal heat should improve quality");
         }
@@ -189,14 +193,14 @@ public final class LogicChecks {
         if (Math.abs(heat.progressMultiplier() - 1.0F) > 0.001F) {
             FAILURES.add("optimal heat should have a neutral progress multiplier");
         }
-        heat.addHeat(100);  // overheated
+        heat.addHeat(1000); // overheated
         if (heat.qualityDelta(0) >= 0) {
             FAILURES.add("overheated heat should reduce quality");
         }
         if (heat.scrapChance() <= 0.0F) {
             FAILURES.add("overheated heat should carry a scrap risk");
         }
-        heat.cool(100);     // cold
+        heat.cool(1000);    // cold
         if (heat.progressMultiplier() != 0.0F) {
             FAILURES.add("cold machines must not make progress");
         }
@@ -210,7 +214,7 @@ public final class LogicChecks {
     }
 
     private static String bandKey(MachineHeat heat, int band) {
-        int target = band * 20 + 10;
+        int target = band * 200 + 100;
         heat.addHeat(target - heat.getHeat());
         String key = heat.bandTranslationKey();
         return heat.band() == band ? key : null;
