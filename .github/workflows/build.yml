@@ -42,6 +42,7 @@ jobs:
               src/main/java/dev/almuddaththir/mex/weapon/OverhaulRules.java \
               src/main/java/dev/almuddaththir/mex/entity/BossArchetypes.java \
               src/main/java/dev/almuddaththir/mex/entity/BossTelegraph.java \
+              src/main/java/dev/almuddaththir/mex/entity/VaultMath.java \
               src/main/java/dev/almuddaththir/mex/machine/MachineHeat.java \
               tools/logic_check/dev/almuddaththir/mex/logic/LogicChecks.java \
             && java -cp build/logic-check dev.almuddaththir.mex.logic.LogicChecks

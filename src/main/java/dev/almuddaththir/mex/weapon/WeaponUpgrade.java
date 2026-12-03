@@ -97,7 +97,7 @@ public final class WeaponUpgrade {
         CompoundNBT after = upgraded.getOrCreateTag();
         // Re-apply the identity the new item has no idea about.
         after.putString(TAG_MATERIAL, target.getId());
-        after.putInt(TAG_LEVEL, level + 1);
+        after.putInt(TAG_LEVEL, OverhaulRules.nextLevel(level));
         if (!before.contains(TAG_BASE)) {
             after.putString(TAG_BASE, current.getId());
         } else {

@@ -5,6 +5,7 @@ import dev.almuddaththir.mex.material.MexMaterial;
 import dev.almuddaththir.mex.weapon.WeaponFamily;
 import dev.almuddaththir.mex.weapon.CombatMath;
 import dev.almuddaththir.mex.entity.BossArchetypes;
+import dev.almuddaththir.mex.entity.VaultMath;
 import dev.almuddaththir.mex.entity.BossTelegraph;
 import dev.almuddaththir.mex.weapon.OverhaulRules;
 import dev.almuddaththir.mex.weapon.WeaponStats;
@@ -27,6 +28,7 @@ public final class LogicChecks {
         checkMaterialProgressionIsMonotonic();
         checkWeaponStatsAreSane();
         checkReachAndCooldownCurves();
+        checkVaultCapacity();
         checkBossTelegraphs();
         checkWeaponUpgradeRules();
         checkEnchantmentDamage();
@@ -37,6 +39,28 @@ public final class LogicChecks {
         checkHeatBands();
         checkHeatQualityAndScrap();
         report();
+    }
+
+    // ---- Vaultling storage -----------------------------------------------
+
+    /** Capacity growth and the "never lose slots on load" guarantee, via VaultMath. */
+    private static void checkVaultCapacity() {
+        int before = FAILURES.size();
+        expect("a fresh vault starts with 9 slots and 9 per slot",
+            VaultMath.slotCount(0) == 9 && VaultMath.capacityPerSlot(0) == 9);
+        expect("each pod level adds nine slots",
+            VaultMath.slotCount(1) == 18 && VaultMath.slotCount(2) == 27
+                && VaultMath.slotCount(3) == 36);
+        expect("raw item capacity grows with the pod level",
+            VaultMath.totalCapacity(3) > VaultMath.totalCapacity(2)
+                && VaultMath.totalCapacity(2) > VaultMath.totalCapacity(1));
+        expect("capacity is capped and clamps hostile save values",
+            VaultMath.slotCount(99) == VaultMath.MAX_SLOTS
+                && VaultMath.slotCount(-5) == VaultMath.BASE_SLOTS
+                && VaultMath.clampLevel(99) == VaultMath.MAX_POD_LEVEL);
+        expect("loading an oversized save never shrinks the vault",
+            VaultMath.loadSlotCount(36, 0) == 36 && VaultMath.loadSlotCount(0, 2) == 27);
+        note("vault capacity curve and save-load clamping", before);
     }
 
     // ---- bosses ----------------------------------------------------------
@@ -105,6 +129,9 @@ public final class LogicChecks {
         expect("level gate refuses a maxed weapon",
             OverhaulRules.allowsLevel(0) && OverhaulRules.allowsLevel(OverhaulRules.MAX_LEVEL - 1)
                 && !OverhaulRules.allowsLevel(OverhaulRules.MAX_LEVEL));
+        expect("re-forge level advances by exactly one and clamps",
+            OverhaulRules.nextLevel(0) == 1 && OverhaulRules.nextLevel(2) == 3
+                && OverhaulRules.nextLevel(3) == 3 && OverhaulRules.nextLevel(-4) == 1);
         expect("aether is outside the overhaul order",
             OverhaulRules.rank(MexMaterial.AETHER) < 0
                 && !OverhaulRules.isUpgrade(MexMaterial.DIAMOND, MexMaterial.AETHER));

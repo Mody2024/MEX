@@ -46,6 +46,18 @@ public final class OverhaulRules {
         return from >= 0 && to >= 0 && to > from;
     }
 
+    /**
+     * Level a re-forge would produce. Reading the old level, adding one and writing it back
+     * is what a save/load of the furnace output must reproduce, so it is modelled here.
+     */
+    public static int nextLevel(int level) {
+        return clampLevel(level) + 1;
+    }
+
+    public static int clampLevel(int level) {
+        return Math.max(0, Math.min(MAX_LEVEL, level));
+    }
+
     /** True when the weapon may still be re-forged. */
     public static boolean allowsLevel(int level) {
         return level >= 0 && level < MAX_LEVEL;

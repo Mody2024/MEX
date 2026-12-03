@@ -62,7 +62,8 @@ public class VaultlingEntity extends TameableEntity {
      * The pod adds nine storage slots per level up to three levels, so the largest vault
      * (36 slots) is exactly the 4x9 grid the panel shows. Nothing is paged or hidden.
      */
-    private static final int BASE_SLOTS = 9, MAX_SLOTS = 36, BASE_CAPACITY = 9;
+    private static final int BASE_SLOTS = VaultMath.BASE_SLOTS, MAX_SLOTS = VaultMath.MAX_SLOTS,
+        BASE_CAPACITY = VaultMath.BASE_CAPACITY;
     private static final DataParameter<Integer> POD_LEVEL =
         EntityDataManager.createKey(VaultlingEntity.class, DataSerializers.VARINT);
     private static final DataParameter<Integer> STORED_COUNT =
@@ -128,11 +129,11 @@ public class VaultlingEntity extends TameableEntity {
     }
 
     public int getSlotCount() {
-        return Math.min(MAX_SLOTS, BASE_SLOTS + getPodLevel() * 9);
+        return VaultMath.slotCount(getPodLevel());
     }
 
     public int getCapacityPerSlot() {
-        return BASE_CAPACITY + getPodLevel() * 9;
+        return VaultMath.capacityPerSlot(getPodLevel());
     }
 
     /** Grows the storage to the pod level's size, keeping every existing stack. */
@@ -700,8 +701,8 @@ public class VaultlingEntity extends TameableEntity {
     @Override
     public void readAdditional(CompoundNBT c) {
         super.readAdditional(c);
-        dataManager.set(POD_LEVEL, MathHelper.clamp(c.getInt("PodLevel"), 0, 3));
-        int storedSlots = MathHelper.clamp(c.getInt("VaultSlots"), BASE_SLOTS, MAX_SLOTS);
+        dataManager.set(POD_LEVEL, VaultMath.clampLevel(c.getInt("PodLevel")));
+        int storedSlots = VaultMath.loadSlotCount(c.getInt("VaultSlots"), getPodLevel());
         NonNullList<ItemStack> loaded = NonNullList.withSize(storedSlots, ItemStack.EMPTY);
         ItemStackHelper.loadAllItems(c, loaded);
         inventory = NonNullList.withSize(Math.max(storedSlots, getSlotCount()), ItemStack.EMPTY);
