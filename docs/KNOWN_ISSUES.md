@@ -62,6 +62,14 @@ versus only inspected, see `docs/TESTING.md`; for the repair log of the current 
   rendered.
 - **Machine upgrades**: five modules exist (speed, heat, precision, efficiency, output) but a
   machine holds exactly one, with no multi-module rack.
+- **Machine visuals**: running machines now emit server-side smoke, and near-overheated ones
+  sparks. There is no custom particle type, no heat glow on the block, no animated texture.
+  The client `particles` toggle has nothing to control yet, because nothing client-side emits
+  MEX particles.
+- **Traverse Rig**: the cable is a line strip with sag, drawn only for the player holding the
+  rig. There are no anchor blocks in the world (the anchor is stored in the item's NBT), so a
+  built zipline is a property of one rig rather than shared infrastructure, and other players
+  do not see your line.
 - **Balance is unmeasured.** Weapon damage/speed curves, boss health (220–420) and damage
   (13–20), spawn weights and loot weights are design values. The weapon curve was repaired
   this pass (heavier families no longer out-swing lighter ones), but nothing was play-tested.
