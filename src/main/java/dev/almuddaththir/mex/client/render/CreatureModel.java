@@ -2,7 +2,7 @@ package dev.almuddaththir.mex.client.render;
 
 import com.mojang.blaze3d.matrix.MatrixStack;
 import com.mojang.blaze3d.vertex.IVertexBuilder;
-import com.mojang.math.Vector3f;
+import net.minecraft.util.math.vector.Vector3f;
 import dev.almuddaththir.mex.entity.BossArchetypes;
 import dev.almuddaththir.mex.entity.MexCreatureEntity;
 import dev.almuddaththir.mex.entity.MobArchetype;

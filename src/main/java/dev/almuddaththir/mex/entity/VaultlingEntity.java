@@ -162,7 +162,7 @@ public class VaultlingEntity extends TameableEntity {
             return;
         }
         filters.set(slot, filter == null ? "" : filter.trim().toLowerCase(java.util.Locale.ROOT));
-        markDirty();
+        onVaultContentsChanged();
     }
 
     public String getFilter(int slot) {
@@ -182,12 +182,16 @@ public class VaultlingEntity extends TameableEntity {
     public void addProtectedItem(String id) {
         if (id != null && !id.isEmpty() && !protectedItems.contains(id)) {
             protectedItems.add(id);
-            markDirty();
+            onVaultContentsChanged();
         }
     }
 
     public boolean removeProtectedItem(String id) {
-        return protectedItems.remove(id);
+        boolean removed = protectedItems.remove(id);
+        if (removed) {
+            onVaultContentsChanged();
+        }
+        return removed;
     }
 
     public List<String> getProtectedItems() {
@@ -319,10 +323,13 @@ public class VaultlingEntity extends TameableEntity {
         return left;
     }
 
+    /**
+     * Marks the vault dirty for saving and refreshes the synced stored count. Entities have no
+     * {@code markDirty()}; the data manager owns persistence for synced values.
+     */
     public void onVaultContentsChanged() {
         if (!world.isRemote) {
             dataManager.set(STORED_COUNT, getStoredCount());
-            markDirty();
         }
     }
 
