@@ -1,7 +1,6 @@
 package dev.almuddaththir.mex.weapon;
 
 import dev.almuddaththir.mex.material.MexMaterial;
-import net.minecraft.util.math.MathHelper;
 
 /**
  * Aggregated stat block for a weapon family built from a material.
@@ -62,8 +61,8 @@ public final class WeaponStats {
         // The family's cooldown is the authority on how often a weapon may swing; material
         // speed scales it mildly and monotonically. Deriving the cooldown from the family
         // attack-speed modifier instead let heavy steel/gold weapons swing faster than daggers.
-        double speedScalar = 0.75D + 0.25D
-            * MathHelper.clamp(material.getSpeedFactor(), 0.5D, 2.6D);
+        double materialSpeed = Math.max(0.5D, Math.min(2.6D, material.getSpeedFactor()));
+        double speedScalar = 0.75D + 0.25D * materialSpeed;
         int cooldown = Math.max(3, (int) Math.round(family.getCooldownTicks() / speedScalar));
         double exhaustion = family.getExhaustionCost() * weight / speedScalar;
         return new WeaponStats(damage, attackSpeed, reach, weight, armorPen, stagger, crit,
