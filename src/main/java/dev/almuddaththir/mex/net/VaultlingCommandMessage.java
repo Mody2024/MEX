@@ -87,6 +87,11 @@ public final class VaultlingCommandMessage {
                     if (!vaultling.commandDepositNow()) {
                         player.sendStatusMessage(new TranslationTextComponent(
                             "message.mex.vaultling.deposit_unavailable"), true);
+                    } else {
+                        // It has to walk home first; the deposit itself reports when it lands
+                        // so the player is not told "deposited" before anything moved.
+                        player.sendStatusMessage(new TranslationTextComponent(
+                            "message.mex.vaultling.deposit_started"), true);
                     }
                     break;
                 case COLLECT_NOW: {

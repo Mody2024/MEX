@@ -731,5 +731,6 @@
   "material.mex.netherite": "Netherite",
   "material.mex.aether": "Aether",
   "message.mex.boss_altar.disabled": "Bosses are disabled in this world's MEX configuration",
-  "message.mex.boss_altar.blocked": "The altar has no room above it for the boss - clear the space"
+  "message.mex.boss_altar.blocked": "The altar has no room above it for the boss - clear the space",
+  "message.mex.vaultling.deposit_started": "Returning to the Vault Station to deposit"
 }
