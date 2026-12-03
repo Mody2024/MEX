@@ -335,6 +335,16 @@ public final class LogicChecks {
 
     // ---- reporting -------------------------------------------------------
 
+    private static void expect(String what, boolean condition) {
+        if (!condition) {
+            FAILURES.add("combat: " + what);
+        }
+    }
+
+    private static boolean near(double actual, double expected) {
+        return Math.abs(actual - expected) < 0.0001D;
+    }
+
     private static void note(String message, int failuresBefore) {
         boolean clean = FAILURES.size() == failuresBefore;
         System.out.println((clean ? "[pass] " : "[fail] ") + message);
