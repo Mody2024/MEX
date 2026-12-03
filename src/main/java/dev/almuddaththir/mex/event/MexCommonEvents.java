@@ -204,24 +204,37 @@ public final class MexCommonEvents {
     }
 
     /**
-     * A dungeon is "found" when the player stands in a sealed, lit chamber built from its own
-     * palette. Requiring the accent block within a few blocks makes this cheap and avoids
-     * false positives in ordinary player builds made of, say, stone bricks.
+     * A dungeon is "found" when the player stands under that theme's own ceiling block.
+     *
+     * <p>Every room and corridor is roofed with the theme's {@code ceilingState()}, so the
+     * block directly overhead is a precise signal that costs three block lookups instead of a
+     * world scan — and it cannot be confused with the wall or accent material, which the
+     * player can also build with. The dimension and depth checks keep the same block from
+     * matching a player's own build in the open.</p>
      */
     private static boolean isInsideDungeon(ServerPlayerEntity player,
             dev.almuddaththir.mex.world.structure.DungeonTheme theme, String dimension) {
-        if ("the_nether".equals(dimension) || "the_end".equals(dimension)) {
+        if (!theme.getDimension().equals(dimension)) {
             return false;
         }
         net.minecraft.util.math.BlockPos origin = player.getPosition();
-        if (origin.getY() > 60 || !player.world.canSeeSky(origin)) {
+        // Dungeons are generated between y = 0 and 44 inside solid rock, so a player who can
+        // see the sky is not in one. (This test used to be inverted, which made the entry
+        // unlock only when standing in the open — the one place a dungeon never is.)
+        if (origin.getY() > 60 || player.world.canSeeSky(origin)) {
             return false;
         }
-        net.minecraft.block.Block accent = theme.accentState().getBlock();
-        for (net.minecraft.util.math.BlockPos pos : net.minecraft.util.math.BlockPos
-                .getAllInBoxMutable(origin.add(-6, -3, -6), origin.add(6, 3, 6))) {
-            if (player.world.getBlockState(pos).getBlock() == accent) {
+        net.minecraft.block.Block ceiling = theme.ceilingState().getBlock();
+        // Walk up through the air above the player to the first solid block: a dungeon ceiling
+        // is 5-8 blocks up depending on the room, and the first solid block above a player in a
+        // corridor is always that corridor's roof.
+        for (int up = 1; up <= 8; up++) {
+            net.minecraft.block.BlockState state = player.world.getBlockState(origin.up(up));
+            if (state.getBlock() == ceiling) {
                 return true;
+            }
+            if (state.getMaterial() != net.minecraft.block.material.Material.AIR) {
+                return false;
             }
         }
         return false;

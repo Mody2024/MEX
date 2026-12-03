@@ -112,10 +112,12 @@ public class MexDungeonFeature extends Feature<NoFeatureConfig> {
 
         BlockState wall = theme.wallState();
         BlockState floor = theme.floorState();
+        BlockState ceiling = theme.ceilingState();
         BlockState accent = theme.accentState();
 
         // ---- Stage 1: guarded antechamber. ----
-        buildRoom(reader, antechamber, ANTECHAMBER_RADIUS, ROOM_HEIGHT, wall, floor, accent);
+        buildRoom(reader, antechamber, ANTECHAMBER_RADIUS, ROOM_HEIGHT, wall, floor, accent,
+            ceiling);
         placeDoorway(reader, antechamber.offset(axis, ANTECHAMBER_RADIUS), axis, ROOM_HEIGHT,
             accent);
         placeChest(reader, random, antechamber.offset(axis.getOpposite(), ANTECHAMBER_RADIUS - 1)
@@ -126,11 +128,11 @@ public class MexDungeonFeature extends Feature<NoFeatureConfig> {
 
         // ---- Stage 2: great hall plus two optional wings. ----
         buildCorridor(reader, pos, axis, ANTECHAMBER_RADIUS, HALL_DISTANCE - HALL_RADIUS,
-            ROOM_HEIGHT, wall, floor);
+            ROOM_HEIGHT, wall, floor, ceiling);
         // Open the thresholds first: a corridor that stops at the wall reads as a dead end.
         carveDoorway(reader, hall.offset(axis.getOpposite(), HALL_RADIUS), axis, ROOM_HEIGHT);
         carveDoorway(reader, hall.offset(axis, HALL_RADIUS), axis, ROOM_HEIGHT);
-        buildRoom(reader, hall, HALL_RADIUS, ROOM_HEIGHT, wall, floor, accent);
+        buildRoom(reader, hall, HALL_RADIUS, ROOM_HEIGHT, wall, floor, accent, ceiling);
         placeDoorway(reader, hall.offset(axis, HALL_RADIUS), axis, ROOM_HEIGHT, accent);
         placeDoorway(reader, hall.offset(axis.getOpposite(), HALL_RADIUS), axis, ROOM_HEIGHT,
             accent);
@@ -148,9 +150,9 @@ public class MexDungeonFeature extends Feature<NoFeatureConfig> {
         placeTorches(reader, hall, HALL_RADIUS, accent);
 
         buildCorridor(reader, hall, side, HALL_RADIUS, WING_DISTANCE - WING_RADIUS, ROOM_HEIGHT,
-            wall, floor);
+            wall, floor, ceiling);
         buildCorridor(reader, hall, side.getOpposite(), HALL_RADIUS,
-            WING_DISTANCE - WING_RADIUS, ROOM_HEIGHT, wall, floor);
+            WING_DISTANCE - WING_RADIUS, ROOM_HEIGHT, wall, floor, ceiling);
         carveDoorway(reader, hall.offset(side, HALL_RADIUS), side, ROOM_HEIGHT);
         carveDoorway(reader, hall.offset(side.getOpposite(), HALL_RADIUS), side, ROOM_HEIGHT);
         carveDoorway(reader, pos.offset(axis, HALL_DISTANCE + HALL_RADIUS), axis, ARENA_HEIGHT);
@@ -158,7 +160,7 @@ public class MexDungeonFeature extends Feature<NoFeatureConfig> {
         for (BlockPos wing : new BlockPos[] {wingA, wingB}) {
             carveDoorway(reader, wing, side, ROOM_HEIGHT);
             carveDoorway(reader, wing, side.getOpposite(), ROOM_HEIGHT);
-            buildRoom(reader, wing, WING_RADIUS, ROOM_HEIGHT, wall, floor, accent);
+            buildRoom(reader, wing, WING_RADIUS, ROOM_HEIGHT, wall, floor, accent, ceiling);
             placeDoorway(reader, wing.offset(side, hallSide > 0 ? -WING_RADIUS : WING_RADIUS),
                 side, ROOM_HEIGHT, accent);
             placeChest(reader, random, wing.offset(axis, WING_RADIUS - 1)
@@ -169,8 +171,8 @@ public class MexDungeonFeature extends Feature<NoFeatureConfig> {
 
         // ---- Stage 3: boss arena. ----
         buildCorridor(reader, pos, axis, HALL_DISTANCE + HALL_RADIUS,
-            ARENA_DISTANCE - ARENA_RADIUS, ARENA_HEIGHT, wall, floor);
-        buildRoom(reader, arena, ARENA_RADIUS, ARENA_HEIGHT, wall, floor, accent);
+            ARENA_DISTANCE - ARENA_RADIUS, ARENA_HEIGHT, wall, floor, ceiling);
+        buildRoom(reader, arena, ARENA_RADIUS, ARENA_HEIGHT, wall, floor, accent, ceiling);
         placeDoorway(reader, arena.offset(axis.getOpposite(), ARENA_RADIUS), axis, ARENA_HEIGHT,
             accent);
         placePillars(reader, arena, ARENA_RADIUS, ARENA_HEIGHT, wall, accent);
@@ -233,7 +235,8 @@ public class MexDungeonFeature extends Feature<NoFeatureConfig> {
     // ------------------------------------------------------------------ building
 
     private static void buildRoom(ISeedReader reader, BlockPos center, int radius, int height,
-                                  BlockState wall, BlockState floor, BlockState accent) {
+                                  BlockState wall, BlockState floor, BlockState accent,
+                                  BlockState ceiling) {
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
                 boolean edge = Math.abs(dx) == radius || Math.abs(dz) == radius;
@@ -245,7 +248,11 @@ public class MexDungeonFeature extends Feature<NoFeatureConfig> {
                         // A patterned floor reads as architecture instead of a flat slab.
                         boolean trim = (Math.abs(dx) == radius - 1 && Math.abs(dz) == radius - 1);
                         reader.setBlockState(target, trim ? accent : floor, 2);
-                    } else if (edge || y == height) {
+                    } else if (y == height) {
+                        // The ceiling is the theme's own block, so a chamber is identifiable as
+                        // that place from the inside (the Codex uses it as the discovery signal).
+                        reader.setBlockState(target, ceiling, 2);
+                    } else if (edge) {
                         reader.setBlockState(target, wall, 2);
                     } else {
                         reader.setBlockState(target, Blocks.CAVE_AIR.getDefaultState(), 2);
@@ -257,7 +264,7 @@ public class MexDungeonFeature extends Feature<NoFeatureConfig> {
 
     private static void buildCorridor(ISeedReader reader, BlockPos start, Direction axis,
                                       int fromDistance, int toDistance, int height,
-                                      BlockState wall, BlockState floor) {
+                                      BlockState wall, BlockState floor, BlockState ceiling) {
         Direction side = axis.rotateY();
         for (int distance = fromDistance; distance <= toDistance; distance++) {
             BlockPos center = start.offset(axis, distance);
@@ -268,7 +275,9 @@ public class MexDungeonFeature extends Feature<NoFeatureConfig> {
                     BlockPos target = column.up(y);
                     if (y == -1 || y == 0) {
                         reader.setBlockState(target, floor, 2);
-                    } else if (sideWall || y == height) {
+                    } else if (y == height) {
+                        reader.setBlockState(target, ceiling, 2);
+                    } else if (sideWall) {
                         reader.setBlockState(target, wall, 2);
                     } else {
                         reader.setBlockState(target, Blocks.CAVE_AIR.getDefaultState(), 2);
