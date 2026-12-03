@@ -48,6 +48,29 @@ for key in lang:
         if not os.path.exists(f"{ROOT}/models/item/{name}.json"):
             errors.append(f"lang key {key} has no item model")
 
+# --- Entity skins -----------------------------------------------------------
+# Every archetype renders via CreatureRenderer, which resolves
+# textures/entity/<archetype id>.png. A missing file is a magenta checkerboard in game,
+# so fail here instead. Both the creature and boss rosters are parsed from source.
+import re
+ENTITY_DIR = f"{ROOT}/textures/entity"
+archetype_ids = []
+for source in ("src/main/java/dev/almuddaththir/mex/entity/MobArchetypes.java",):
+    with open(source, encoding="utf-8") as handle:
+        archetype_ids += re.findall(r'new MobArchetype\("([a-z_]+)"', handle.read())
+with open("src/main/java/dev/almuddaththir/mex/entity/BossArchetypes.java", encoding="utf-8") as handle:
+    boss_source = handle.read()
+match = re.search(r"BOSS_IDS\s*=\s*Arrays\.asList\((.*?)\)", boss_source, re.DOTALL)
+if match:
+    archetype_ids += re.findall(r'"([a-z_]+)"', match.group(1))
+for archetype_id in sorted(set(archetype_ids)):
+    path = f"{ENTITY_DIR}/{archetype_id}.png"
+    if not os.path.exists(path):
+        errors.append(f"archetype {archetype_id} has no entity skin {path}")
+for required in ("creature_base.png", "vaultling.png"):
+    if not os.path.exists(f"{ENTITY_DIR}/{required}"):
+        errors.append(f"missing renderer fallback skin {ENTITY_DIR}/{required}")
+
 if errors:
     print(f"ASSET CHECK FAILED ({len(errors)} problems)")
     for e in errors[:40]:
@@ -55,4 +78,5 @@ if errors:
     sys.exit(1)
 
 print(f"asset check passed: {len(glob.glob(f'{ROOT}/models/item/*.json'))} item models, "
-      f"{len(glob.glob(f'{ROOT}/blockstates/*.json'))} blockstates, {len(lang)} lang keys")
+      f"{len(glob.glob(f'{ROOT}/blockstates/*.json'))} blockstates, {len(lang)} lang keys, "
+      f"{len(glob.glob(f'{ENTITY_DIR}/*.png'))} entity skins")

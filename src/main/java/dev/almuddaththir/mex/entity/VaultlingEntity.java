@@ -147,17 +147,6 @@ public class VaultlingEntity extends TameableEntity {
     public boolean upgradePod() {
         if (getPodLevel() >= 3) {
             return false;
-    public boolean isOwner(LivingEntity e){UUID id=getOwnerId();return isTamed()&&id!=null&&id.equals(e.getUniqueID());}
-    public void commandFollow(){dataManager.set(STATE,STATE_FOLLOW);getNavigator().clearPath();}
-    public void commandStay(){setHome(getPosition());dataManager.set(STATE,STATE_STAYING);getNavigator().clearPath();}
-    public boolean commandReturnHome(){if(getHome().equals(BlockPos.ZERO))return false;dataManager.set(STATE,STATE_GOING_HOME);getNavigator().clearPath();return true;}
-    public void setHome(BlockPos p){dataManager.set(HOME,p);}
-    public BlockPos getHome(){return dataManager.get(HOME);}
-    // MCP 1.16.5 (20210309) names MobEntity's interaction hook getEntityInteractionResult.
-    @Override public ActionResultType getEntityInteractionResult(PlayerEntity player, Hand hand) {
-        ItemStack held=player.getHeldItem(hand);
-        if(!isTamed()&&held.getItem()==MexItems.VAULT_CORE.get()){
-            if(!world.isRemote){setTamedBy(player);setOwnerId(player.getUniqueID());getNavigator().clearPath();if(!player.abilities.isCreativeMode)held.shrink(1);playSound(SoundEvents.BLOCK_BEACON_ACTIVATE,1.0F,1.6F);}return ActionResultType.SUCCESS;
         }
         dataManager.set(POD_LEVEL, getPodLevel() + 1);
         getInventory();

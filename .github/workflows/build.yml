@@ -26,8 +26,6 @@ jobs:
       - uses: gradle/wrapper-validation-action@v2
       - name: Validate assets
         run: python3 tools/asset_check.py
-      - name: Generate individual creature textures
-        run: python3 tools/generate_creature_textures.py
       - name: Build
         id: build
         shell: bash
