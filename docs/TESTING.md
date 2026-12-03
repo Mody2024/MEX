@@ -3,19 +3,19 @@
 This file separates what was **executed and observed** from what was only **compiled or
 inspected**. Nothing here is a claim of gameplay QA that has not actually happened.
 
-Current verified build: commit `12e3ded` on branch `arena/da9fbe7f-mex`, PR #31.
+Current verified build: commit `24989af` on branch `arena/da9fbe7f-mex`, PR #31.
 
 | Field | Value |
 | --- | --- |
-| Workflow run | `47141327740` (push) — **success** |
+| Workflow run | `47143204835` (push) — **success** |
 | Build time | ~2 min including Gradle/MCP setup |
 | Artifact | `MEX-0.2.0.jar` |
-| Size | `958,118 bytes` |
+| Size | `959,448 bytes` |
 | Item models | 233 |
 | Entity skins | 42 |
 | Sound events | 6 (`vaultling.ambient`, `.hurt`, `.death`, `.reject`, `.deposit`, `.link`) |
-| Lang keys | 679 |
-| Content SHA-256 | `a99911ef1c2154583a285ca14e10aa88af388d51e6f319bdf37dfb2c2e0e7983` |
+| Lang keys | 681 |
+| Content SHA-256 | `3c336b20af3f6eac79bc23e2f9f6b7b9654b1773ec89ab6efd018e44ae4190be` |
 
 The JAR is not byte-reproducible (ForgeGradle reobfuscation rewrites zip entry timestamps and
 ordering after each build — proven by run `46977603968`). The **content digest** is the
@@ -26,7 +26,7 @@ commit.
 ## 1. Checks that actually run in CI, and pass
 
 These are executed by `.github/workflows/build.yml` on every push. All are green on
-`47141327740`.
+`47143204835`.
 
 ### 1.1 Asset validation — `python3 tools/asset_check.py`
 
@@ -50,7 +50,7 @@ This is a plain-JDK harness that compiles the **real production sources** for
 files, enforced by the harness itself) and then executes assertions. It is a unit test, not a
 game test.
 
-Passing assertions on `47141327740`:
+Passing assertions on `47143204835`:
 
 - 11 materials: damage progression order, gold's damage-for-speed trade-off, positive
   durability/speed factors, id round-trip.
@@ -91,8 +91,11 @@ digest/size/model count are published as a run annotation and in `SHA256SUMS.txt
   corridors line up in every orientation, or that the footprint validation passes often
   enough to be visible in play.
 - **Vaultling storage**: single-owner `IInventory` view, `IItemHandler` capability, per-slot
-  filters, protected items, per-slot capacity, single drop path, Deposit Now / Collect Now.
-  Verified by reading the paths end to end and by compiling. **Not** verified by a play test.
+  filters, protected items, per-slot capacity, single drop path, Deposit Now / Collect Now,
+  Sort. Verified by reading the paths end to end and by compiling; the sort routine was
+  reasoned through case by case (filtered slots claim first, oversized automation stacks stay
+  whole, an impossible arrangement returns early and writes nothing). **Not** verified by a
+  play test, and the panel's pixel geometry has still never been rendered.
 - **Sounds**: six synthesised WAVs, declared with subtitles, validated by `asset_check`.
   Verified as valid audio files and correct JSON. **Not** verified: that they sound good.
 - **Loot tables**: three pools per theme plus an `_elite` variant, all item ids checked against

@@ -37,15 +37,24 @@ versus only inspected, see `docs/TESTING.md`; for the repair log of the current 
 - **Animation** covers gait, head tracking, jaw opening, attack swings, hurt recoil, hover and
   a death collapse. There are no per-boss attack animations, no ragdolls and no non-uniform
   "special move" timelines.
+- **Dungeon theme count**: the code has 11 `DungeonTheme` values (Rift Cavern and Astral were
+  added so Rift Guardian and Astral Engine are reachable), but there are 9 distinct loot-table
+  pairs — Rift Cavern shares the Rift table and Astral shares Crystal's. The two extra themes
+  are places, not new loot.
 - **Dungeons** are now three-stage (antechamber → great hall with two wings → boss arena) with
   carved doorways, arches, pillars, lighting and tiered chests, all at one Y level. Multi-floor
   layouts, vertical shafts, locked gates, and a structure-map item do not exist.
 - **Vaultling**: storage, filters, protected items, capacity upgrades, Deposit Now / Collect
-  Now, a capability for automation and a two-pane management UI exist. Missing: per-chest
-  deposit routing (the station pushes into every linked inventory in link order), a real
-  search box (the slot filter is set from the hovered slot, not typed), and sorting buttons.
-  The `Page`/`getPage` plumbing in the container is present but the screen does not expose
-  paging controls yet, so a 36-slot vault shows its first 36 slots only.
+  Now, Sort, a capability for automation and a two-pane management UI exist. The grid is the
+  whole vault (36 slots at pod level 3), so nothing is hidden — the dead `Page`/`getPage`
+  plumbing was removed rather than wired up. Missing: per-chest deposit routing (the station
+  pushes into every linked inventory in link order) and typed search (filters are set from the
+  hovered slot). The Sort button merges and orders contents but deliberately keeps oversized
+  automation stacks whole, so it can leave gaps on a nearly full vault.
+- **No runtime proof for the Vaultling panel.** The geometry is now arithmetic (player
+  inventory at y=112, title at y=100, panel 302×236 with its buttons below the stat block) and
+  the slot's stack limit is clamped to the vault capacity, but the panel has still never been
+  rendered.
 - **Machine upgrades**: five modules exist (speed, heat, precision, efficiency, output) but a
   machine holds exactly one, with no multi-module rack.
 - **Balance is unmeasured.** Weapon damage/speed curves, boss health (220–420) and damage
