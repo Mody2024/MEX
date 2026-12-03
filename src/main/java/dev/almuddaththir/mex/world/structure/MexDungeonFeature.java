@@ -329,7 +329,7 @@ public class MexDungeonFeature extends Feature<NoFeatureConfig> {
         for (int dx = -radius + 1; dx <= radius - 1; dx += step) {
             for (int dz = -radius + 1; dz <= radius - 1; dz += step) {
                 BlockPos column = center.add(dx, 0, dz);
-                if (!reader.getBlockState(column.up(1)).getMaterial().isAir()) {
+                if (!reader.getBlockState(column.up(1)).isAir()) {
                     continue;
                 }
                 reader.setBlockState(column.up(1), accent, 2);
