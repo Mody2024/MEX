@@ -37,6 +37,11 @@ versus only inspected, see `docs/TESTING.md`; for the repair log of the current 
 - **Animation** covers gait, head tracking, jaw opening, attack swings, hurt recoil, hover and
   a death collapse. There are no per-boss attack animations, no ragdolls and no non-uniform
   "special move" timelines.
+- **Dungeon discovery** is now geometric instead of guesswork: every room and corridor is
+  roofed with its theme's own ceiling block and the Codex walks up to the first solid block.
+  It is still unverified in a world, and the acquisition is *per theme*, so a player who
+  stands in a Crypt learns about the Crypt and not the other ten. Nine themes spawn in the
+  overworld, Hive and Ashforge in the Nether, Rift in the End.
 - **Dungeon theme count**: the code has 11 `DungeonTheme` values (Rift Cavern and Astral were
   added so Rift Guardian and Astral Engine are reachable), but there are 9 distinct loot-table
   pairs — Rift Cavern shares the Rift table and Astral shares Crystal's. The two extra themes

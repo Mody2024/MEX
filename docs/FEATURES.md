@@ -117,12 +117,13 @@ infinite-flight exploit, and every state change is validated on the server.
   (with optional wings) → boss arena, with carved doorways, accent arches, corner pillars,
   ceiling lighting, a themed loot chest, a themed spawner and a chance of its themed boss.
   The whole footprint is validated before any block is placed and generation is refused at or
-  below y = 0.
+  below y = 0. Each theme declares its own dimension and its own ceiling block, and dungeons
+  are placed by depth inside rock rather than on the surface.
 - **Loot** — 9 themed base tables plus 9 `_elite` variants (18 chest tables), picked by
   dungeon tier. Chests stay vanilla loot-table chests, so Lootr's Forge 1.16.5 per-player
   container conversion works without a MEX dependency on Lootr.
-- Every theme also appears in the Codex (`codex.mex.place.<theme>.title|body`), unlocked by
-  standing inside a themed chamber.
+- Every theme also appears in the Codex (`codex.mex.place.<theme>.title|body`), unlocked per
+  theme by standing under that theme's own ceiling block in the theme's dimension.
 
 ## Quests and Codex
 
