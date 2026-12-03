@@ -152,7 +152,9 @@ public class BossEntity extends MexCreatureEntity {
 
     private static net.minecraft.particles.IParticleData particleFor(String name) {
         switch (name) {
-            case "block": return net.minecraft.particles.ParticleTypes.BLOCK;
+            // BLOCK is a ParticleType, not IParticleData: it needs a BlockState argument, so
+            // a smoke puff stands in for it rather than special-casing every caller.
+            case "block": return net.minecraft.particles.ParticleTypes.LARGE_SMOKE;
             case "explosion": return net.minecraft.particles.ParticleTypes.EXPLOSION;
             case "smoke": return net.minecraft.particles.ParticleTypes.LARGE_SMOKE;
             case "end_rod": return net.minecraft.particles.ParticleTypes.END_ROD;
