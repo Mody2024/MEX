@@ -60,8 +60,13 @@ public final class MexCommonEvents {
         MexMeleeWeaponItem weapon = (MexMeleeWeaponItem) stack.getItem();
         RESOLVING_MEX_STRIKE.set(Boolean.TRUE);
         try {
+            // A vanilla swing carries no charge; MEX derives charge from how long the weapon
+            // has been ready, so a patient player gets a real thrust instead of a fixed 55 %
+            // and a spammer gets a weak tap. performStrike applies its own cooldown guard.
+            float swingCharge = (float) Math.max(0.0D, Math.min(1.0D,
+                (player.getCooledAttackStrength(0.5F) - 0.55D) / 0.45D));
             MexMeleeWeaponItem.StrikeOutcome outcome = weapon.performStrike(player, player.world,
-                stack, 0.55F, true);
+                stack, swingCharge, true);
             if (outcome.hit) {
                 player.getCooldownTracker().setCooldown(weapon, outcome.cooldown);
                 if (outcome.damagedItem) {
