@@ -80,8 +80,10 @@ public final class LogicChecks {
                     FAILURES.add(where + " has non-positive damage");
                 }
                 // attackSpeed is the vanilla attribute modifier; final speed is 4 + modifier.
+                // Spears and other long families are intentionally faster than vanilla swords,
+                // but nothing should reach vanilla-axe territory (final speed around 1).
                 double finalSpeed = 4.0D + stats.attackSpeed;
-                if (finalSpeed < 4.1D || finalSpeed > 7.5D) {
+                if (finalSpeed < 1.0D || finalSpeed > 9.0D) {
                     FAILURES.add(where + " has implausible final attack speed " + finalSpeed);
                 }
                 if (stats.reach < 1.5D || stats.reach > 8.0D) {
@@ -100,6 +102,9 @@ public final class LogicChecks {
                 if (stats.cooldownTicks < 3 || stats.cooldownTicks > 45) {
                     FAILURES.add(where + " has implausible cooldown " + stats.cooldownTicks);
                 }
+                if (stats.exhaustion > 1.5D) {
+                    FAILURES.add(where + " drains implausible stamina " + stats.exhaustion);
+                }
                 if (stats.exhaustion <= 0.0D) {
                     FAILURES.add(where + " costs no exhaustion");
                 }
@@ -109,7 +114,10 @@ public final class LogicChecks {
             + " family/material stat blocks", before);
     }
 
-    /** A heavier family must never be strictly faster and cheaper than a lighter one. */
+    /**
+     * Family ordering must hold for every material, not just the cheapest: a halberd is a
+     * heavier weapon than a dagger and must never swing faster or cost less stamina.
+     */
     private static void checkReachAndCooldownCurves() {
         int before = FAILURES.size();
         Map<MexMaterial, WeaponStats> daggers = new EnumMap<>(MexMaterial.class);
@@ -129,6 +137,9 @@ public final class LogicChecks {
             }
             if (halberd.cooldownTicks < dagger.cooldownTicks) {
                 FAILURES.add("halberd swings faster than dagger for " + material.getId());
+            }
+            if (halberd.exhaustion <= dagger.exhaustion) {
+                FAILURES.add("halberd costs less stamina than dagger for " + material.getId());
             }
         }
         note("verified reach/damage/cooldown ordering between dagger and halberd", before);

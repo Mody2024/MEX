@@ -1,6 +1,7 @@
 package dev.almuddaththir.mex.weapon;
 
 import dev.almuddaththir.mex.material.MexMaterial;
+import net.minecraft.util.math.MathHelper;
 
 /**
  * Aggregated stat block for a weapon family built from a material.
@@ -45,7 +46,11 @@ public final class WeaponStats {
     public static WeaponStats compute(WeaponFamily family, MexMaterial material, float partQuality) {
         double damage = family.getBaseDamage() * material.getDamageFactor() * partQuality;
         // Vanilla attack speed = 4.0 + modifier, so the modifier is (speed - 4).
-        double attackSpeed = family.getAttackSpeedModifier() * material.getSpeedFactor();
+        // The attribute modifier stays family-driven: multiplying it by a material factor
+        // made steel and gold halberds swing faster than daggers, because a heavy family
+        // still has a large modifier. Material speed now shows up where it belongs, in the
+        // swing cooldown below.
+        double attackSpeed = family.getAttackSpeedModifier();
         double reach = family.getReach() + (material == MexMaterial.WOOD ? -0.05D : 0.0D);
         double weight = family.getWeightBase() * material.getWeightFactor();
         double armorPen = Math.min(0.95D, family.getArmorPenetration() * 0.6D + material.getArmorPenetration());
@@ -54,8 +59,13 @@ public final class WeaponStats {
         int durability = Math.max(12, (int) (material.baseDurability()
             * (0.75D + weight * 0.25D) * partQuality));
         double enchantability = 6.0D + 14.0D * material.getEnchantabilityFactor();
-        int cooldown = Math.max(3, (int) Math.round(family.getCooldownTicks() * (1.35D - 0.45D * attackSpeed)));
-        double exhaustion = family.getExhaustionCost() * weight;
+        // The family's cooldown is the authority on how often a weapon may swing; material
+        // speed scales it mildly and monotonically. Deriving the cooldown from the family
+        // attack-speed modifier instead let heavy steel/gold weapons swing faster than daggers.
+        double speedScalar = 0.75D + 0.25D
+            * MathHelper.clamp(material.getSpeedFactor(), 0.5D, 2.6D);
+        int cooldown = Math.max(3, (int) Math.round(family.getCooldownTicks() / speedScalar));
+        double exhaustion = family.getExhaustionCost() * weight / speedScalar;
         return new WeaponStats(damage, attackSpeed, reach, weight, armorPen, stagger, crit,
             durability, enchantability, cooldown, exhaustion);
     }
