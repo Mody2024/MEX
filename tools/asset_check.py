@@ -118,6 +118,47 @@ for loot_path in set(re.findall(r'"(chests/mex_[a-z_]+)"', theme_source)):
         if not os.path.exists(path):
             errors.append(f"dungeon chest table missing: {path}")
 
+# --- Lang completeness -----------------------------------------------------
+# Every literal key in Java source must exist. Dynamic keys (built from an enum id) are covered
+# by the prefix checks below: for each prefix used with a placeholder, every id in the source
+# must have both a .title and a .body key.
+import re as _re
+java_source = ""
+for path in glob.glob("src/main/java/**/*.java", recursive=True):
+    with open(path, encoding="utf-8") as handle:
+        java_source += handle.read() + "\n"
+
+for literal in set(_re.findall(r'"((?:gui|message|tooltip|item|block|entity|container|codex|quest|'
+                               r'machine|boss|category|enchantment|effect|death\.attack|subtitle)\.'
+                               r'mex\.[a-z0-9_.]+)"', java_source)):
+    if literal.endswith(".") or literal.endswith("_"):
+        # Dynamic prefix (built from an enum id): checked by the per-content checks instead.
+        continue
+    if literal not in lang:
+        errors.append(f"lang key {literal} is referenced in Java but missing from en_us.json")
+
+# Dynamic keys: every id an entry is generated from must have its title and body text.
+with open("src/main/java/dev/almuddaththir/mex/world/structure/DungeonTheme.java",
+          encoding="utf-8") as handle:
+    theme_ids = _re.findall(r'^\s*[A-Z_]+\(\s*"([a-z_]+)"', handle.read(), _re.MULTILINE)
+with open("src/main/java/dev/almuddaththir/mex/weapon/WeaponFamily.java",
+          encoding="utf-8") as handle:
+    family_ids_for_lang = _re.findall(r'^\s*[A-Z_]+\("([a-z_]+)"', handle.read(), _re.MULTILINE)
+with open("src/main/java/dev/almuddaththir/mex/material/MexMaterial.java",
+          encoding="utf-8") as handle:
+    material_ids_for_lang = _re.findall(r'^\s*[A-Z_]+\(\s*"([a-z_]+)"', handle.read(), _re.MULTILINE)
+
+dynamic = []
+dynamic += [(f"codex.mex.place.{tid}.{part}", f"dungeon theme {tid}")
+            for tid in theme_ids for part in ("title", "body")]
+dynamic += [(f"codex.mex.weapon.{fid}.{part}", f"weapon family {fid}")
+            for fid in family_ids_for_lang for part in ("title", "body")]
+dynamic += [(f"codex.mex.material.{mid}.{part}", f"material {mid}")
+            for mid in material_ids_for_lang for part in ("title", "body")]
+for key, owner in dynamic:
+    if key not in lang:
+        errors.append(f"lang key {key} missing ({owner})")
+
 # --- Recipes ---------------------------------------------------------------
 # A recipe that points at an item with no model resolves to an empty hand in game and only
 # shows up as a missing entry in JEI, so every mex: reference in a recipe must be a real item.

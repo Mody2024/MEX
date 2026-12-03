@@ -684,5 +684,8 @@
   "tooltip.mex.traverse_rig_cable": "Zipline cables: %s/%s",
   "tooltip.mex.traverse_rig_zipline": "Zipline to %s, %s, %s - right click to ride",
   "item.mex.rig_range_upgrade": "Rig Range Upgrade",
-  "item.mex.rig_cable_upgrade": "Rig Cable Upgrade"
+  "item.mex.rig_cable_upgrade": "Rig Cable Upgrade",
+  "message.mex.traverse_rig.range_installed": "Cable reach upgraded",
+  "message.mex.traverse_rig.cable_installed": "Zipline cable fitted",
+  "message.mex.traverse_rig.upgrade_maxed": "That upgrade is already at maximum"
 }
