@@ -3,19 +3,19 @@
 This file separates what was **executed and observed** from what was only **compiled or
 inspected**. Nothing here is a claim of gameplay QA that has not actually happened.
 
-Current verified build: commit `6b908c3` on branch `arena/da9fbe7f-mex`, PR #31.
+Current verified build: commit `9359975` on branch `arena/da9fbe7f-mex`, PR #31.
 
 | Field | Value |
 | --- | --- |
-| Workflow run | `47146109522` (push) — **success** |
+| Workflow run | `47146792805` (push) — **success** |
 | Build time | ~2 min including Gradle/MCP setup |
 | Artifact | `MEX-0.2.0.jar` |
-| Size | `968,553 bytes` |
+| Size | `968,603 bytes` |
 | Item models | 235 |
 | Entity skins | 42 |
 | Sound events | 6 (`vaultling.ambient`, `.hurt`, `.death`, `.reject`, `.deposit`, `.link`) |
-| Lang keys | 686 |
-| Content SHA-256 | `3ee253804d9fee7f8f072a293b05c2b2df5c16aa7f0c2f5fe1bfeb96d0123b51` |
+| Lang keys | 689 |
+| Content SHA-256 | `1ecad9535a59ae942a7540a1a89164f47251d93df47e0f3f174372b933890ee4` |
 
 The JAR is not byte-reproducible (ForgeGradle reobfuscation rewrites zip entry timestamps and
 ordering after each build — proven by run `46977603968`). The **content digest** is the
@@ -26,7 +26,7 @@ commit.
 ## 1. Checks that actually run in CI, and pass
 
 These are executed by `.github/workflows/build.yml` on every push. All are green on
-`47146109522`.
+`47146792805`.
 
 ### 1.1 Asset validation — `python3 tools/asset_check.py`
 
@@ -41,7 +41,11 @@ Passed with the counts in the table above. It fails the build when:
 - a renderer fallback skin is missing;
 - a `sounds.json` event has no file, no subtitle, or no lang key; a sound file is not
   referenced by any event;
-- a dungeon theme's chest table (base or `_elite`) does not exist.
+- a dungeon theme's chest table (base or `_elite`) does not exist;
+- a recipe references an item with no model, or an item model is unreachable (no recipe,
+  assembly-station weapon, spawn egg, block item, machine output, loot source or legendary);
+- **a lang key used in Java is missing**, including the dynamic Codex keys built from a dungeon
+  theme, weapon family or material id (verified by deleting one and watching the check fail).
 
 ### 1.2 Gameplay logic checks — `tools/logic_check`, `javac` + `java`
 
@@ -50,7 +54,7 @@ This is a plain-JDK harness that compiles the **real production sources** for
 files, enforced by the harness itself) and then executes assertions. It is a unit test, not a
 game test.
 
-Passing assertions on `47146109522`:
+Passing assertions on `47146792805`:
 
 - 11 materials: damage progression order, gold's damage-for-speed trade-off, positive
   durability/speed factors, id round-trip.
