@@ -3,19 +3,22 @@
 This file separates what was **executed and observed** from what was only **compiled or
 inspected**. Nothing here is a claim of gameplay QA that has not actually happened.
 
-Current verified build: commit `a2a3a9c` on branch `arena/da9fbe7f-mex`, PR #31.
+Current verified build: tag `v0.3.0-rc2`, commit `2425cb7`, on branch `arena/da9fbe7f-mex`
+(PR #31). The tag is a real GitHub release with the JAR attached, so the artifact described
+below can be downloaded without access to Actions artifacts.
 
 | Field | Value |
 | --- | --- |
-| Workflow run | `47159185153` (push) — **success** |
+| Workflow run | `47160979431` (tag push) — **success** |
 | Build time | ~2 min including Gradle/MCP setup |
 | Artifact | `MEX-0.2.0.jar` |
-| Size | `1,057,590 bytes` |
+| Size | `1,057,735 bytes` |
 | Item models | 235 |
 | Entity skins | 42 |
 | Sound events | 6 (`vaultling.ambient`, `.hurt`, `.death`, `.reject`, `.deposit`, `.link`) |
 | Lang keys | 734 |
-| Content SHA-256 | `17f2a71174acfcc54e5bbfc6aa86b33e1d2407958345c97658d0f5a24a41639f` |
+| Content SHA-256 | `8fd93cac681b8b0a473389bd47a53988937517862d3d00bb95f632f839ddca3f` |
+| Release page | `gh release view v0.3.0-rc2` — assets `MEX-0.2.0.jar`, `SHA256SUMS.txt` |
 
 The JAR is not byte-reproducible (ForgeGradle reobfuscation rewrites zip entry timestamps and
 ordering after each build — proven by run `46977603968`). The **content digest** is the
@@ -26,7 +29,7 @@ commit.
 ## 1. Checks that actually run in CI, and pass
 
 These are executed by `.github/workflows/build.yml` on every push. All are green on
-`47159185153`.
+`47160979431` (and on every commit since).
 
 ### 1.1 Asset validation — `python3 tools/asset_check.py`
 
@@ -55,7 +58,7 @@ This is a plain-JDK harness that compiles the **real production sources** for `M
 assertions. It is a unit test, not a game test. Every assertion calls the production method the
 game calls; none restates a hardcoded expected table.
 
-Passing assertion groups on `47159185153`:
+Passing assertion groups on `47160979431`:
 
 - 11 materials: damage progression order, gold's damage-for-speed trade-off, positive
   durability/speed factors, id round-trip.
@@ -175,15 +178,16 @@ The logic checks need no Minecraft runtime and no network access.
 
 ## 5. What ships, and how to check it yourself
 
-| Field | Value at `a2a3a9c` |
+| Field | Value at `v0.3.0-rc2` (`2425cb7`) |
 | --- | --- |
-| JAR | `MEX-0.2.0.jar` (`build/libs/`), 1,057,590 bytes |
-| Content SHA-256 | `17f2a71174acfcc54e5bbfc6aa86b33e1d2407958345c97658d0f5a24a41639f` |
+| JAR | `MEX-0.2.0.jar` (`build/libs/`, release asset), 1,057,735 bytes |
+| Content SHA-256 | `8fd93cac681b8b0a473389bd47a53988937517862d3d00bb95f632f839ddca3f` |
+| Release page | `gh release view v0.3.0-rc2` — assets `MEX-0.2.0.jar`, `SHA256SUMS.txt` |
 | Forge / MC | 1.16.5 · Forge 36.2.39 · Java 8 · MCP `20210309-1.16.5` |
 | CI artifacts | `MEX-jar` (the jar), `MEX-checksum` (`SHA256SUMS.txt`) |
-| Release | `gh release list` — `v0.2.0` is the previous shipped build; the current tip has not been tagged |
+| Release | `v0.3.0-rc2` (this build) and `v0.2.0` (previous). Tags are immutable; later docs-only commits do not change the JAR |
 
-To verify a downloaded jar against this table:
+To verify a downloaded jar against this table (the release asset, or the `MEX-jar` artifact):
 
 ```bash
 tmp=$(mktemp -d) && unzip -q MEX-0.2.0.jar -d "$tmp"
@@ -193,6 +197,10 @@ sha256sum "$tmp/manifest"
 ```
 
 The second line is the content digest: it must equal the value above for the same commit.
+The release asset is the practical download route: build artifacts (`MEX-jar`) live behind a
+blob endpoint the authoring sandbox could not reach, but the release upload is a normal
+release asset served from `github.com`/`release-assets.githubusercontent.com` and can be
+fetched with `gh release download v0.3.0-rc2 --pattern MEX-0.2.0.jar`.
 The plain `sha256sum MEX-0.2.0.jar` will **not** match between builds, and that is expected
 (see the note at the top of this file).
 
