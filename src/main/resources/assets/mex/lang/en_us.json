@@ -606,7 +606,7 @@
   "block.mex.dormant_altar": "Dormant Boss Altar",
   "item.mex.boss_seal": "Ancient Boss Seal",
   "message.mex.boss_altar.need_seal": "The altar rejects you. An Ancient Boss Seal is required.",
-  "message.mex.boss_altar.awaken": "The seal awakens something ancient...",
+  "message.mex.boss_altar.awaken": "The seal breaks - %s awakens!",
   "gui.mex.vaultling.commands": "COMPANION COMMANDS",
   "gui.mex.vaultling.follow": "Follow me",
   "gui.mex.vaultling.stay": "Stay here",
@@ -729,5 +729,7 @@
   "material.mex.steel": "Steel",
   "material.mex.diamond": "Diamond",
   "material.mex.netherite": "Netherite",
-  "material.mex.aether": "Aether"
+  "material.mex.aether": "Aether",
+  "message.mex.boss_altar.disabled": "Bosses are disabled in this world's MEX configuration",
+  "message.mex.boss_altar.blocked": "The altar has no room above it for the boss - clear the space"
 }

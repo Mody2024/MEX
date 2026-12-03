@@ -4,6 +4,8 @@ import dev.almuddaththir.mex.machine.MachineHeat;
 import dev.almuddaththir.mex.material.MexMaterial;
 import dev.almuddaththir.mex.weapon.WeaponFamily;
 import dev.almuddaththir.mex.weapon.CombatMath;
+import dev.almuddaththir.mex.entity.BossArchetypes;
+import dev.almuddaththir.mex.entity.BossTelegraph;
 import dev.almuddaththir.mex.weapon.OverhaulRules;
 import dev.almuddaththir.mex.weapon.WeaponStats;
 import java.util.ArrayList;
@@ -25,6 +27,7 @@ public final class LogicChecks {
         checkMaterialProgressionIsMonotonic();
         checkWeaponStatsAreSane();
         checkReachAndCooldownCurves();
+        checkBossTelegraphs();
         checkWeaponUpgradeRules();
         checkEnchantmentDamage();
         checkMomentumAndSituationalBonuses();
@@ -34,6 +37,45 @@ public final class LogicChecks {
         checkHeatBands();
         checkHeatQualityAndScrap();
         report();
+    }
+
+    // ---- bosses ----------------------------------------------------------
+
+    /**
+     * Every boss must advertise every phase it can reach. The original boss code fired each
+     * ability on a silent timer, so this asserts the data that makes a fight readable rather
+     * than restating a hardcoded table.
+     */
+    private static void checkBossTelegraphs() {
+        int before = FAILURES.size();
+        expect("all eleven bosses are known to the archetype table",
+            BossArchetypes.ids().size() == 11);
+        for (String bossId : BossArchetypes.ids()) {
+            int phases = BossArchetypes.phases(bossId).length;
+            if (phases < 3) {
+                FAILURES.add("boss " + bossId + " has only " + phases + " phase(s)");
+            }
+            for (int phase = 0; phase < phases; phase++) {
+                BossTelegraph.Profile profile = BossTelegraph.profile(bossId, phase);
+                if (profile == null) {
+                    FAILURES.add("boss " + bossId + " phase " + phase + " has no telegraph");
+                    continue;
+                }
+                if (!profile.isReadable()) {
+                    FAILURES.add("boss " + bossId + " phase " + phase
+                        + " is not readable (windup " + profile.windupTicks
+                        + ", cooldown " + profile.cooldownTicks + ")");
+                }
+                if (profile.particle == null || profile.particle.isEmpty()) {
+                    FAILURES.add("boss " + bossId + " phase " + phase + " has no warning particle");
+                }
+            }
+        }
+        expect("an unknown boss still gets a fallback telegraph",
+            BossTelegraph.profile("not_a_boss", 0) != null);
+        expect("a phase beyond the authored table falls back instead of going silent",
+            BossTelegraph.profile("ironbound_warden", 99) != null);
+        note("boss phase telegraph data for all eleven bosses", before);
     }
 
     // ---- weapon overhaul (tempering) -------------------------------------
