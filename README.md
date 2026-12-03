@@ -4,9 +4,14 @@
 
 MEX is a Forge mod for **Minecraft Java 1.16.5** (Forge 36.2.39, Java 8). It adds a
 deep weapon-crafting and combat system, nine working machines with a heat-and-quality
-forging loop, a floating storage companion, a grapple rig, 30 creatures, 11 bosses,
-themed dungeons, quest chains and an in-game Codex — designed to stay cheap enough for
-low-end PCs.
+forging loop, a floating storage companion, a grapple rig, 40 creatures, 11 bosses,
+11 themed dungeon sites, quest chains and an in-game Codex — designed to stay cheap
+enough for low-end PCs.
+
+Honesty first: everything below is implemented code and compiles into the shipped JAR,
+and the build plus static/logic checks are green in CI — but **no session of the game has
+been played with it**. `docs/TESTING.md` separates what was executed from what was only
+inspected.
 
 ## What is in the mod
 
@@ -17,14 +22,14 @@ At a glance:
 
 | System | Content |
 | --- | --- |
-| Weapons | 13 families × 11 materials + 13 legendaries with unique abilities |
+| Weapons | 13 families × 10 craftable materials (130 weapons) + 13 legendaries |
 | Combat | Charged thrusts, sprint momentum, armour pen, stagger, precision hits, Lunge I–III |
 | Machines | 9 functional machines, GUIs, heat/quality system, 3D Assembly Station preview |
 | Companion | Vaultling floating storage, upgrades, filters, `IItemHandler` interop |
-| Traversal | Traverse Rig grapple, swing, ziplines, twin anchors, cable upgrades |
-| Creatures | 30 creatures with 8 distinct AI behaviours, biome spawns, spawn eggs |
+| Traversal | Traverse Rig grapple, swing, two-anchor ziplines, brake, range/cable upgrades, drawn cable |
+| Creatures | 40 creatures with 8 AI behaviours, 9 rigs, 41 skins, biome spawns, spawn eggs |
 | Bosses | 11 bosses with boss bars, phases, mechanics and legendary drops |
-| World | Additive copper/tin/slag generation and 9 themed dungeon sites with loot |
+| World | Additive copper/tin/slag generation and 11 themed dungeon sites (9 loot pairs) |
 | Progression | 22 quests (main/side/exploration/crafting/bounty/repeatable) + Codex |
 | Platform | Forge capabilities, Forge tags, optional mod integration, config toggles |
 
@@ -46,7 +51,16 @@ and refuses to publish anything that does not produce a valid reobfuscated JAR.
 2. Craft a **Codex** to see progression, or place a **Weapon Foundry** and follow the
    `First Forge` quest chain in the Codex quests tab.
 3. Configs are written to `config/mex-common.toml` and `config/mex-client.toml` on first
-   launch; every performance effect can be switched off there.
+   launch. `vaultlingProtectItems`, `weaponTrails` (which also hides the rig cable) and
+   `bossBars` are wired to their features; the `particles` switch is reserved for the
+   cosmetic particle layer, which is not written yet.
+
+## Reporting a bug
+
+Include the MEX version, the `content-sha256` printed in the build summary (or the one in
+the release `SHA256SUMS.txt`), the other mods in the instance, and the log. A bug that only
+happens with a particular mod loaded is worth reporting as such — no compatibility
+combination has been tested, so any information narrows a very large unknown.
 
 ## Development status
 
