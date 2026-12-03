@@ -183,7 +183,7 @@ public final class TileTempering extends TileMachineBase {
 
     /** Temperature is a real requirement here, not decoration: a cold furnace does nothing. */
     @Override
-    protected void tick() {
+    public void tick() {
         if (world == null || world.isRemote) {
             return;
         }
@@ -216,9 +216,8 @@ public final class TileTempering extends TileMachineBase {
             return;
         }
         WeaponStats stats = WeaponStats.compute(family, target, 1.0F);
-        ItemStack upgradedStack = weapon.copy();
-        String refusal = WeaponUpgrade.apply(upgradedStack, upgraded, stats, target, null);
-        if (refusal != null) {
+        ItemStack upgradedStack = WeaponUpgrade.apply(weapon, upgraded, stats, target, null);
+        if (upgradedStack == null) {
             return;
         }
         items.set(SLOT_OUTPUT, upgradedStack);
