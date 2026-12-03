@@ -93,6 +93,14 @@ public enum DungeonTheme {
         return new ResourceLocation("mex", lootPath);
     }
 
+    /**
+     * Higher-tier table for the great hall and boss arena. It keeps the rare-and-progression
+     * pools and drops the starter-material pool, so later chests are worth the fight.
+     */
+    public ResourceLocation eliteLootTable() {
+        return new ResourceLocation("mex", lootPath + "_elite");
+    }
+
     public String getPlaceKey() {
         return "codex.mex.place." + id + ".title";
     }

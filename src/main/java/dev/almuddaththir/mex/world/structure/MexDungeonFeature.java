@@ -139,7 +139,8 @@ public class MexDungeonFeature extends Feature<NoFeatureConfig> {
                 .offset(corner < 2 ? axis : axis.getOpposite(), HALL_RADIUS - 1)
                 .offset(corner % 2 == 0 ? side : side.getOpposite(), HALL_RADIUS - 1);
             if (corner < 2) {
-                placeChest(reader, random, chestPos, corner % 2 == 0 ? side.getOpposite() : side);
+                placeEliteChest(reader, random, chestPos,
+                    corner % 2 == 0 ? side.getOpposite() : side);
             }
         }
         placeSpawner(reader, hall.up(1), theme.spawnerArchetype(), 300);
@@ -178,7 +179,7 @@ public class MexDungeonFeature extends Feature<NoFeatureConfig> {
             BlockPos chestPos = arena
                 .offset(axis, ARENA_RADIUS - 1)
                 .offset(corner == 0 ? side : side.getOpposite(), ARENA_RADIUS - 2);
-            placeChest(reader, random, chestPos, axis.getOpposite());
+            placeEliteChest(reader, random, chestPos, axis.getOpposite());
         }
         boolean bossEncounter = dev.almuddaththir.mex.MexConfig.COMMON.bossesEnabled.get()
             && theme.bossArchetype() != null;
@@ -337,14 +338,26 @@ public class MexDungeonFeature extends Feature<NoFeatureConfig> {
         }
     }
 
+    /** Starter chest: the antechamber and the optional side wings. */
     private void placeChest(ISeedReader reader, Random random, BlockPos pos, Direction facing) {
+        placeChest(reader, random, pos, facing, theme.lootTable());
+    }
+
+    /** Progression chest: the great hall and the boss arena. */
+    private void placeEliteChest(ISeedReader reader, Random random, BlockPos pos,
+                                 Direction facing) {
+        placeChest(reader, random, pos, facing, theme.eliteLootTable());
+    }
+
+    private void placeChest(ISeedReader reader, Random random, BlockPos pos, Direction facing,
+                            net.minecraft.util.ResourceLocation lootTable) {
         BlockState chest = Blocks.CHEST.getDefaultState();
         if (chest.hasProperty(ChestBlock.FACING)) {
             chest = chest.with(ChestBlock.FACING, facing);
         }
         reader.setBlockState(pos, chest, 2);
         // Vanilla's static hook is what Lootr 1.16.5 patches for per-player loot.
-        LockableLootTileEntity.setLootTable(reader, random, pos, theme.lootTable());
+        LockableLootTileEntity.setLootTable(reader, random, pos, lootTable);
     }
 
     private static void placeSpawner(ISeedReader reader, BlockPos pos,

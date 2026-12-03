@@ -106,6 +106,18 @@ if os.path.exists(sounds_json):
         if stem not in referenced:
             errors.append(f"sound file {path} is not referenced by any sound event")
 
+# --- Dungeon loot ----------------------------------------------------------
+# DungeonTheme names its chest table in source; both the base and _elite variants must exist
+# or the chest is placed empty at runtime.
+with open("src/main/java/dev/almuddaththir/mex/world/structure/DungeonTheme.java",
+          encoding="utf-8") as handle:
+    theme_source = handle.read()
+for loot_path in set(re.findall(r'"(chests/mex_[a-z_]+)"', theme_source)):
+    for variant in (loot_path, loot_path + "_elite"):
+        path = f"src/main/resources/data/mex/loot_tables/{variant}.json"
+        if not os.path.exists(path):
+            errors.append(f"dungeon chest table missing: {path}")
+
 if errors:
     print(f"ASSET CHECK FAILED ({len(errors)} problems)")
     for e in errors[:40]:
