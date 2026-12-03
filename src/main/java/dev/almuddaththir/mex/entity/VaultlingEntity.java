@@ -471,7 +471,7 @@ public class VaultlingEntity extends TameableEntity {
             int stored = held.getCount() - remainder.getCount();
             if (stored > 0) {
                 held.setCount(remainder.getCount());
-                playSound(SoundEvents.ITEM_BUNDLE_INSERT, 0.8F, 1.2F);
+                playSound(SoundEvents.ITEM_BUCKET_FILL, 0.8F, 1.2F);
             }
             return ActionResultType.SUCCESS;
         }
