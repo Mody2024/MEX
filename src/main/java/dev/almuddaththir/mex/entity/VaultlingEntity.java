@@ -203,6 +203,9 @@ public class VaultlingEntity extends TameableEntity {
     }
 
     public boolean isProtected(ItemStack stack) {
+        if (!dev.almuddaththir.mex.MexConfig.COMMON.vaultlingProtectItems.get()) {
+            return false;
+        }
         return !stack.isEmpty() && protectedItems.contains(idOf(stack));
     }
 

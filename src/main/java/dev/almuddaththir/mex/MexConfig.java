@@ -86,13 +86,14 @@ public final class MexConfig {
                 .push("effects");
             particles = builder.comment("Spawn MEX particles (forge sparks, rune glows).")
                 .define("particles", true);
-            weaponTrails = builder.comment("Show swing trails on MEX weapons.")
+            weaponTrails = builder.comment(
+                "Show swing trails on MEX weapons and the Traverse Rig cable.")
                 .define("weaponTrails", true);
             animatedPreview = builder.comment("Rotate the Assembly Station preview.")
                 .define("animatedPreview", true);
             previewRefreshTicks = builder.comment("Preview refresh interval in ticks (higher = cheaper).")
                 .defineInRange("previewRefreshTicks", 2, 1, 40);
-            bossBars = builder.comment("Show MEX boss bars.")
+            bossBars = builder.comment("Show MEX boss bars (client display only).")
                 .define("bossBars", true);
             builder.pop();
         }

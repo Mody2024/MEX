@@ -31,7 +31,7 @@ public class BossEntity extends MexCreatureEntity {
         super(type, world, archetypeId);
         this.setCustomName(getBossName());
         this.setCustomNameVisible(true);
-        this.bossInfo.setVisible(true);
+        this.bossInfo.setVisible(dev.almuddaththir.mex.MexConfig.CLIENT.bossBars.get());
         this.experienceValue = getArchetype() == null ? 200 : getArchetype().experience;
     }
 
@@ -47,7 +47,9 @@ public class BossEntity extends MexCreatureEntity {
         if (this.world.isRemote) {
             return;
         }
-        this.bossInfo.setPercent(this.getHealth() / this.getMaxHealth());
+        if (dev.almuddaththir.mex.MexConfig.CLIENT.bossBars.get()) {
+            this.bossInfo.setPercent(this.getHealth() / this.getMaxHealth());
+        }
         if (mechanicCooldown > 0) {
             mechanicCooldown--;
         }

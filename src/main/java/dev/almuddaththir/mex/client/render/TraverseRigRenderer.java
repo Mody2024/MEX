@@ -38,6 +38,11 @@ public final class TraverseRigRenderer {
         if (player == null || mc.world == null) {
             return;
         }
+        if (!dev.almuddaththir.mex.MexConfig.CLIENT.weaponTrails.get()) {
+            // "Swing trails" covers the rig's cable: it is the same visual budget, and a player
+            // turning effects off on a low-end machine wants the lines gone too.
+            return;
+        }
         ItemStack rig = findRig(player);
         if (rig.isEmpty()) {
             return;

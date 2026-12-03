@@ -201,6 +201,36 @@ public abstract class TileMachineBase extends TileEntity
         }
         if (world.getGameTime() % 20L == 0L) {
             markDirty();
+            spawnWorkingParticles();
+        }
+    }
+
+    /**
+     * Small, cheap work indicator: hot machines throw a spark and coal-fired ones smoke, so a
+     * running line is readable across a workshop floor without opening every GUI. Server-side
+     * only; the client just sees normal vanilla particles, so there is nothing to sync and the
+     * client-side {@code particles} toggle is irrelevant here.
+     */
+    protected void spawnWorkingParticles() {
+        if (world == null || heat.getHeat() <= 0) {
+            return;
+        }
+        boolean working = canProcess();
+        if (!working && progress <= 0) {
+            return;
+        }
+        double x = pos.getX() + 0.5D;
+        double y = pos.getY() + 1.0D;
+        double z = pos.getZ() + 0.5D;
+        if (heat.getHeat() > heat.getMaxHeat() * 3 / 4) {
+            // Near overheating: sparks and smoke warn before the machine starts losing quality.
+            world.addParticle(net.minecraft.particles.ParticleTypes.LAVA,
+                x, y, z, 0.0D, 0.0D, 0.0D);
+            world.addParticle(net.minecraft.particles.ParticleTypes.SMOKE,
+                x, y, z, 0.0D, 0.01D, 0.0D);
+        } else {
+            world.addParticle(net.minecraft.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE,
+                x, y, z, 0.0D, 0.01D, 0.0D);
         }
     }
 
