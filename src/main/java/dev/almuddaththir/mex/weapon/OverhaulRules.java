@@ -13,7 +13,13 @@ public final class OverhaulRules {
     /** How many times one weapon may be re-forged. */
     public static final int MAX_LEVEL = 3;
 
-    /** Tier order an overhaul may follow, weakest first. */
+    /**
+     * Tier order an overhaul may follow, weakest first.
+     *
+     * <p>Gold is deliberately absent: it is a side-grade (fast and fragile), not a tier
+     * above iron, and letting a re-forge move a weapon onto it would be a downgrade that
+     * looked like an upgrade.</p>
+     */
     private static final MexMaterial[] ORDER = {
         MexMaterial.WOOD, MexMaterial.FLINT, MexMaterial.STONE, MexMaterial.COPPER,
         MexMaterial.BRONZE, MexMaterial.IRON, MexMaterial.STEEL, MexMaterial.DIAMOND,

@@ -52,9 +52,13 @@ public final class LogicChecks {
             !OverhaulRules.isUpgrade(MexMaterial.IRON, MexMaterial.IRON));
         expect("wood can climb all the way to netherite in tier order",
             OverhaulRules.rank(MexMaterial.WOOD) < OverhaulRules.rank(MexMaterial.NETHERITE));
-        expect("gold is above iron and below steel in the overhaul order",
-            OverhaulRules.rank(MexMaterial.GOLD) > OverhaulRules.rank(MexMaterial.IRON)
-                && OverhaulRules.rank(MexMaterial.GOLD) < OverhaulRules.rank(MexMaterial.STEEL));
+        expect("gold is a side-grade, so it is outside the overhaul order",
+            OverhaulRules.rank(MexMaterial.GOLD) < 0
+                && !OverhaulRules.isUpgrade(MexMaterial.STEEL, MexMaterial.GOLD));
+        expect("every base material can be re-forged upwards",
+            OverhaulRules.isUpgrade(MexMaterial.WOOD, MexMaterial.FLINT)
+                && OverhaulRules.isUpgrade(MexMaterial.BRONZE, MexMaterial.IRON)
+                && OverhaulRules.isUpgrade(MexMaterial.DIAMOND, MexMaterial.NETHERITE));
         expect("reforge level is capped", OverhaulRules.MAX_LEVEL == 3);
         expect("level gate refuses a maxed weapon",
             OverhaulRules.allowsLevel(0) && OverhaulRules.allowsLevel(OverhaulRules.MAX_LEVEL - 1)
